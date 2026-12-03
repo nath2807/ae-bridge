@@ -62,6 +62,12 @@
         for (var i = 1; i <= comp.numLayers; i++) {
             layers.push(layerSummary(comp.layer(i)));
         }
+        var resFactor = [1, 1];
+        try {
+            if (comp.resolutionFactor && comp.resolutionFactor.length >= 2) {
+                resFactor = [Number(comp.resolutionFactor[0]), Number(comp.resolutionFactor[1])];
+            }
+        } catch (e) {}
         return {
             id: comp.id,
             name: comp.name,
@@ -73,25 +79,59 @@
             bgColor: comp.bgColor,
             workAreaStart: comp.workAreaStart,
             workAreaDuration: comp.workAreaDuration,
+            hideShyLayers: !!comp.hideShyLayers,
+            motionBlur: !!comp.motionBlur,
+            frameBlending: !!comp.frameBlending,
+            draft3d: !!comp.draft3d,
+            resolutionFactor: resFactor,
             numLayers: comp.numLayers,
             layers: layers
         };
     }
 
     function updateComp(params) {
-        return withUndo("Update Composition", function () {
+        app.beginUndoGroup("AE Bridge: ae_update_comp");
+        try {
             var comp = findComp(params ? params.compRef : null);
+            var parsedBgColor = null;
+            var parsedResFactor = null;
             if (params) {
+                if (params.bgColor !== undefined) {
+                    parsedBgColor = toColor(params.bgColor);
+                }
+                if (params.resolutionFactor !== undefined) {
+                    if (!(params.resolutionFactor instanceof Array) || params.resolutionFactor.length !== 2) {
+                        throw new Error("resolutionFactor must be a 2-element array [horizontal, vertical] of integers between 1 and 99.");
+                    }
+                    var rx = Math.round(Number(params.resolutionFactor[0]));
+                    var ry = Math.round(Number(params.resolutionFactor[1]));
+                    if (isNaN(rx) || isNaN(ry) || rx < 1 || ry < 1 || rx > 99 || ry > 99) {
+                        throw new Error("resolutionFactor values must be integers between 1 and 99.");
+                    }
+                    parsedResFactor = [rx, ry];
+                }
+
                 if (params.name !== undefined) comp.name = String(params.name);
                 if (params.width !== undefined) comp.width = Number(params.width);
                 if (params.height !== undefined) comp.height = Number(params.height);
                 if (params.duration !== undefined) comp.duration = Number(params.duration);
                 if (params.frameRate !== undefined) comp.frameRate = Number(params.frameRate);
                 if (params.pixelAspect !== undefined) comp.pixelAspect = Number(params.pixelAspect);
-                if (params.bgColor !== undefined) comp.bgColor = toColor(params.bgColor);
+                if (parsedBgColor !== null) comp.bgColor = parsedBgColor;
                 if (params.workAreaStart !== undefined) comp.workAreaStart = Number(params.workAreaStart);
                 if (params.workAreaDuration !== undefined) comp.workAreaDuration = Number(params.workAreaDuration);
+                if (params.hideShyLayers !== undefined) comp.hideShyLayers = !!params.hideShyLayers;
+                if (params.motionBlur !== undefined) comp.motionBlur = !!params.motionBlur;
+                if (params.frameBlending !== undefined) comp.frameBlending = !!params.frameBlending;
+                if (params.draft3d !== undefined) comp.draft3d = !!params.draft3d;
+                if (parsedResFactor !== null) comp.resolutionFactor = parsedResFactor;
             }
+            var resFactor = [1, 1];
+            try {
+                if (comp.resolutionFactor && comp.resolutionFactor.length >= 2) {
+                    resFactor = [Number(comp.resolutionFactor[0]), Number(comp.resolutionFactor[1])];
+                }
+            } catch (e) {}
             return {
                 id: comp.id,
                 name: comp.name,
@@ -103,9 +143,16 @@
                 bgColor: comp.bgColor,
                 workAreaStart: comp.workAreaStart,
                 workAreaDuration: comp.workAreaDuration,
+                hideShyLayers: !!comp.hideShyLayers,
+                motionBlur: !!comp.motionBlur,
+                frameBlending: !!comp.frameBlending,
+                draft3d: !!comp.draft3d,
+                resolutionFactor: resFactor,
                 numLayers: comp.numLayers
             };
-        });
+        } finally {
+            app.endUndoGroup();
+        }
     }
 
     function openComp(params) {
@@ -119,12 +166,17 @@
     }
 
     function precompose(params) {
-        return withUndo("Precompose Layers", function () {
+        app.beginUndoGroup("AE Bridge: ae_precompose");
+        try {
             if (!params || !params.layerRefs || params.layerRefs.length === 0) {
                 throw new Error("layerRefs array is required for precompose.");
             }
             if (!params.name) {
                 throw new Error("Precomposition name is required.");
+            }
+            var moveAll = params.moveAllAttributes !== undefined ? !!params.moveAllAttributes : true;
+            if (!moveAll && params.layerRefs.length > 1) {
+                throw new Error("Validation error: moveAllAttributes=false ('Leave all attributes') is only supported by After Effects LayerCollection.precompose() for a single layer (received " + params.layerRefs.length + " layers).");
             }
             var comp = findComp(params.compRef);
             var layerIndices = [];
@@ -132,7 +184,6 @@
                 var layer = findLayer(comp, params.layerRefs[i]);
                 layerIndices.push(layer.index);
             }
-            var moveAll = params.moveAllAttributes !== undefined ? !!params.moveAllAttributes : true;
             var precomp = comp.layers.precompose(layerIndices, String(params.name), moveAll);
             return {
                 id: precomp.id,
@@ -144,7 +195,9 @@
                 pixelAspect: precomp.pixelAspect,
                 numLayers: precomp.numLayers
             };
-        });
+        } finally {
+            app.endUndoGroup();
+        }
     }
 
     function duplicateComp(params) {

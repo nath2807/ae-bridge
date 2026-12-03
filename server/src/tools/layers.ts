@@ -135,7 +135,7 @@ export function registerLayerTools(server: McpServer): void {
   // 7. ae_list_layers
   server.tool(
     "ae_list_layers",
-    "List all layers in a composition with summaries of their types, switches, timing, and parent hierarchy.",
+    "List all layers in a composition with summaries of their types, switches, timing, track matte, and parent hierarchy.",
     {
       compRef: compRefSchema.optional()
     },
@@ -152,7 +152,7 @@ export function registerLayerTools(server: McpServer): void {
   // 8. ae_update_layer
   server.tool(
     "ae_update_layer",
-    "Update layer properties including switches, timing, blend mode, label color, and parent link.",
+    "Update layer properties including switches (motionBlur, guideLayer, collapseTransformation, adjustmentLayer, audioEnabled), timing, blend mode, label color, and parent link (with optional setParentWithJump).",
     {
       compRef: compRefSchema.optional(),
       layerRef: layerRefSchema.describe("Target layer to update"),
@@ -162,10 +162,17 @@ export function registerLayerTools(server: McpServer): void {
       locked: z.boolean().optional().describe("Layer lock switch"),
       shy: z.boolean().optional().describe("Layer shy switch"),
       threeD: z.boolean().optional().describe("Layer 3D switch"),
+      motionBlur: z.boolean().optional().describe("Layer motion blur switch (AVLayer only)"),
+      guideLayer: z.boolean().optional().describe("Layer guide layer switch (AVLayer only)"),
+      collapseTransformation: z.boolean().optional().describe("Collapse transformations / continuously rasterize switch (AVLayer only, requires canSetCollapseTransformation)"),
+      adjustmentLayer: z.boolean().optional().describe("Adjustment layer switch (AVLayer only)"),
+      audioEnabled: z.boolean().optional().describe("Layer audio enabled switch (AVLayer only)"),
       inPoint: z.number().optional().describe("Layer in-point time in seconds"),
       outPoint: z.number().optional().describe("Layer out-point time in seconds"),
       startTime: z.number().optional().describe("Layer start time in seconds"),
       parent: layerRefSchema.nullable().optional().describe("Parent layer reference, or null to unparent"),
+      parentLayerRef: layerRefSchema.nullable().optional().describe("Alias for parent: parent layer reference, or null to unparent"),
+      parentWithJump: z.boolean().optional().describe("When true and parent/parentLayerRef is specified, calls layer.setParentWithJump(parent) so local transform values are preserved"),
       blendMode: z.string().optional().describe("Layer blending mode ('normal', 'add', 'screen', 'multiply', 'overlay', 'softLight', etc.)"),
       label: z.number().int().min(0).max(16).optional().describe("Label color index (0-16)")
     },
@@ -254,6 +261,98 @@ export function registerLayerTools(server: McpServer): void {
     async (params) => {
       try {
         const result = await callAE("ae_reorder_layer", params);
+        return toolSuccess(result);
+      } catch (err) {
+        return toolError(err);
+      }
+    }
+  );
+
+  // 13. ae_set_track_matte
+  server.tool(
+    "ae_set_track_matte",
+    "Set or remove a layer's track matte (ALPHA, ALPHA_INVERTED, LUMA, LUMA_INVERTED, or NONE). Supports arbitrary matte layer selection via setTrackMatte() on AE 23.0+; on AE < 23.0 supports adjacent-layer legacy trackMatteType and returns an explicit unsupported version error for non-adjacent matteLayerRef.",
+    {
+      compRef: compRefSchema.optional(),
+      layerRef: layerRefSchema.describe("Target AVLayer to apply or remove a track matte on"),
+      matteType: z
+        .enum(["ALPHA", "ALPHA_INVERTED", "LUMA", "LUMA_INVERTED", "NONE"])
+        .describe("Track matte mode: 'ALPHA', 'ALPHA_INVERTED', 'LUMA', 'LUMA_INVERTED', or 'NONE' to remove"),
+      matteLayerRef: layerRefSchema
+        .optional()
+        .describe("Source matte layer reference (any AVLayer in AE 23.0+; in AE < 23.0 only the layer directly above is supported; omitted defaults to the layer directly above)")
+    },
+    async (params) => {
+      try {
+        const result = await callAE("ae_set_track_matte", params);
+        return toolSuccess(result);
+      } catch (err) {
+        return toolError(err);
+      }
+    }
+  );
+
+  const layerStyleNameSchema = z
+    .enum([
+      "dropShadow",
+      "innerShadow",
+      "outerGlow",
+      "innerGlow",
+      "bevelEmboss",
+      "satin",
+      "colorOverlay",
+      "gradientOverlay",
+      "stroke"
+    ])
+    .describe("Layer Style identifier under 'ADBE Layer Styles'");
+
+  // 14. ae_get_layer_styles
+  server.tool(
+    "ae_get_layer_styles",
+    "Read already-present Layer Styles and their property values under 'ADBE Layer Styles' on a layer. Note: AE ExtendScript cannot add new Layer Styles via addProperty(); use ae_apply_preset with an .ffx preset to add styles first.",
+    {
+      compRef: compRefSchema.optional(),
+      layerRef: layerRefSchema.describe("Target layer to inspect Layer Styles on"),
+      style: layerStyleNameSchema
+        .optional()
+        .describe("Optional specific Layer Style to inspect (returns an error if not present on the layer; omit to list all present styles)")
+    },
+    async (params) => {
+      try {
+        const result = await callAE("ae_get_layer_styles", params);
+        return toolSuccess(result);
+      } catch (err) {
+        return toolError(err);
+      }
+    }
+  );
+
+  // 15. ae_set_layer_style
+  server.tool(
+    "ae_set_layer_style",
+    "Update properties or enabled state of an ALREADY-PRESENT Layer Style under 'ADBE Layer Styles' (dropShadow, innerShadow, outerGlow, innerGlow, bevelEmboss, satin, colorOverlay, gradientOverlay, stroke). Returns a clear error if the style is not present on the layer because AE ExtendScript cannot call addProperty() on 'ADBE Layer Styles' (apply an .ffx preset via ae_apply_preset first).",
+    {
+      compRef: compRefSchema.optional(),
+      layerRef: layerRefSchema.describe("Target layer containing the already-present Layer Style"),
+      style: layerStyleNameSchema.describe("Target Layer Style to update (must already be present on the layer)"),
+      enabled: z.boolean().optional().describe("Optional toggle to enable or disable the Layer Style"),
+      properties: z
+        .record(
+          z.string(),
+          z.union([z.number(), z.boolean(), z.string(), z.array(z.number())])
+        )
+        .optional()
+        .describe("Map of style property aliases, display names, or matchNames to values (e.g., { color: '#000000', opacity: 75, distance: 12, blur: 20 })")
+    },
+    async (params) => {
+      try {
+        const hasProps = params.properties !== undefined && Object.keys(params.properties).length > 0;
+        if (params.enabled === undefined && !hasProps) {
+          return toolError(
+            new Error("Validation error: ae_set_layer_style requires at least 'enabled' or a non-empty 'properties' map.")
+          );
+        }
+        const result = await callAE("ae_set_layer_style", params);
         return toolSuccess(result);
       } catch (err) {
         return toolError(err);

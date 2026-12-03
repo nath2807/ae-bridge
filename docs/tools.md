@@ -3,10 +3,10 @@
 > Auto-generated directly from the `ae-bridge` tool registry (`server/src/tools/registry.ts` + `server/src/tools/toolsets.ts`).
 > Do not edit manually — run `npm --prefix server run docs:tools` (or `npm --prefix server run docs`) to regenerate.
 
-Complete reference for all **192 MCP tools** organized across **12 domain toolsets**:
+Complete reference for all **189 MCP tools** organized across **12 domain toolsets**:
 - **Read-Only**: 52 tools
-- **Mutating**: 125 tools
-- **Mutating (Destructive)**: 15 tools
+- **Mutating**: 123 tools
+- **Mutating (Destructive)**: 14 tools
 
 ## Toolset Selection (`AE_BRIDGE_TOOLSETS`)
 
@@ -24,9 +24,9 @@ Control which toolsets are exposed to MCP clients via the `AE_BRIDGE_TOOLSETS` e
 |---|:---:|---:|---:|---:|---:|---|
 | [`core`](#toolset-core) | Yes | 9 | 6 | 1 | 2 | Bridge connectivity diagnostics, tool discovery (list_toolsets, ae_search_tools, ae_list_profiles), batching, undo, and raw ExtendScript fallback. |
 | [`project`](#toolset-project) | Yes | 40 | 13 | 22 | 5 | Project lifecycle, checkpoints, footage/asset management, compositions, social aspect-ratio variants, scene graph import/export, and Director workflows (brand kits, styles, storyboards, recipes). |
-| [`layers`](#toolset-layers) | Yes | 15 | 1 | 12 | 2 | Solid/null layer creation, layer switches, transforms, stacking order, and timeline editing (trim, split, sequence, ripple delete, fit, EDL assembly). |
+| [`layers`](#toolset-layers) | Yes | 18 | 2 | 14 | 2 | Solid/null layer creation, layer switches, transforms, stacking order, and timeline editing (trim, split, sequence, ripple delete, fit, EDL assembly). |
 | [`text`](#toolset-text) | Yes | 7 | 1 | 6 | 0 | Text layers, title cards, lower thirds, text animators, audio transcription, and kinetic captions. |
-| [`shapes`](#toolset-shapes) | Yes | 7 | 1 | 5 | 1 | Vector shape layers, parametric primitives, Bezier paths, shape operators, and layer masks. |
+| [`shapes`](#toolset-shapes) | Yes | 1 | 0 | 1 | 0 | Vector shape layers, parametric primitives, Bezier paths, shape operators, and layer masks. |
 | [`effects`](#toolset-effects) | Yes | 17 | 4 | 11 | 2 | Native effects, Lumetri color grading, LUTs, cinematic look stacks, distortions, optical light effects, particle systems, procedural backgrounds, and compositing finish passes. |
 | [`animation`](#toolset-animation) | Yes | 22 | 5 | 16 | 1 | Property introspection, keyframes, expressions, motion presets, easing curves, layer staggering, expression controls/rigs, transitions, and time remapping/speed ramping. |
 | [`3D`](#toolset-3d) | Opt-in | 20 | 1 | 19 | 0 | 3D renderers, layer extrusion, PBR materials, 3D model import, 3D primitives, cameras/rigs/DoF, lighting rigs, environment lights, and preset 3D scenes. |
@@ -150,10 +150,10 @@ Undo the last action (or multiple actions) in After Effects.
 |---|---|---|
 | [`ae_create_comp`](#ae_create_comp) | Mutating | Create a new composition in After Effects with custom dimensions, duration, and frame rate. |
 | [`ae_list_comps`](#ae_list_comps) | Read-Only | List all compositions in the current After Effects project with their dimensions and layer counts. |
-| [`ae_get_comp`](#ae_get_comp) | Read-Only | Get detailed composition settings, dimensions, frame rate, and summaries of all layers. |
-| [`ae_update_comp`](#ae_update_comp) | Mutating | Update settings of an existing composition such as dimensions, duration, frame rate, or work area. |
+| [`ae_get_comp`](#ae_get_comp) | Read-Only | Get detailed composition settings (dimensions, frame rate, render/display switches, resolutionFactor) and summaries of all layers. |
+| [`ae_update_comp`](#ae_update_comp) | Mutating | Update settings of an existing composition including dimensions, duration, frame rate, work area, display/render switches (hideShyLayers, motionBlur, frameBlending, draft3d), and resolutionFactor. |
 | [`ae_open_comp`](#ae_open_comp) | Mutating | Open a composition in the active After Effects viewer panel. |
-| [`ae_precompose`](#ae_precompose) | Mutating | Precompose selected layers into a new nested composition within After Effects. |
+| [`ae_precompose`](#ae_precompose) | Mutating | Precompose selected layers into a new nested composition within After Effects. Note: moveAllAttributes=false is only valid for a single layer. |
 | [`ae_duplicate_comp`](#ae_duplicate_comp) | Mutating | Duplicate an existing composition in the project with an optional new name. |
 | [`ae_delete_item`](#ae_delete_item) | Mutating (Destructive) | Delete a project item (composition, footage, or folder) from After Effects by its item ID. |
 | [`ae_import_files`](#ae_import_files) | Mutating | Import one or more media files (video, audio, image, image sequence) into the After Effects project. |
@@ -217,7 +217,7 @@ List all compositions in the current After Effects project with their dimensions
 
 **Toolset**: `project` · **Classification**: Read-Only · **Category**: Compositions
 
-Get detailed composition settings, dimensions, frame rate, and summaries of all layers.
+Get detailed composition settings (dimensions, frame rate, render/display switches, resolutionFactor) and summaries of all layers.
 
 | Parameter | Type | Required | Description | Default |
 |---|---|---|---|---|
@@ -227,7 +227,7 @@ Get detailed composition settings, dimensions, frame rate, and summaries of all 
 
 **Toolset**: `project` · **Classification**: Mutating · **Category**: Compositions
 
-Update settings of an existing composition such as dimensions, duration, frame rate, or work area.
+Update settings of an existing composition including dimensions, duration, frame rate, work area, display/render switches (hideShyLayers, motionBlur, frameBlending, draft3d), and resolutionFactor.
 
 | Parameter | Type | Required | Description | Default |
 |---|---|---|---|---|
@@ -241,6 +241,11 @@ Update settings of an existing composition such as dimensions, duration, frame r
 | `bgColor` | `array \| string` | No | New background color | - |
 | `workAreaStart` | `number` | No | Work area start time in seconds | - |
 | `workAreaDuration` | `number` | No | Work area duration in seconds | - |
+| `hideShyLayers` | `boolean` | No | Hide shy layers in the composition timeline | - |
+| `motionBlur` | `boolean` | No | Enable composition-level motion blur switch | - |
+| `frameBlending` | `boolean` | No | Enable composition-level frame blending switch | - |
+| `draft3d` | `boolean` | No | Enable Draft 3D mode for the composition | - |
+| `resolutionFactor` | `array` | No | Downsample resolution factor [horizontal, vertical] (e.g., [1, 1] full, [2, 2] half, [4, 4] quarter) | - |
 
 ### `ae_open_comp`
 
@@ -256,14 +261,14 @@ Open a composition in the active After Effects viewer panel.
 
 **Toolset**: `project` · **Classification**: Mutating · **Category**: Compositions
 
-Precompose selected layers into a new nested composition within After Effects.
+Precompose selected layers into a new nested composition within After Effects. Note: moveAllAttributes=false is only valid for a single layer.
 
 | Parameter | Type | Required | Description | Default |
 |---|---|---|---|---|
 | `compRef` | `object` | No | Reference to a composition (by ID or name). If omitted, the active composition is used. | - |
 | `layerRefs` | `array` | **Yes** | List of layer references to precompose | - |
 | `name` | `string` | **Yes** | Name of the new precomposition | - |
-| `moveAllAttributes` | `boolean` | No | Move all attributes into new comp (default true) | `true` |
+| `moveAllAttributes` | `boolean` | No | Move all attributes into new comp (default true; false is only allowed when precomposing a single layer) | `true` |
 
 ### `ae_duplicate_comp`
 
@@ -626,18 +631,21 @@ Construct or reconstruct a composition from a portable JSON scene graph schema i
 
 **Layers & Timeline Editing** — Solid/null layer creation, layer switches, transforms, stacking order, and timeline editing (trim, split, sequence, ripple delete, fit, EDL assembly).
 
-**Default Enabled**: Yes · **Tools**: 15
+**Default Enabled**: Yes · **Tools**: 18
 
 | Tool | Classification | Description |
 |---|---|---|
 | [`ae_add_solid`](#ae_add_solid) | Mutating | Add a colored solid or adjustment layer to a composition. |
 | [`ae_add_null`](#ae_add_null) | Mutating | Add a null object layer to a composition for parenting, rigging, and motion control. |
-| [`ae_list_layers`](#ae_list_layers) | Read-Only | List all layers in a composition with summaries of their types, switches, timing, and parent hierarchy. |
-| [`ae_update_layer`](#ae_update_layer) | Mutating | Update layer properties including switches, timing, blend mode, label color, and parent link. |
+| [`ae_list_layers`](#ae_list_layers) | Read-Only | List all layers in a composition with summaries of their types, switches, timing, track matte, and parent hierarchy. |
+| [`ae_update_layer`](#ae_update_layer) | Mutating | Update layer properties including switches (motionBlur, guideLayer, collapseTransformation, adjustmentLayer, audioEnabled), timing, blend mode, label color, and parent link (with optional setParentWithJump). |
 | [`ae_set_transform`](#ae_set_transform) | Mutating | Set static transform values (anchorPoint, position, scale, rotation, opacity) on a layer. |
 | [`ae_duplicate_layer`](#ae_duplicate_layer) | Mutating | Duplicate an existing layer within a composition. |
 | [`ae_delete_layer`](#ae_delete_layer) | Mutating (Destructive) | Delete a layer from a composition. |
 | [`ae_reorder_layer`](#ae_reorder_layer) | Mutating | Change the stacking order index of a layer in a composition. |
+| [`ae_set_track_matte`](#ae_set_track_matte) | Mutating | Set or remove a layer's track matte (ALPHA, ALPHA_INVERTED, LUMA, LUMA_INVERTED, or NONE). Supports arbitrary matte layer selection via setTrackMatte() on AE 23.0+; on AE < 23.0 supports adjacent-layer legacy trackMatteType and returns an explicit unsupported version error for non-adjacent matteLayerRef. |
+| [`ae_get_layer_styles`](#ae_get_layer_styles) | Read-Only | Read already-present Layer Styles and their property values under 'ADBE Layer Styles' on a layer. Note: AE ExtendScript cannot add new Layer Styles via addProperty(); use ae_apply_preset with an .ffx preset to add styles first. |
+| [`ae_set_layer_style`](#ae_set_layer_style) | Mutating | Update properties or enabled state of an ALREADY-PRESENT Layer Style under 'ADBE Layer Styles' (dropShadow, innerShadow, outerGlow, innerGlow, bevelEmboss, satin, colorOverlay, gradientOverlay, stroke). Returns a clear error if the style is not present on the layer because AE ExtendScript cannot call addProperty() on 'ADBE Layer Styles' (apply an .ffx preset via ae_apply_preset first). |
 | [`ae_add_footage_to_comp`](#ae_add_footage_to_comp) | Mutating | Add a footage asset from the project bins into a composition with optional trim, timing, and aspect scaling. |
 | [`ae_trim_layer`](#ae_trim_layer) | Mutating | Trim a layer's in-point and/or out-point without moving its source content or keyframe timing. |
 | [`ae_split_layer`](#ae_split_layer) | Mutating | Split a layer into two at a specific point in time (creates a duplicate with matching in/out cuts). |
@@ -676,7 +684,7 @@ Add a null object layer to a composition for parenting, rigging, and motion cont
 
 **Toolset**: `layers` · **Classification**: Read-Only · **Category**: Layers & Transform
 
-List all layers in a composition with summaries of their types, switches, timing, and parent hierarchy.
+List all layers in a composition with summaries of their types, switches, timing, track matte, and parent hierarchy.
 
 | Parameter | Type | Required | Description | Default |
 |---|---|---|---|---|
@@ -686,7 +694,7 @@ List all layers in a composition with summaries of their types, switches, timing
 
 **Toolset**: `layers` · **Classification**: Mutating · **Category**: Layers & Transform
 
-Update layer properties including switches, timing, blend mode, label color, and parent link.
+Update layer properties including switches (motionBlur, guideLayer, collapseTransformation, adjustmentLayer, audioEnabled), timing, blend mode, label color, and parent link (with optional setParentWithJump).
 
 | Parameter | Type | Required | Description | Default |
 |---|---|---|---|---|
@@ -698,10 +706,17 @@ Update layer properties including switches, timing, blend mode, label color, and
 | `locked` | `boolean` | No | Layer lock switch | - |
 | `shy` | `boolean` | No | Layer shy switch | - |
 | `threeD` | `boolean` | No | Layer 3D switch | - |
+| `motionBlur` | `boolean` | No | Layer motion blur switch (AVLayer only) | - |
+| `guideLayer` | `boolean` | No | Layer guide layer switch (AVLayer only) | - |
+| `collapseTransformation` | `boolean` | No | Collapse transformations / continuously rasterize switch (AVLayer only, requires canSetCollapseTransformation) | - |
+| `adjustmentLayer` | `boolean` | No | Adjustment layer switch (AVLayer only) | - |
+| `audioEnabled` | `boolean` | No | Layer audio enabled switch (AVLayer only) | - |
 | `inPoint` | `number` | No | Layer in-point time in seconds | - |
 | `outPoint` | `number` | No | Layer out-point time in seconds | - |
 | `startTime` | `number` | No | Layer start time in seconds | - |
 | `parent` | `object \| null` | No | Parent layer reference, or null to unparent | - |
+| `parentLayerRef` | `any \| null` | No | Alias for parent: parent layer reference, or null to unparent | - |
+| `parentWithJump` | `boolean` | No | When true and parent/parentLayerRef is specified, calls layer.setParentWithJump(parent) so local transform values are preserved | - |
 | `blendMode` | `string` | No | Layer blending mode ('normal', 'add', 'screen', 'multiply', 'overlay', 'softLight', etc.) | - |
 | `label` | `integer` | No | Label color index (0-16) | - |
 
@@ -758,6 +773,45 @@ Change the stacking order index of a layer in a composition.
 | `compRef` | `object` | No | Reference to a composition (by ID or name). If omitted, the active composition is used. | - |
 | `layerRef` | `object` | **Yes** | Target layer to move | - |
 | `newIndex` | `integer` | **Yes** | Target 1-based index in the layer stack | - |
+
+### `ae_set_track_matte`
+
+**Toolset**: `layers` · **Classification**: Mutating · **Category**: Layers & Transform
+
+Set or remove a layer's track matte (ALPHA, ALPHA_INVERTED, LUMA, LUMA_INVERTED, or NONE). Supports arbitrary matte layer selection via setTrackMatte() on AE 23.0+; on AE < 23.0 supports adjacent-layer legacy trackMatteType and returns an explicit unsupported version error for non-adjacent matteLayerRef.
+
+| Parameter | Type | Required | Description | Default |
+|---|---|---|---|---|
+| `compRef` | `object` | No | Reference to a composition (by ID or name). If omitted, the active composition is used. | - |
+| `layerRef` | `object` | **Yes** | Target AVLayer to apply or remove a track matte on | - |
+| `matteType` | `"ALPHA" \| "ALPHA_INVERTED" \| "LUMA" \| "LUMA_INVERTED" \| "NONE"` | **Yes** | Track matte mode: 'ALPHA', 'ALPHA_INVERTED', 'LUMA', 'LUMA_INVERTED', or 'NONE' to remove | - |
+| `matteLayerRef` | `object` | No | Source matte layer reference (any AVLayer in AE 23.0+; in AE < 23.0 only the layer directly above is supported; omitted defaults to the layer directly above) | - |
+
+### `ae_get_layer_styles`
+
+**Toolset**: `layers` · **Classification**: Read-Only · **Category**: Layers & Transform
+
+Read already-present Layer Styles and their property values under 'ADBE Layer Styles' on a layer. Note: AE ExtendScript cannot add new Layer Styles via addProperty(); use ae_apply_preset with an .ffx preset to add styles first.
+
+| Parameter | Type | Required | Description | Default |
+|---|---|---|---|---|
+| `compRef` | `object` | No | Reference to a composition (by ID or name). If omitted, the active composition is used. | - |
+| `layerRef` | `object` | **Yes** | Target layer to inspect Layer Styles on | - |
+| `style` | `"dropShadow" \| "innerShadow" \| "outerGlow" \| "innerGlow" \| "bevelEmboss" \| "satin" \| "colorOverlay" \| "gradientOverlay" \| "stroke"` | No | Optional specific Layer Style to inspect (returns an error if not present on the layer; omit to list all present styles) | - |
+
+### `ae_set_layer_style`
+
+**Toolset**: `layers` · **Classification**: Mutating · **Category**: Layers & Transform
+
+Update properties or enabled state of an ALREADY-PRESENT Layer Style under 'ADBE Layer Styles' (dropShadow, innerShadow, outerGlow, innerGlow, bevelEmboss, satin, colorOverlay, gradientOverlay, stroke). Returns a clear error if the style is not present on the layer because AE ExtendScript cannot call addProperty() on 'ADBE Layer Styles' (apply an .ffx preset via ae_apply_preset first).
+
+| Parameter | Type | Required | Description | Default |
+|---|---|---|---|---|
+| `compRef` | `object` | No | Reference to a composition (by ID or name). If omitted, the active composition is used. | - |
+| `layerRef` | `object` | **Yes** | Target layer containing the already-present Layer Style | - |
+| `style` | `"dropShadow" \| "innerShadow" \| "outerGlow" \| "innerGlow" \| "bevelEmboss" \| "satin" \| "colorOverlay" \| "gradientOverlay" \| "stroke"` | **Yes** | Target Layer Style to update (must already be present on the layer) | - |
+| `enabled` | `boolean` | No | Optional toggle to enable or disable the Layer Style | - |
+| `properties` | `object` | No | Map of style property aliases, display names, or matchNames to values (e.g., { color: '#000000', opacity: 75, distance: 12, blur: 20 }) | - |
 
 ### `ae_add_footage_to_comp`
 
@@ -1001,17 +1055,11 @@ Generate animated word-by-word or phrase-by-phrase kinetic typography captions i
 
 **Shapes & Masks** — Vector shape layers, parametric primitives, Bezier paths, shape operators, and layer masks.
 
-**Default Enabled**: Yes · **Tools**: 7
+**Default Enabled**: Yes · **Tools**: 1
 
 | Tool | Classification | Description |
 |---|---|---|
 | [`ae_add_shape`](#ae_add_shape) | Mutating | Add a parametric shape layer (rectangle, ellipse, star, or polygon) with optional fill, stroke, and roundness. |
-| [`ae_list_masks`](#ae_list_masks) | Read-Only | List all masks on a layer including index, name, maskMode, inverted, opacity, feather, expansion, Bezier vertices, tangents, and closed state. |
-| [`ae_add_mask`](#ae_add_mask) | Mutating | Add a mask to a layer via ADBE Mask Parade supporting rectangle, ellipse, or custom Bezier path geometry with mode, inversion, feather, expansion, opacity, and name. |
-| [`ae_update_mask`](#ae_update_mask) | Mutating | Update an existing mask on a layer by index or name (Bezier vertices/tangents/closed, maskMode, inverted, feather, expansion, opacity, or name). |
-| [`ae_remove_mask`](#ae_remove_mask) | Mutating (Destructive) | Permanently remove a mask from a layer by index or name. Destructive action: requires confirm=true. |
-| [`ae_add_shape_path`](#ae_add_shape_path) | Mutating | Add a custom Bezier vector path on a new Shape Layer (or as a new ADBE Vector Group on an existing Shape Layer when layerRef is provided) with optional fill and stroke (including lineCap, lineJoin, and dashes). |
-| [`ae_add_shape_operator`](#ae_add_shape_operator) | Mutating | Add and configure a Shape Layer path operator (trim, repeater, merge, wiggle, offset, or roundCorners) at the Shape Layer root or inside a named ADBE Vector Group. |
 
 ### `ae_add_shape`
 
@@ -1029,110 +1077,6 @@ Add a parametric shape layer (rectangle, ellipse, star, or polygon) with optiona
 | `strokeColor` | `any` | No | Shape stroke color | - |
 | `strokeWidth` | `number` | No | Stroke width in pixels | - |
 | `roundness` | `number` | No | Corner roundness in pixels | - |
-
-### `ae_list_masks`
-
-**Toolset**: `shapes` · **Classification**: Read-Only · **Category**: Shapes & Masks
-
-List all masks on a layer including index, name, maskMode, inverted, opacity, feather, expansion, Bezier vertices, tangents, and closed state.
-
-| Parameter | Type | Required | Description | Default |
-|---|---|---|---|---|
-| `compRef` | `object` | No | Reference to a composition (by ID or name). If omitted, the active composition is used. | - |
-| `layerRef` | `object` | **Yes** | Target layer whose masks will be listed | - |
-| `time` | `number` | No | Optional comp time in seconds at which to evaluate animated mask properties (defaults to current comp time) | - |
-
-### `ae_add_mask`
-
-**Toolset**: `shapes` · **Classification**: Mutating · **Category**: Shapes & Masks
-
-Add a mask to a layer via ADBE Mask Parade supporting rectangle, ellipse, or custom Bezier path geometry with mode, inversion, feather, expansion, opacity, and name.
-
-| Parameter | Type | Required | Description | Default |
-|---|---|---|---|---|
-| `compRef` | `object` | No | Reference to a composition (by ID or name). If omitted, the active composition is used. | - |
-| `layerRef` | `object` | **Yes** | Target layer to add the mask to | - |
-| `shapeType` | `"rectangle" \| "ellipse" \| "path"` | No | Mask shape geometry: 'rectangle', 'ellipse', or custom Bezier 'path' | `rectangle` |
-| `bounds` | `object` | No | Bounding box { x, y, width, height } in layer coordinates for 'rectangle' or 'ellipse' masks | - |
-| `vertices` | `array` | No | 2D [x, y] vertices in layer coordinates (required when shapeType is 'path') | - |
-| `inTangents` | `array` | No | Optional incoming Bezier tangent offsets [dx, dy] per vertex (must match vertices length) | - |
-| `outTangents` | `array` | No | Optional outgoing Bezier tangent offsets [dx, dy] per vertex (must match vertices length) | - |
-| `closed` | `boolean` | No | Whether the mask path is closed (default true) | `true` |
-| `maskMode` | `"ADD" \| "SUBTRACT" \| "INTERSECT" \| "LIGHTEN" \| "DARKEN" \| "DIFFERENCE" \| "NONE"` | No | Mask blending mode | `ADD` |
-| `inverted` | `boolean` | No | Whether the mask is inverted | `false` |
-| `feather` | `number \| array` | No | Mask feather in pixels: scalar (uniform) or [featherX, featherY] | - |
-| `expansion` | `number` | No | Mask expansion in pixels (positive expands, negative contracts) | - |
-| `opacity` | `number` | No | Mask opacity percentage (0-100) | - |
-| `name` | `string` | No | Optional display name for the mask | - |
-
-### `ae_update_mask`
-
-**Toolset**: `shapes` · **Classification**: Mutating · **Category**: Shapes & Masks
-
-Update an existing mask on a layer by index or name (Bezier vertices/tangents/closed, maskMode, inverted, feather, expansion, opacity, or name).
-
-| Parameter | Type | Required | Description | Default |
-|---|---|---|---|---|
-| `compRef` | `object` | No | Reference to a composition (by ID or name). If omitted, the active composition is used. | - |
-| `layerRef` | `object` | **Yes** | Target layer containing the mask | - |
-| `maskRef` | `integer \| string \| object` | **Yes** | Reference to a mask by 1-based index, exact name, or { maskIndex, maskName } | - |
-| `name` | `string` | No | New display name for the mask | - |
-| `vertices` | `array` | No | Updated 2D [x, y] path vertices in layer coordinates | - |
-| `inTangents` | `array` | No | Updated incoming Bezier tangent offsets [dx, dy] per vertex | - |
-| `outTangents` | `array` | No | Updated outgoing Bezier tangent offsets [dx, dy] per vertex | - |
-| `closed` | `boolean` | No | Whether the mask path is closed | - |
-| `maskMode` | `"ADD" \| "SUBTRACT" \| "INTERSECT" \| "LIGHTEN" \| "DARKEN" \| "DIFFERENCE" \| "NONE"` | No | Mask blending mode | - |
-| `inverted` | `boolean` | No | Whether the mask is inverted | - |
-| `feather` | `number \| array` | No | Mask feather in pixels: scalar (uniform) or [featherX, featherY] | - |
-| `expansion` | `number` | No | Mask expansion in pixels | - |
-| `opacity` | `number` | No | Mask opacity percentage (0-100) | - |
-
-### `ae_remove_mask`
-
-**Toolset**: `shapes` · **Classification**: Mutating (Destructive) · **Category**: Shapes & Masks
-
-Permanently remove a mask from a layer by index or name. Destructive action: requires confirm=true.
-
-| Parameter | Type | Required | Description | Default |
-|---|---|---|---|---|
-| `compRef` | `object` | No | Reference to a composition (by ID or name). If omitted, the active composition is used. | - |
-| `layerRef` | `object` | **Yes** | Target layer containing the mask | - |
-| `maskRef` | `integer \| string \| object` | **Yes** | Reference to a mask by 1-based index, exact name, or { maskIndex, maskName } | - |
-| `confirm` | `boolean` | No | Must be set to true to confirm permanently removing the mask | - |
-
-### `ae_add_shape_path`
-
-**Toolset**: `shapes` · **Classification**: Mutating · **Category**: Shapes & Masks
-
-Add a custom Bezier vector path on a new Shape Layer (or as a new ADBE Vector Group on an existing Shape Layer when layerRef is provided) with optional fill and stroke (including lineCap, lineJoin, and dashes).
-
-| Parameter | Type | Required | Description | Default |
-|---|---|---|---|---|
-| `compRef` | `object` | No | Reference to a composition (by ID or name). If omitted, the active composition is used. | - |
-| `layerRef` | `object` | No | Existing Shape Layer to append a new ADBE Vector Group to; omit to create a new Shape Layer | - |
-| `name` | `string` | No | Layer name when creating a new Shape Layer (ignored when layerRef is provided) | - |
-| `groupName` | `string` | No | Name for the created ADBE Vector Group | - |
-| `vertices` | `array` | **Yes** | Array of 2D [x, y] Bezier vertices in shape layer coordinates | - |
-| `inTangents` | `array` | No | Optional incoming Bezier tangent offsets [dx, dy] per vertex | - |
-| `outTangents` | `array` | No | Optional outgoing Bezier tangent offsets [dx, dy] per vertex | - |
-| `closed` | `boolean` | No | Whether the vector path is closed (default true) | `true` |
-| `fill` | `object` | No | Vector shape fill configuration | - |
-| `stroke` | `object` | No | Vector shape stroke configuration | - |
-
-### `ae_add_shape_operator`
-
-**Toolset**: `shapes` · **Classification**: Mutating · **Category**: Shapes & Masks
-
-Add and configure a Shape Layer path operator (trim, repeater, merge, wiggle, offset, or roundCorners) at the Shape Layer root or inside a named ADBE Vector Group.
-
-| Parameter | Type | Required | Description | Default |
-|---|---|---|---|---|
-| `compRef` | `object` | No | Reference to a composition (by ID or name). If omitted, the active composition is used. | - |
-| `layerRef` | `object` | **Yes** | Target Shape Layer | - |
-| `groupName` | `string` | No | Optional name of an ADBE Vector Group inside the Shape Layer; omit to add at the Shape Layer root | - |
-| `name` | `string` | No | Optional custom display name for the operator | - |
-| `operator` | `"trim" \| "repeater" \| "merge" \| "wiggle" \| "offset" \| "roundCorners"` | **Yes** | Shape Layer path operator type | - |
-| `settings` | `object` | No | Operator-specific settings validated strictly against the chosen operator type | - |
 
 ---
 
