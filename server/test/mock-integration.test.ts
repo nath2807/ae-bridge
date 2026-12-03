@@ -138,7 +138,11 @@ describe("Mock-AE End-to-End Test Harness", () => {
     for (const tool of tools) {
       expect(tool.name).toBeDefined();
       expect(typeof tool.name).toBe("string");
-      expect(tool.name.startsWith("ae_") || tool.name.startsWith("blender_")).toBe(true);
+      expect(
+        tool.name.startsWith("ae_") ||
+          tool.name.startsWith("blender_") ||
+          tool.name === "list_toolsets"
+      ).toBe(true);
 
       expect(tool.description).toBeDefined();
       expect(typeof tool.description).toBe("string");

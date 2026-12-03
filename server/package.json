@@ -15,7 +15,8 @@
     "test": "vitest run",
     "test:python": "python -m unittest discover -s ../blender/test -p \"test_*.py\" -t ..",
     "test:blender": "tsx test/blender-smoke.ts",
-    "docs": "tsx scripts/gen-docs.ts"
+    "docs": "tsx scripts/generate-tools-doc.ts",
+    "docs:tools": "tsx scripts/generate-tools-doc.ts"
   },
   "dependencies": {
     "@modelcontextprotocol/sdk": "^1.6.1",

@@ -201,7 +201,13 @@ export function getActiveProfile(): ProfileName {
 
 export function isToolAllowedInProfile(toolName: string, profile: ProfileName = getActiveProfile()): boolean {
   // Meta tools and core diagnostics are always accessible in every profile
-  if (toolName === "ae_search_tools" || toolName === "ae_list_profiles" || toolName === "ae_bridge_status" || toolName === "ae_batch") {
+  if (
+    toolName === "list_toolsets" ||
+    toolName === "ae_search_tools" ||
+    toolName === "ae_list_profiles" ||
+    toolName === "ae_bridge_status" ||
+    toolName === "ae_batch"
+  ) {
     return true;
   }
 
@@ -263,12 +269,16 @@ export function searchToolsInCatalog(params: {
   query?: string;
   tag?: string;
   category?: string;
+  toolset?: string;
   limit?: number;
 }): Array<{
   name: string;
   description: string;
   category: string;
   tag: string;
+  toolset: ToolCatalogEntry["toolset"];
+  readOnly: boolean;
+  destructive: boolean;
   profiles: ProfileName[];
   parameters: Array<{ name: string; type: string; required: boolean; description: string }>;
 }> {
@@ -276,6 +286,7 @@ export function searchToolsInCatalog(params: {
   const query = params.query ? params.query.toLowerCase() : "";
   const tag = params.tag ? params.tag.toLowerCase() : "";
   const category = params.category ? params.category.toLowerCase() : "";
+  const toolset = params.toolset ? params.toolset.toLowerCase() : "";
   const limit = params.limit && params.limit > 0 ? params.limit : 20;
 
   const matches: Array<{
@@ -283,6 +294,9 @@ export function searchToolsInCatalog(params: {
     description: string;
     category: string;
     tag: string;
+    toolset: ToolCatalogEntry["toolset"];
+    readOnly: boolean;
+    destructive: boolean;
     profiles: ProfileName[];
     parameters: Array<{ name: string; type: string; required: boolean; description: string }>;
   }> = [];
@@ -297,11 +311,16 @@ export function searchToolsInCatalog(params: {
     if (tag) {
       const inTag = tool.tag.toLowerCase().includes(tag);
       const inCat = tool.category.toLowerCase().includes(tag);
-      if (!inTag && !inCat) continue;
+      const inToolset = tool.toolset.toLowerCase().includes(tag);
+      if (!inTag && !inCat && !inToolset) continue;
     }
 
     if (category) {
       if (!tool.category.toLowerCase().includes(category)) continue;
+    }
+
+    if (toolset) {
+      if (tool.toolset.toLowerCase() !== toolset) continue;
     }
 
     const profiles: ProfileName[] = [];
@@ -315,6 +334,9 @@ export function searchToolsInCatalog(params: {
       description: tool.description,
       category: tool.category,
       tag: tool.tag,
+      toolset: tool.toolset,
+      readOnly: tool.readOnly,
+      destructive: tool.destructive,
       profiles,
       parameters: tool.params.map((p) => ({
         name: p.name,

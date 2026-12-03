@@ -43,6 +43,25 @@ import { registerBlenderAETools } from "./blenderAE.js";
 import { registerSceneGraphTools } from "./scenegraph.js";
 import { registerVisionTools } from "./vision.js";
 import { registerCaptionTools } from "./captions.js";
+import {
+  getToolMetadata,
+  TOOL_METADATA,
+  TOOLSET_NAMES,
+  TOOLSET_DEFINITIONS,
+  type ToolAccessMode,
+  type ToolMetadata,
+  type ToolsetName
+} from "./toolsets.js";
+
+export {
+  getToolMetadata,
+  TOOL_METADATA,
+  TOOLSET_NAMES,
+  TOOLSET_DEFINITIONS,
+  type ToolAccessMode,
+  type ToolMetadata,
+  type ToolsetName
+};
 
 export interface ToolModule {
   name: string;
@@ -55,6 +74,10 @@ export interface ToolCatalogEntry {
   description: string;
   category: string;
   tag: string;
+  toolset: ToolsetName;
+  readOnly: boolean;
+  access: ToolAccessMode;
+  destructive: boolean;
   params: Array<{
     name: string;
     type: string;
@@ -128,11 +151,15 @@ export function getToolCatalog(): ToolCatalogEntry[] {
             const requiredSet = new Set(jsonSchema.required || []);
 
             for (const [propName, propDef] of Object.entries<any>(props)) {
-              let typeStr = propDef.type || "any";
+              let typeStr: string = Array.isArray(propDef.type)
+                ? propDef.type.join(" | ")
+                : String(propDef.type || "any");
               if (propDef.enum) {
                 typeStr = propDef.enum.map((e: any) => `"${e}"`).join(" | ");
               } else if (propDef.anyOf) {
-                typeStr = propDef.anyOf.map((t: any) => t.type || "any").join(" | ");
+                typeStr = propDef.anyOf
+                  .map((t: any) => (Array.isArray(t.type) ? t.type.join(" | ") : t.type || "any"))
+                  .join(" | ");
               }
 
               paramList.push({
@@ -148,11 +175,22 @@ export function getToolCatalog(): ToolCatalogEntry[] {
           // Schema parse fallback
         }
 
+        const metadata = getToolMetadata(name);
+        if (!metadata) {
+          console.error(
+            `[ae-bridge] Warning: Tool '${name}' is missing explicit TOOL_METADATA; defaulting to toolset='core', mutating.`
+          );
+        }
+
         catalog.push({
           name,
           description,
           category: mod.name,
           tag: mod.tag,
+          toolset: metadata?.toolset ?? "core",
+          readOnly: metadata?.readOnly ?? false,
+          access: metadata?.access ?? "mutating",
+          destructive: metadata?.destructive ?? false,
           params: paramList
         });
       }
