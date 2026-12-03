@@ -244,8 +244,13 @@ export const TOOL_METADATA: Record<string, ToolMetadata> = {
   ae_fit_layer: meta("layers", false),
   ae_build_edit: meta("layers", false),
 
-  // ---- text (7 tools) ----
+  // ---- text (12 tools) ----
   ae_add_text: meta("text", false),
+  ae_get_text_document: meta("text", true),
+  ae_update_text: meta("text", false),
+  ae_list_fonts: meta("text", true),
+  ae_set_text_path: meta("text", false),
+  ae_style_text_range: meta("text", false),
   ae_create_title_card: meta("text", false),
   ae_create_lower_third: meta("text", false),
   ae_apply_title_preset: meta("text", false),

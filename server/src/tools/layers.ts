@@ -47,15 +47,41 @@ export function registerLayerTools(server: McpServer): void {
   // 3. ae_add_text
   server.tool(
     "ae_add_text",
-    "Add a text layer with formatting, font, size, fill color, and alignment to a composition.",
+    "Add a point or paragraph (box) text layer with formatting, font, size, fill/stroke styling, tracking, leading, baseline shift, and alignment to a composition.",
     {
       compRef: compRefSchema.optional(),
       text: z.string().describe("Text string content to display"),
       font: z.string().optional().describe("Font family or PostScript font name"),
       fontSize: z.number().positive().optional().default(100).describe("Font size in points (default 100)"),
       fillColor: colorSchema.optional().describe("Text fill color"),
-      justification: z.enum(["left", "center", "right"]).optional().describe("Paragraph text alignment"),
-      position: z.array(z.number()).min(2).max(3).optional().describe("2D position [x, y] in pixels (defaults to comp center)")
+      justification: z
+        .enum([
+          "left",
+          "center",
+          "right",
+          "fullJustifyLastLineLeft",
+          "fullJustifyLastLineRight",
+          "fullJustifyLastLineCenter",
+          "fullJustifyLastLineFull"
+        ])
+        .optional()
+        .describe("Paragraph text alignment"),
+      position: z.array(z.number()).min(2).max(3).optional().describe("2D/3D position [x, y] or [x, y, z] in pixels (defaults to comp center)"),
+      boxSize: z
+        .array(z.number().positive())
+        .min(2)
+        .max(2)
+        .optional()
+        .describe("Optional paragraph box text dimensions [width, height] in pixels (uses addBoxText when provided)"),
+      tracking: z.number().optional().describe("Tracking (letter spacing) value"),
+      leading: z.number().optional().describe("Manual line leading in points"),
+      strokeColor: colorSchema.optional().describe("Text stroke color (enables stroke unless applyStroke=false)"),
+      strokeWidth: z.number().min(0).optional().describe("Stroke width in pixels"),
+      applyStroke: z.boolean().optional().describe("Enable or disable text stroke"),
+      baselineShift: z.number().optional().describe("Baseline shift offset in pixels"),
+      fauxBold: z.boolean().optional().describe("Enable or disable faux bold (AE 24.0+)"),
+      fauxItalic: z.boolean().optional().describe("Enable or disable faux italic (AE 24.0+)"),
+      allCaps: z.boolean().optional().describe("Enable or disable All Caps (AE 24.0+ FontCapsOption)")
     },
     async (params) => {
       try {
