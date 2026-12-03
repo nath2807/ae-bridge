@@ -120,14 +120,96 @@
         try { prop.setValue(val); } catch (e) {}
     }
 
+    function trimStr(s) {
+        return String(s).replace(/^\s+|\s+$/g, "");
+    }
+
+    function validateDropdownItems(items) {
+        if (!items || Object.prototype.toString.call(items) !== "[object Array]" || items.length === 0) {
+            throw new Error("Dropdown Control 'items' must be a non-empty array of strings.");
+        }
+        var seen = {};
+        var cleaned = [];
+        for (var i = 0; i < items.length; i++) {
+            var raw = items[i];
+            if (typeof raw !== "string") {
+                throw new Error("Dropdown Control item at index " + i + " must be a string.");
+            }
+            if (trimStr(raw).length === 0) {
+                throw new Error("Dropdown Control item at index " + i + " cannot be empty or whitespace-only.");
+            }
+            if (raw.indexOf("|") !== -1) {
+                throw new Error("Dropdown Control item '" + raw + "' cannot contain the '|' delimiter character.");
+            }
+            var key = "k_" + raw;
+            if (seen.hasOwnProperty(key)) {
+                throw new Error("Dropdown Control items cannot contain duplicates: duplicate item '" + raw + "'.");
+            }
+            seen[key] = true;
+            cleaned.push(raw);
+        }
+        return cleaned;
+    }
+
+    function checkDropdownVersionSupport(menuProp) {
+        var aeVer = (typeof app !== "undefined" && app && app.version) ? String(app.version) : "unknown";
+        var versionOk = true;
+        if (typeof aeVersionAtLeast === "function") {
+            var cmp = aeVersionAtLeast(17, 0, 1);
+            if (cmp === false) {
+                versionOk = false;
+            }
+        } else if (aeVer !== "unknown") {
+            var m = aeVer.match(/(\d+)(?:\.(\d+))?(?:\.(\d+))?/);
+            if (m) {
+                var maj = parseInt(m[1], 10);
+                var min = m[2] !== undefined ? parseInt(m[2], 10) : 0;
+                var pat = m[3] !== undefined ? parseInt(m[3], 10) : 0;
+                if (maj < 17 || (maj === 17 && min === 0 && pat < 1)) {
+                    versionOk = false;
+                }
+            }
+        }
+
+        if (!versionOk || !menuProp || typeof menuProp.setPropertyParameters !== "function") {
+            throw new Error("unsupported in AE " + aeVer + ": Dropdown Control setPropertyParameters requires AE 17.0.1+");
+        }
+    }
+
+    function applyDropdownItems(menuProp, items) {
+        var validated = validateDropdownItems(items);
+        checkDropdownVersionSupport(menuProp);
+        // setPropertyParameters returns the rebuilt Property in AE 17.0.1+
+        var updated = menuProp.setPropertyParameters(validated);
+        return {
+            prop: updated || menuProp,
+            items: validated
+        };
+    }
+
     // 1. ae_add_expression_control
     function addExpressionControl(params) {
-        return withUndo("Add Expression Control", function () {
+        return withUndo("AE Bridge: ae_add_expression_control", function () {
             if (!params || !params.type) {
                 throw new Error("type parameter is required ('slider', 'angle', 'checkbox', 'color', 'point', 'point3d', 'layer', 'dropdown').");
             }
             if (!params.name) {
                 throw new Error("name parameter is required for the expression control.");
+            }
+
+            var typeKey = String(params.type).toLowerCase();
+            var validatedItems = null;
+            if (params.items !== undefined) {
+                if (typeKey !== "dropdown") {
+                    throw new Error("items parameter is only supported when type is 'dropdown'.");
+                }
+                validatedItems = validateDropdownItems(params.items);
+                if (params.value !== undefined && typeof params.value === "number") {
+                    var idxVal = Number(params.value);
+                    if (idxVal < 1 || idxVal > validatedItems.length || idxVal !== Math.floor(idxVal)) {
+                        throw new Error("Dropdown value " + params.value + " is out of range (1-" + validatedItems.length + ").");
+                    }
+                }
             }
 
             var comp = findComp(params.compRef);
@@ -138,7 +220,6 @@
                 throw new Error("Layer '" + layer.name + "' does not support effects/expression controls.");
             }
 
-            var typeKey = String(params.type).toLowerCase();
             var matchName = CONTROL_MATCH_NAMES[typeKey] || params.type;
 
             var ctrl = null;
@@ -148,24 +229,161 @@
                 throw new Error("Failed to add expression control '" + matchName + "': " + e1.message);
             }
 
-            ctrl.name = String(params.name);
+            var ctrlName = String(params.name);
+            ctrl.name = ctrlName;
 
-            if (params.value !== undefined) {
-                var valProp = ctrl.property(1);
-                if (valProp) {
-                    if (typeKey === "color") {
-                        safeSet(valProp, toColor(params.value));
-                    } else {
-                        safeSet(valProp, params.value);
+            var valProp = null;
+            if (typeKey === "dropdown") {
+                valProp = ctrl.property("ADBE Dropdown Control-0001") || ctrl.property(1);
+                if (validatedItems !== null) {
+                    try {
+                        var applied = applyDropdownItems(valProp, validatedItems);
+                        valProp = applied.prop;
+                    } catch (eDrop) {
+                        try { if (typeof ctrl.remove === "function") ctrl.remove(); } catch (eRm) {}
+                        throw eDrop;
                     }
+                }
+            } else {
+                valProp = ctrl.property(1);
+            }
+
+            if (params.value !== undefined && valProp) {
+                if (typeKey === "color") {
+                    safeSet(valProp, toColor(params.value));
+                } else {
+                    safeSet(valProp, params.value);
                 }
             }
 
-            return {
+            var res = {
+                compId: comp.id,
                 compName: comp.name,
+                layerIndex: layer.index,
                 layerName: layer.name,
-                controlName: ctrl.name,
+                controlName: ctrlName,
                 type: typeKey
+            };
+            if (validatedItems !== null) {
+                res.items = validatedItems;
+                res.itemCount = validatedItems.length;
+            }
+            if (valProp) {
+                try {
+                    res.value = valProp.value;
+                } catch (eVal) {}
+            }
+            return res;
+        });
+    }
+
+    // 1b. ae_set_dropdown_items
+    function setDropdownItems(params) {
+        return withUndo("AE Bridge: ae_set_dropdown_items", function () {
+            if (!params) {
+                throw new Error("Parameters are required for ae_set_dropdown_items.");
+            }
+            if (params.control === undefined && !params.path) {
+                throw new Error("Either 'control' (effect name or 1-based index) or 'path' is required for ae_set_dropdown_items.");
+            }
+
+            var validatedItems = validateDropdownItems(params.items);
+            if (params.value !== undefined) {
+                var selVal = Number(params.value);
+                if (isNaN(selVal) || selVal !== Math.floor(selVal) || selVal < 1 || selVal > validatedItems.length) {
+                    throw new Error("Dropdown value " + params.value + " is out of range (1-" + validatedItems.length + ").");
+                }
+            }
+
+            var comp = findComp(params.compRef);
+            var layer = findLayer(comp, params.layerRef);
+
+            var menuProp = null;
+            var controlName = "";
+
+            if (params.path) {
+                var resolved = resolveProperty(layer, params.path);
+                if (resolved.propertyType === PropertyType.PROPERTY) {
+                    menuProp = resolved;
+                    controlName = (resolved.parentProperty && resolved.parentProperty.name) ? resolved.parentProperty.name : resolved.name;
+                } else {
+                    controlName = resolved.name;
+                    menuProp = resolved.property("ADBE Dropdown Control-0001") || resolved.property(1);
+                }
+            } else {
+                var fxParade = layer.property("ADBE Effect Parade");
+                if (!fxParade) {
+                    throw new Error("Layer '" + layer.name + "' does not have an Effect Parade.");
+                }
+                var fx = null;
+                if (typeof params.control === "number") {
+                    var fxIdx = Number(params.control);
+                    if (fxIdx < 1 || fxIdx > fxParade.numProperties) {
+                        throw new Error("Effect index " + fxIdx + " out of range (1-" + fxParade.numProperties + ") on layer '" + layer.name + "'.");
+                    }
+                    fx = fxParade.property(fxIdx);
+                } else {
+                    var targetName = String(params.control);
+                    try { fx = fxParade.property(targetName); } catch (eF) { fx = null; }
+                    if (!fx) {
+                        for (var f = 1; f <= fxParade.numProperties; f++) {
+                            var cand = fxParade.property(f);
+                            if (cand && (cand.name === targetName || cand.name.toLowerCase() === targetName.toLowerCase())) {
+                                fx = cand;
+                                break;
+                            }
+                        }
+                    }
+                }
+                if (!fx) {
+                    throw new Error("Dropdown Control effect '" + params.control + "' not found on layer '" + layer.name + "'.");
+                }
+                controlName = fx.name;
+                menuProp = fx.property("ADBE Dropdown Control-0001") || fx.property(1);
+            }
+
+            if (!menuProp || menuProp.propertyType !== PropertyType.PROPERTY) {
+                throw new Error("Could not resolve Dropdown Control Menu property on layer '" + layer.name + "'.");
+            }
+
+            // Confirm target is actually a Dropdown Menu Control property
+            var isDropdown = false;
+            if (menuProp.isDropdownEffect === true) {
+                isDropdown = true;
+            } else if (menuProp.isDropdownEffect === false) {
+                isDropdown = false;
+            } else if (menuProp.matchName === "ADBE Dropdown Control-0001") {
+                isDropdown = true;
+            } else if (menuProp.parentProperty && menuProp.parentProperty.matchName === "ADBE Dropdown Control") {
+                isDropdown = true;
+            }
+            if (!isDropdown) {
+                throw new Error("Target property '" + menuProp.name + "' on control '" + controlName + "' is not a Dropdown Menu Control (ADBE Dropdown Control).");
+            }
+
+            var applied = applyDropdownItems(menuProp, validatedItems);
+            var updatedProp = applied.prop;
+
+            if (params.value !== undefined) {
+                updatedProp.setValue(Number(params.value));
+            }
+
+            var currentVal = null;
+            try {
+                currentVal = updatedProp.value;
+            } catch (eRead) {}
+
+            return {
+                compId: comp.id,
+                compName: comp.name,
+                layerIndex: layer.index,
+                layerName: layer.name,
+                controlName: controlName,
+                propertyName: updatedProp.name,
+                matchName: updatedProp.matchName,
+                items: applied.items,
+                itemCount: applied.items.length,
+                value: currentVal
             };
         });
     }
@@ -620,6 +838,8 @@
     var h = $.global.aeBridge.handlers;
     h.ae_add_expression_control = addExpressionControl;
     h.addExpressionControl = addExpressionControl;
+    h.ae_set_dropdown_items = setDropdownItems;
+    h.setDropdownItems = setDropdownItems;
     h.ae_link_property = linkProperty;
     h.linkProperty = linkProperty;
     h.ae_apply_rig = applyRig;

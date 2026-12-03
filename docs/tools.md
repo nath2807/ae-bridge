@@ -3,9 +3,9 @@
 > Auto-generated directly from the `ae-bridge` tool registry (`server/src/tools/registry.ts` + `server/src/tools/toolsets.ts`).
 > Do not edit manually — run `npm --prefix server run docs:tools` (or `npm --prefix server run docs`) to regenerate.
 
-Complete reference for all **188 MCP tools** organized across **12 domain toolsets**:
+Complete reference for all **189 MCP tools** organized across **12 domain toolsets**:
 - **Read-Only**: 51 tools
-- **Mutating**: 123 tools
+- **Mutating**: 124 tools
 - **Mutating (Destructive)**: 14 tools
 
 ## Toolset Selection (`AE_BRIDGE_TOOLSETS`)
@@ -27,8 +27,8 @@ Control which toolsets are exposed to MCP clients via the `AE_BRIDGE_TOOLSETS` e
 | [`layers`](#toolset-layers) | Yes | 15 | 1 | 12 | 2 | Solid/null layer creation, layer switches, transforms, stacking order, and timeline editing (trim, split, sequence, ripple delete, fit, EDL assembly). |
 | [`text`](#toolset-text) | Yes | 7 | 1 | 6 | 0 | Text layers, title cards, lower thirds, text animators, audio transcription, and kinetic captions. |
 | [`shapes`](#toolset-shapes) | Yes | 1 | 0 | 1 | 0 | Vector shape layers, parametric primitives, Bezier paths, shape operators, and layer masks. |
-| [`effects`](#toolset-effects) | Yes | 19 | 4 | 13 | 2 | Native effects, Lumetri color grading, LUTs, cinematic look stacks, distortions, optical light effects, particle systems, procedural backgrounds, and compositing finish passes. |
-| [`animation`](#toolset-animation) | Yes | 22 | 5 | 16 | 1 | Property introspection, keyframes, expressions, motion presets, easing curves, layer staggering, expression controls/rigs, transitions, and time remapping/speed ramping. |
+| [`effects`](#toolset-effects) | Yes | 17 | 4 | 11 | 2 | Native effects, Lumetri color grading, LUTs, cinematic look stacks, distortions, optical light effects, particle systems, procedural backgrounds, and compositing finish passes. |
+| [`animation`](#toolset-animation) | Yes | 25 | 5 | 19 | 1 | Property introspection, keyframes, expressions, motion presets, easing curves, layer staggering, expression controls/rigs, transitions, and time remapping/speed ramping. |
 | [`3D`](#toolset-3d) | Opt-in | 20 | 1 | 19 | 0 | 3D renderers, layer extrusion, PBR materials, 3D model import, 3D primitives, cameras/rigs/DoF, lighting rigs, environment lights, and preset 3D scenes. |
 | [`render`](#toolset-render) | Yes | 17 | 4 | 12 | 1 | AME/Render Queue rendering, non-blocking headless aerender jobs, frame/GIF export, draft/final quality presets, Essential Graphics, MOGRTs, and CSV batch versioning. |
 | [`audio`](#toolset-audio) | Opt-in | 8 | 0 | 8 | 0 | Audio gain, fades, dialogue ducking, audio-to-keyframes, composition/layer markers, beat detection, and audio-reactive visualizers. |
@@ -1030,16 +1030,14 @@ Add a parametric shape layer (rectangle, ellipse, star, or polygon) with optiona
 
 **Effects, Color & Finishing** — Native effects, Lumetri color grading, LUTs, cinematic look stacks, distortions, optical light effects, particle systems, procedural backgrounds, and compositing finish passes.
 
-**Default Enabled**: Yes · **Tools**: 19
+**Default Enabled**: Yes · **Tools**: 17
 
 | Tool | Classification | Description |
 |---|---|---|
 | [`ae_list_installed_effects`](#ae_list_installed_effects) | Read-Only | List all installed After Effects plugins and effects with display names, matchNames, and categories. |
 | [`ae_add_effect`](#ae_add_effect) | Mutating | Add an effect to a layer in After Effects and optionally initialize its property values. |
-| [`ae_set_effect_property`](#ae_set_effect_property) | Mutating | Set the value of an effect parameter on a layer (supports numbers, arrays, booleans, hex colors, LAYER_INDEX, and MASK_INDEX; returns a clear error on CUSTOM_VALUE/NO_VALUE properties). |
-| [`ae_list_layer_effects`](#ae_list_layer_effects) | Read-Only | List all effects applied to a layer including their enabled state, parameter values, and PropertyValueType safety metadata (unreadable CUSTOM_VALUE/NO_VALUE properties never throw). |
-| [`ae_apply_preset`](#ae_apply_preset) | Mutating | Apply an After Effects .ffx Animation Preset file to a target layer via layer.applyPreset() (unlocks Layer Styles presets, complex Curves/Levels setups, and reusable effect stacks). |
-| [`ae_update_effect`](#ae_update_effect) | Mutating | Update an existing effect inside a layer's Effect Parade: toggle enabled state, rename the effect, or reorder its stack index via effect.moveTo(newIndex). |
+| [`ae_set_effect_property`](#ae_set_effect_property) | Mutating | Set the value of an effect parameter on a layer (supports numbers, arrays, booleans, and colors). |
+| [`ae_list_layer_effects`](#ae_list_layer_effects) | Read-Only | List all effects applied to a layer including their enabled state and current parameter values. |
 | [`ae_remove_effect`](#ae_remove_effect) | Mutating (Destructive) | Remove an effect from a layer by name or 1-based index. |
 | [`ae_color_grade`](#ae_color_grade) | Mutating | Apply cinematic Lumetri color grading parameters (exposure, contrast, highlights, shadows, saturation, temperature, tint, vibrance) to any clip or adjustment layer. |
 | [`ae_apply_lut`](#ae_apply_lut) | Mutating | Load and apply a 3D LUT (.cube, .3dl, .look) file to a layer using After Effects' native Apply Color LUT effect. |
@@ -1081,7 +1079,7 @@ Add an effect to a layer in After Effects and optionally initialize its property
 
 **Toolset**: `effects` · **Classification**: Mutating · **Category**: Effects
 
-Set the value of an effect parameter on a layer (supports numbers, arrays, booleans, hex colors, LAYER_INDEX, and MASK_INDEX; returns a clear error on CUSTOM_VALUE/NO_VALUE properties).
+Set the value of an effect parameter on a layer (supports numbers, arrays, booleans, and colors).
 
 | Parameter | Type | Required | Description | Default |
 |---|---|---|---|---|
@@ -1089,45 +1087,18 @@ Set the value of an effect parameter on a layer (supports numbers, arrays, boole
 | `layerRef` | `object` | **Yes** | Target layer | - |
 | `effect` | `string \| number` | **Yes** | Effect display name, matchName, or 1-based index | - |
 | `property` | `string` | **Yes** | Property name on the effect (e.g. 'Blurriness' or 'Color') | - |
-| `value` | `number \| string \| boolean \| array` | **Yes** | Value to assign (scalar, array, hex color, or 0/1-based integer for LAYER_INDEX/MASK_INDEX) | - |
+| `value` | `number \| string \| boolean \| array` | **Yes** | Value to assign (scalar, array, or hex color) | - |
 
 ### `ae_list_layer_effects`
 
 **Toolset**: `effects` · **Classification**: Read-Only · **Category**: Effects
 
-List all effects applied to a layer including their enabled state, parameter values, and PropertyValueType safety metadata (unreadable CUSTOM_VALUE/NO_VALUE properties never throw).
+List all effects applied to a layer including their enabled state and current parameter values.
 
 | Parameter | Type | Required | Description | Default |
 |---|---|---|---|---|
 | `compRef` | `object` | No | Reference to a composition (by ID or name). If omitted, the active composition is used. | - |
 | `layerRef` | `object` | **Yes** | Target layer | - |
-
-### `ae_apply_preset`
-
-**Toolset**: `effects` · **Classification**: Mutating · **Category**: Effects
-
-Apply an After Effects .ffx Animation Preset file to a target layer via layer.applyPreset() (unlocks Layer Styles presets, complex Curves/Levels setups, and reusable effect stacks).
-
-| Parameter | Type | Required | Description | Default |
-|---|---|---|---|---|
-| `compRef` | `object` | No | Reference to a composition (by ID or name). If omitted, the active composition is used. | - |
-| `layerRef` | `object` | **Yes** | Target layer to apply the .ffx preset to | - |
-| `presetPath` | `string` | **Yes** | Path to an After Effects .ffx Animation Preset file | - |
-
-### `ae_update_effect`
-
-**Toolset**: `effects` · **Classification**: Mutating · **Category**: Effects
-
-Update an existing effect inside a layer's Effect Parade: toggle enabled state, rename the effect, or reorder its stack index via effect.moveTo(newIndex).
-
-| Parameter | Type | Required | Description | Default |
-|---|---|---|---|---|
-| `compRef` | `object` | No | Reference to a composition (by ID or name). If omitted, the active composition is used. | - |
-| `layerRef` | `object` | **Yes** | Target layer | - |
-| `effect` | `string \| integer` | **Yes** | Effect display name, matchName, or 1-based index | - |
-| `enabled` | `boolean` | No | Enable (true) or disable/bypass (false) the effect | - |
-| `name` | `string` | No | New display name for the effect | - |
-| `newIndex` | `integer` | No | New 1-based stacking index in the layer's Effect Parade (uses effect.moveTo) | - |
 
 ### `ae_remove_effect`
 
@@ -1298,16 +1269,18 @@ Remove all finishing pass adjustment layers, particles, and controllers from a c
 
 **Animation, Motion & Rigs** — Property introspection, keyframes, expressions, motion presets, easing curves, layer staggering, expression controls/rigs, transitions, and time remapping/speed ramping.
 
-**Default Enabled**: Yes · **Tools**: 22
+**Default Enabled**: Yes · **Tools**: 25
 
 | Tool | Classification | Description |
 |---|---|---|
 | [`ae_list_properties`](#ae_list_properties) | Read-Only | List animatable properties and groups of a layer in After Effects up to a given depth. |
-| [`ae_get_property`](#ae_get_property) | Read-Only | Get detailed information, current value, keyframe list, and expression for a property. |
+| [`ae_get_property`](#ae_get_property) | Read-Only | Get detailed information, current value, keyframe list (including spatial tangents and roving for spatial properties), expression, expressionEnabled, and expressionError for a property. |
 | [`ae_set_property`](#ae_set_property) | Mutating | Set the static value of an After Effects property (number, array, hex color, boolean, or string). |
-| [`ae_add_keyframes`](#ae_add_keyframes) | Mutating | Add or update keyframes on a property with professional easing curves (linear, easeIn, easeOut, easyEase, hold, bezier). |
+| [`ae_add_keyframes`](#ae_add_keyframes) | Mutating | Add or update keyframes on a property with easing curves (linear, easeIn, easeOut, easyEase, hold, bezier), optional separate inType/outType interpolation, and optional spatial tangents and roving. |
+| [`ae_set_spatial_keyframe`](#ae_set_spatial_keyframe) | Mutating | Configure spatial motion-path tangents, auto-Bezier, continuous handles, and roving on an existing keyframe of a spatial property (TwoD_SPATIAL or ThreeD_SPATIAL). |
 | [`ae_remove_keyframes`](#ae_remove_keyframes) | Mutating (Destructive) | Remove keyframes from an After Effects property by times or clear all keyframes. |
-| [`ae_set_expression`](#ae_set_expression) | Mutating | Set or remove an expression on an After Effects property. Pass an empty string to remove. |
+| [`ae_set_expression`](#ae_set_expression) | Mutating | Set, remove, or enable/disable an expression on an After Effects property. Pass an empty string to remove, or pass only 'enabled' to toggle prop.expressionEnabled without wiping the expression text. |
+| [`ae_autofix_expressions`](#ae_autofix_expressions) | Mutating | Repair broken expressions project-wide using After Effects' app.project.autoFixExpressions(oldText, newText) and optionally scan for remaining expressionError properties. |
 | [`ae_animate`](#ae_animate) | Mutating | Apply quick professional motion presets ('fadeIn', 'fadeOut', 'slideInLeft', 'slideInRight', 'slideInUp', 'slideInDown', 'scalePop', 'spinIn', 'blurIn', 'typewriter') with snappy ease-out curves. |
 | [`ae_describe_property_tree`](#ae_describe_property_tree) | Read-Only | Deeply inspect and introspect a layer's entire property hierarchy: match names, types, current values, expressions, keyframe counts, modification states, and property paths. |
 | [`ae_add_transition`](#ae_add_transition) | Mutating | Add a smooth, high-impact motion graphic transition between two overlapping or adjacent layers in a composition. |
@@ -1317,7 +1290,8 @@ Remove all finishing pass adjustment layers, particles, and controllers from a c
 | [`ae_speed_ramp`](#ae_speed_ramp) | Mutating | Apply a smooth multi-point speed ramp curve (e.g. fast-to-slow-to-fast) using time remapping with bezier easing. |
 | [`ae_freeze_frame`](#ae_freeze_frame) | Mutating | Freeze video playback at a specific timestamp using a hold time-remapping keyframe. |
 | [`ae_set_frame_blending`](#ae_set_frame_blending) | Mutating | Configure frame blending on a retimed or stretched layer for ultra-smooth optical flow or frame mix interpolation. |
-| [`ae_add_expression_control`](#ae_add_expression_control) | Mutating | Add an expression control effect to a layer ('slider', 'angle', 'checkbox', 'color', 'point', 'point3d', 'layer', 'dropdown') to drive dynamic rigs and parameters. |
+| [`ae_add_expression_control`](#ae_add_expression_control) | Mutating | Add an expression control effect to a layer ('slider', 'angle', 'checkbox', 'color', 'point', 'point3d', 'layer', 'dropdown') to drive dynamic rigs and parameters. For 'dropdown' controls (AE 17.0.1+), optionally populate menu option labels via 'items'. |
+| [`ae_set_dropdown_items`](#ae_set_dropdown_items) | Mutating | Configure the menu option labels of an existing Dropdown Menu Control effect (ADBE Dropdown Control) via setPropertyParameters (requires AE 17.0.1+). |
 | [`ae_link_property`](#ae_link_property) | Mutating | Create a pick-whip dynamic link connecting targetLayer's property to sourceLayer's property with optional multiplier and offset. |
 | [`ae_apply_rig`](#ae_apply_rig) | Mutating | Apply a modular dynamic animation expression rig with exposed UI slider controls ('wiggle', 'smoothWiggle', 'loop', 'bounce', 'elastic', 'pendulum', 'orbit', 'flicker', 'counter', 'typeCursor', 'delayFollow', 'audioReact', 'autoFade', 'lookAt', 'breathing', 'scaleToBeat'). |
 | [`ae_list_rigs`](#ae_list_rigs) | Read-Only | List all available procedural expression rigs with descriptions, applicable properties, and UI controls added. |
@@ -1342,7 +1316,7 @@ List animatable properties and groups of a layer in After Effects up to a given 
 
 **Toolset**: `animation` · **Classification**: Read-Only · **Category**: Animation & Keyframes
 
-Get detailed information, current value, keyframe list, and expression for a property.
+Get detailed information, current value, keyframe list (including spatial tangents and roving for spatial properties), expression, expressionEnabled, and expressionError for a property.
 
 | Parameter | Type | Required | Description | Default |
 |---|---|---|---|---|
@@ -1367,14 +1341,33 @@ Set the static value of an After Effects property (number, array, hex color, boo
 
 **Toolset**: `animation` · **Classification**: Mutating · **Category**: Animation & Keyframes
 
-Add or update keyframes on a property with professional easing curves (linear, easeIn, easeOut, easyEase, hold, bezier).
+Add or update keyframes on a property with easing curves (linear, easeIn, easeOut, easyEase, hold, bezier), optional separate inType/outType interpolation, and optional spatial tangents and roving.
 
 | Parameter | Type | Required | Description | Default |
 |---|---|---|---|---|
 | `compRef` | `object` | No | Reference to a composition (by ID or name). If omitted, the active composition is used. | - |
 | `layerRef` | `object` | **Yes** | Target layer | - |
 | `path` | `string \| array` | **Yes** | Property path (e.g. ['Transform', 'Position'] or 'scale') | - |
-| `keyframes` | `array` | **Yes** | List of keyframes to set with time, value, and optional easing parameters | - |
+| `keyframes` | `array` | **Yes** | List of keyframes to set with time, value, and optional easing, split inType/outType, or spatial parameters | - |
+
+### `ae_set_spatial_keyframe`
+
+**Toolset**: `animation` · **Classification**: Mutating · **Category**: Animation & Keyframes
+
+Configure spatial motion-path tangents, auto-Bezier, continuous handles, and roving on an existing keyframe of a spatial property (TwoD_SPATIAL or ThreeD_SPATIAL).
+
+| Parameter | Type | Required | Description | Default |
+|---|---|---|---|---|
+| `compRef` | `object` | No | Reference to a composition (by ID or name). If omitted, the active composition is used. | - |
+| `layerRef` | `object` | **Yes** | Target layer | - |
+| `path` | `string \| array` | **Yes** | Spatial property path (e.g. 'position', 'anchorPoint', or ['Transform', 'Position']) | - |
+| `keyIndex` | `integer` | No | 1-based keyframe index on the property (provide keyIndex or time) | - |
+| `time` | `number` | No | Keyframe time in seconds matched within 0.001s (provide keyIndex or time) | - |
+| `inTangent` | `array` | No | Incoming spatial motion-path tangent vector [x, y] (2D) or [x, y, z] (3D) | - |
+| `outTangent` | `any` | No | Outgoing spatial motion-path tangent vector [x, y] (2D) or [x, y, z] (3D) | - |
+| `autoBezier` | `boolean` | No | Enable or disable spatial auto-Bezier on the keyframe | - |
+| `continuous` | `boolean` | No | Enable or disable continuous (collinear) spatial tangents on the keyframe | - |
+| `roving` | `boolean` | No | Enable or disable roving across time (spatial intermediate keyframes only; invalid on first or last keyframe) | - |
 
 ### `ae_remove_keyframes`
 
@@ -1393,14 +1386,28 @@ Remove keyframes from an After Effects property by times or clear all keyframes.
 
 **Toolset**: `animation` · **Classification**: Mutating · **Category**: Animation & Keyframes
 
-Set or remove an expression on an After Effects property. Pass an empty string to remove.
+Set, remove, or enable/disable an expression on an After Effects property. Pass an empty string to remove, or pass only 'enabled' to toggle prop.expressionEnabled without wiping the expression text.
 
 | Parameter | Type | Required | Description | Default |
 |---|---|---|---|---|
 | `compRef` | `object` | No | Reference to a composition (by ID or name). If omitted, the active composition is used. | - |
 | `layerRef` | `object` | **Yes** | Target layer | - |
 | `path` | `string \| array` | **Yes** | Property path | - |
-| `expression` | `string` | **Yes** | Expression script string to assign, or empty string to disable and remove | - |
+| `expression` | `string` | No | Expression script string to assign, or empty string to remove. Omit when only toggling 'enabled'. | - |
+| `enabled` | `boolean` | No | Optional toggle for prop.expressionEnabled without wiping existing expression text | - |
+
+### `ae_autofix_expressions`
+
+**Toolset**: `animation` · **Classification**: Mutating · **Category**: Animation & Keyframes
+
+Repair broken expressions project-wide using After Effects' app.project.autoFixExpressions(oldText, newText) and optionally scan for remaining expressionError properties.
+
+| Parameter | Type | Required | Description | Default |
+|---|---|---|---|---|
+| `oldText` | `string` | **Yes** | Substring in broken expressions to replace | - |
+| `newText` | `string` | **Yes** | Replacement text to test in broken expressions | - |
+| `scanErrors` | `boolean` | No | Scan compositions for remaining expressionError properties before and after auto-fix (default true) | `true` |
+| `compRef` | `object` | No | Optional composition to scope the post-fix expressionError scan (defaults to all compositions in the project) | - |
 
 ### `ae_animate`
 
@@ -1516,7 +1523,7 @@ Configure frame blending on a retimed or stretched layer for ultra-smooth optica
 
 **Toolset**: `animation` · **Classification**: Mutating · **Category**: Motion & Physics Rigs
 
-Add an expression control effect to a layer ('slider', 'angle', 'checkbox', 'color', 'point', 'point3d', 'layer', 'dropdown') to drive dynamic rigs and parameters.
+Add an expression control effect to a layer ('slider', 'angle', 'checkbox', 'color', 'point', 'point3d', 'layer', 'dropdown') to drive dynamic rigs and parameters. For 'dropdown' controls (AE 17.0.1+), optionally populate menu option labels via 'items'.
 
 | Parameter | Type | Required | Description | Default |
 |---|---|---|---|---|
@@ -1525,6 +1532,22 @@ Add an expression control effect to a layer ('slider', 'angle', 'checkbox', 'col
 | `type` | `"slider" \| "angle" \| "checkbox" \| "color" \| "point" \| "point3d" \| "layer" \| "dropdown"` | **Yes** | Type of expression control | - |
 | `name` | `string` | **Yes** | User-facing label/name of the control | - |
 | `value` | `number \| boolean \| string \| array` | No | Initial control value | - |
+| `items` | `array` | No | Optional dropdown menu option labels when type is 'dropdown' (AE 17.0.1+; non-empty strings, no duplicates, no '\|') | - |
+
+### `ae_set_dropdown_items`
+
+**Toolset**: `animation` · **Classification**: Mutating · **Category**: Motion & Physics Rigs
+
+Configure the menu option labels of an existing Dropdown Menu Control effect (ADBE Dropdown Control) via setPropertyParameters (requires AE 17.0.1+).
+
+| Parameter | Type | Required | Description | Default |
+|---|---|---|---|---|
+| `compRef` | `object` | No | Reference to a composition (by ID or name). If omitted, the active composition is used. | - |
+| `layerRef` | `object` | **Yes** | Target layer containing the Dropdown Menu Control | - |
+| `control` | `string \| integer` | No | Dropdown Menu Control effect name or 1-based effect index on the layer (provide control or path) | - |
+| `path` | `string \| array` | No | Optional property path to the Dropdown Menu Control effect or its Menu property (provide control or path) | - |
+| `items` | `array` | **Yes** | Ordered list of dropdown menu option labels (non-empty strings, no duplicates, no '\|' delimiter) | - |
+| `value` | `integer` | No | Optional 1-based menu item index to select after updating items | - |
 
 ### `ae_link_property`
 

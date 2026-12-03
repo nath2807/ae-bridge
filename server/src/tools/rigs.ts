@@ -1,7 +1,14 @@
 import { z } from "zod";
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { callAE } from "../bridge.js";
-import { compRefSchema, layerRefSchema, propertyPathSchema, toolSuccess, toolError } from "./schemas.js";
+import {
+  compRefSchema,
+  layerRefSchema,
+  propertyPathSchema,
+  dropdownItemsSchema,
+  toolSuccess,
+  toolError
+} from "./schemas.js";
 
 export const EXPRESSION_CONTROL_TYPES = [
   "slider",
@@ -37,7 +44,7 @@ export function registerRigTools(server: McpServer): void {
   // 1. ae_add_expression_control
   server.tool(
     "ae_add_expression_control",
-    "Add an expression control effect to a layer ('slider', 'angle', 'checkbox', 'color', 'point', 'point3d', 'layer', 'dropdown') to drive dynamic rigs and parameters.",
+    "Add an expression control effect to a layer ('slider', 'angle', 'checkbox', 'color', 'point', 'point3d', 'layer', 'dropdown') to drive dynamic rigs and parameters. For 'dropdown' controls (AE 17.0.1+), optionally populate menu option labels via 'items'.",
     {
       compRef: compRefSchema.optional(),
       layerRef: layerRefSchema.describe("Target layer to receive the expression control"),
@@ -48,11 +55,51 @@ export function registerRigTools(server: McpServer): void {
         z.boolean(),
         z.string(),
         z.array(z.number())
-      ]).optional().describe("Initial control value")
+      ]).optional().describe("Initial control value"),
+      items: dropdownItemsSchema.optional().describe("Optional dropdown menu option labels when type is 'dropdown' (AE 17.0.1+; non-empty strings, no duplicates, no '|')")
     },
     async (params) => {
       try {
+        if (params.items !== undefined) {
+          if (params.type !== "dropdown") {
+            throw new Error("The 'items' parameter is only supported when type is 'dropdown'.");
+          }
+          if (
+            typeof params.value === "number" &&
+            (!Number.isInteger(params.value) || params.value < 1 || params.value > params.items.length)
+          ) {
+            throw new Error(`Dropdown value ${params.value} must be an integer between 1 and ${params.items.length}.`);
+          }
+        }
         const result = await callAE("ae_add_expression_control", params);
+        return toolSuccess(result);
+      } catch (err) {
+        return toolError(err);
+      }
+    }
+  );
+
+  // 1b. ae_set_dropdown_items
+  server.tool(
+    "ae_set_dropdown_items",
+    "Configure the menu option labels of an existing Dropdown Menu Control effect (ADBE Dropdown Control) via setPropertyParameters (requires AE 17.0.1+).",
+    {
+      compRef: compRefSchema.optional(),
+      layerRef: layerRefSchema.describe("Target layer containing the Dropdown Menu Control"),
+      control: z.union([z.string().min(1), z.number().int().min(1)]).optional().describe("Dropdown Menu Control effect name or 1-based effect index on the layer (provide control or path)"),
+      path: propertyPathSchema.optional().describe("Optional property path to the Dropdown Menu Control effect or its Menu property (provide control or path)"),
+      items: dropdownItemsSchema.describe("Ordered list of dropdown menu option labels (non-empty strings, no duplicates, no '|' delimiter)"),
+      value: z.number().int().min(1).optional().describe("Optional 1-based menu item index to select after updating items")
+    },
+    async (params) => {
+      try {
+        if (params.control === undefined && params.path === undefined) {
+          throw new Error("Either 'control' (effect name or 1-based index) or 'path' must be provided for ae_set_dropdown_items.");
+        }
+        if (params.value !== undefined && params.value > params.items.length) {
+          throw new Error(`Dropdown value ${params.value} exceeds the number of items (${params.items.length}).`);
+        }
+        const result = await callAE("ae_set_dropdown_items", params);
         return toolSuccess(result);
       } catch (err) {
         return toolError(err);

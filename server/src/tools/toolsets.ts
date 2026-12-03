@@ -288,18 +288,21 @@ export const TOOL_METADATA: Record<string, ToolMetadata> = {
   ae_finish_pass: meta("effects", false),
   ae_remove_finish_pass: meta("effects", false, true),
 
-  // ---- animation (22 tools) ----
+  // ---- animation (25 tools) ----
   ae_list_properties: meta("animation", true),
   ae_get_property: meta("animation", true),
   ae_set_property: meta("animation", false),
   ae_add_keyframes: meta("animation", false),
+  ae_set_spatial_keyframe: meta("animation", false),
   ae_remove_keyframes: meta("animation", false, true),
   ae_set_expression: meta("animation", false),
+  ae_autofix_expressions: meta("animation", false),
   ae_animate: meta("animation", false),
   ae_describe_property_tree: meta("animation", true),
   ae_apply_motion_curve: meta("animation", false),
   ae_stagger: meta("animation", false),
   ae_add_expression_control: meta("animation", false),
+  ae_set_dropdown_items: meta("animation", false),
   ae_link_property: meta("animation", false),
   ae_apply_rig: meta("animation", false),
   ae_list_rigs: meta("animation", true),
