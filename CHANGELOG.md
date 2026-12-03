@@ -4,6 +4,29 @@ All notable changes to the AE Bridge project are documented in this file.
 
 ---
 
+## [1.4.0] - Unreleased
+
+### Added
+- **Phase 0 — Audit, Gap Analysis & Limitations:**
+  - Completed full codebase, ExtendScript ES3 safety, and tool surface audit documenting capability gaps, AE scripting API constraints, and non-scriptable boundaries (`docs/GAP_ANALYSIS.md`, `docs/LIMITATIONS.md`).
+- **Phase 1 — Domain Toolsets, Safety Helpers & Registry-Generated Docs:**
+  - Introduced 12 canonical domain toolsets (`core`, `project`, `layers`, `text`, `shapes`, `effects`, `animation`, `3D`, `render`, `audio`, `qa`, `blender`) selectable via `AE_BRIDGE_TOOLSETS` (with `all` support, case-insensitive normalization, and full backwards compatibility with `AE_BRIDGE_PROFILE`).
+  - Added always-enabled `list_toolsets` meta-tool reporting active toolsets, per-toolset descriptions, tool counts, and environment/profile mode.
+  - Enforced explicit per-tool metadata (`TOOL_METADATA`: `toolset`, `readOnly`, `access`, `destructive`) across every registered tool in the central registry (`server/src/tools/toolsets.ts`, `server/src/tools/registry.ts`).
+  - Added shared safety helpers (`server/src/utils/toolSafety.ts`): symlink-aware `AE_BRIDGE_ALLOWED_DIRS` path containment (`validateAllowedPath`), destructive confirmation guard (`requireDestructiveConfirm`), version mismatch formatter (`formatUnsupportedVersionError`), and standardized undo group naming (`undoGroupName`).
+  - Upgraded `docs/tools.md` generation (`npm --prefix server run docs:tools`) to emit complete toolset groupings, read-only/mutating/destructive classifications, and parameter tables directly from the registry.
+- **Phase 2 — Domain Capability Expansion (Multi-PR Upgrade Track):**
+  - Expanded After Effects domain coverage across **Project & Media**, **Layers & Compositing**, **Shapes & Masks**, **Text & Typography**, **Animation & Keyframes**, **Effects & Color**, **3D, Cameras & Lighting**, **Audio & Markers**, **Render & Export**, **Templates & Essential Graphics**, and **QA & Vision** — preserving all existing tool names and schemas for full backwards compatibility.
+- **Phase 3 — Agent Workflow Skills:**
+  - Added 5 structured multi-step workflow skills (`social-reframe`, `lower-third`, `kinetic-text`, `cleanup-project`, `render-deliverables`) under `skills/` and `.agents/skills/` (registered in `plugin.json`) guiding AI agents through end-to-end After Effects production, visual QA loops, and toolset-aware execution.
+- **Phase 4 — Exhaustive Quality Tests & CI Hardening:**
+  - Added dynamic mocked dispatcher test suite (`server/test/all-tools-dispatch.test.ts`) enumerating and invoking **every registered MCP tool** through the real `McpServer` + `InMemoryTransport` callback pipeline with hermetic mocks (no network access, no external process spawning, isolated temp home/state) and verifying fixed method-name dispatch, plain JSON-serializable payloads, and `AE_BRIDGE_ALLOW_RAW_SCRIPTS` gating on `ae_execute_extendscript`.
+  - Added exhaustive schema, metadata, docs freshness, and safety test suite (`server/test/all-tools-schema.test.ts`) verifying Zod-to-JSON-Schema conversion, valid minimal fixtures, malformed/wrong-type rejection across every parameterized tool, complete `TOOL_METADATA` coverage, `docs/tools.md` drift detection, and `toolSafety.ts` invariants.
+  - Added shared dynamic Zod fixture harness (`server/test/harness/zod-fixtures.ts`) so newly merged domain tools are automatically covered without manual test registration.
+  - Hardened `.github/workflows/ci.yml` to run on `push` (`main`, `release`, `feat/*`, `upgrade/*`) and all `pull_request` events across Node.js `20` and `22` (`ubuntu-latest`, `macos-latest`, `windows-latest`) using `npm --prefix server ci`, `typecheck`, `build`, `test`, `docs:tools` + `git diff --exit-code docs/tools.md` drift check, and Python `bpy` stub tests.
+
+---
+
 ## [1.3.0] - 2026-11-26
 
 ### Added
