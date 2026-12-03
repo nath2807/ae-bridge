@@ -5,6 +5,11 @@ import { z } from "zod";
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { callAE } from "../bridge.js";
 import { compRefSchema, toolSuccess, toolError } from "./schemas.js";
+import {
+  formatUnsupportedVersionError,
+  requireDestructiveConfirm,
+  validateAllowedPath
+} from "../utils/toolSafety.js";
 
 export function getDefaultProjectsDir(): string {
   const dir = path.join(os.homedir(), "Documents", "ae-bridge-projects").replace(/\\/g, "/");
@@ -189,6 +194,283 @@ export function registerProjectTools(server: McpServer): void {
     async (params) => {
       try {
         const result = await callAE("ae_restore_checkpoint", params);
+        return toolSuccess(result);
+      } catch (err) {
+        return toolError(err);
+      }
+    }
+  );
+
+  // 11. ae_cleanup_project
+  server.tool(
+    "ae_cleanup_project",
+    "Clean up the project by removing unused footage (app.project.removeUnusedFootage) and/or consolidating duplicate footage items (app.project.consolidateFootage). Destructive actions ('removeUnused' or 'all') require confirm=true.",
+    {
+      action: z
+        .enum(["removeUnused", "consolidate", "all"])
+        .describe("Cleanup operation: 'removeUnused' removes unused footage, 'consolidate' merges duplicate footage, 'all' performs both"),
+      confirm: z
+        .boolean()
+        .optional()
+        .describe("Required (confirm=true) when action is 'removeUnused' or 'all' because unused footage items are deleted from the project")
+    },
+    async (params) => {
+      try {
+        if (params.action === "removeUnused" || params.action === "all") {
+          requireDestructiveConfirm(
+            params.confirm,
+            "ae_cleanup_project",
+            `action '${params.action}' removes unused footage from the project`
+          );
+        }
+        const result = await callAE("ae_cleanup_project", {
+          action: params.action
+        });
+        return toolSuccess(result);
+      } catch (err) {
+        return toolError(err);
+      }
+    }
+  );
+
+  // 12. ae_get_project_color_settings
+  server.tool(
+    "ae_get_project_color_settings",
+    "Read project color depth (bitsPerChannel: 8, 16, or 32), working color space, linear blending/gamma flags, and available color profiles from app.project.listColorProfiles().",
+    {
+      includeProfiles: z
+        .boolean()
+        .optional()
+        .default(true)
+        .describe("Whether to include the available working space color profiles list (default: true)"),
+      profileFilter: z
+        .string()
+        .optional()
+        .describe("Optional case-insensitive substring filter applied to returned colorProfiles")
+    },
+    async (params) => {
+      try {
+        const result = await callAE("ae_get_project_color_settings", {
+          includeProfiles: params.includeProfiles,
+          profileFilter: params.profileFilter
+        });
+        return toolSuccess(result);
+      } catch (err) {
+        return toolError(err);
+      }
+    }
+  );
+
+  // 13. ae_set_project_color_settings
+  server.tool(
+    "ae_set_project_color_settings",
+    "Update project color settings including color depth (bitsPerChannel: 8, 16, or 32), workingSpace color profile (or '' for None), workingGamma, linearizeWorkingSpace, and linearBlending.",
+    {
+      bitsPerChannel: z
+        .union([z.literal(8), z.literal(16), z.literal(32)])
+        .optional()
+        .describe("Project color depth in bits per channel: 8, 16, or 32"),
+      workingSpace: z
+        .string()
+        .optional()
+        .describe("Working color space profile name from app.project.listColorProfiles(), or empty string '' for None"),
+      linearizeWorkingSpace: z
+        .boolean()
+        .optional()
+        .describe("Enable or disable Linearize Working Space"),
+      linearBlending: z
+        .boolean()
+        .optional()
+        .describe("Enable or disable Blend Colors Using 1.0 Gamma"),
+      workingGamma: z
+        .union([z.literal(2.2), z.literal(2.4)])
+        .optional()
+        .describe("Working gamma value (2.2 or 2.4)")
+    },
+    async (params) => {
+      try {
+        if (
+          params.bitsPerChannel === undefined &&
+          params.workingSpace === undefined &&
+          params.linearizeWorkingSpace === undefined &&
+          params.linearBlending === undefined &&
+          params.workingGamma === undefined
+        ) {
+          throw new Error(
+            "At least one color setting must be provided: bitsPerChannel, workingSpace, linearizeWorkingSpace, linearBlending, or workingGamma."
+          );
+        }
+        const result = await callAE("ae_set_project_color_settings", params);
+        return toolSuccess(result);
+      } catch (err) {
+        return toolError(err);
+      }
+    }
+  );
+
+  // 14. ae_audit_missing_assets
+  server.tool(
+    "ae_audit_missing_assets",
+    "Audit the project for missing footage items (AVItem.footageMissing & FileSource.missingFootagePath) and missing/substituted fonts (app.fonts.missingOrSubstitutedFonts, gated by AE 24.0+ feature detection).",
+    {
+      includeUsedIn: z
+        .boolean()
+        .optional()
+        .default(true)
+        .describe("Include the list of compositions referencing each missing footage item (default: true)")
+    },
+    async (params) => {
+      try {
+        const result = (await callAE("ae_audit_missing_assets", {
+          includeUsedIn: params.includeUsedIn
+        })) as Record<string, unknown> | null;
+
+        if (
+          result &&
+          typeof result === "object" &&
+          result.fontsCheckSupported === false &&
+          !result.reason
+        ) {
+          result.reason = formatUnsupportedVersionError(
+            "app.fonts.missingOrSubstitutedFonts",
+            String(result.aeVersion ?? "unknown"),
+            "24.0"
+          );
+        }
+
+        return toolSuccess(result);
+      } catch (err) {
+        return toolError(err);
+      }
+    }
+  );
+
+  // 15. ae_manage_project_item
+  server.tool(
+    "ae_manage_project_item",
+    "Manage project panel items and bins: create folders (addFolder), move items between folders (parentFolder), rename items, or set item label colors (0-16).",
+    {
+      action: z
+        .enum(["createFolder", "move", "rename", "setLabel"])
+        .describe("Operation to perform: 'createFolder', 'move', 'rename', or 'setLabel'"),
+      itemId: z
+        .number()
+        .int()
+        .positive()
+        .optional()
+        .describe("Project item ID to modify (for 'move', 'rename', 'setLabel')"),
+      itemName: z
+        .string()
+        .min(1)
+        .optional()
+        .describe("Project item name to modify when itemId is omitted (for 'move', 'rename', 'setLabel')"),
+      name: z
+        .string()
+        .min(1)
+        .optional()
+        .describe("New folder name (for 'createFolder') or new item name (for 'rename')"),
+      parentFolderId: z
+        .number()
+        .int()
+        .positive()
+        .optional()
+        .describe("Destination or parent folder item ID (for 'move', or optional parent for 'createFolder')"),
+      parentFolderName: z
+        .string()
+        .min(1)
+        .optional()
+        .describe("Destination or parent folder name (for 'move', or optional parent for 'createFolder')"),
+      toRoot: z
+        .boolean()
+        .optional()
+        .default(false)
+        .describe("Move item to the project root folder (for 'move')"),
+      createParentIfMissing: z
+        .boolean()
+        .optional()
+        .default(false)
+        .describe("Create parentFolderName automatically if it does not exist"),
+      label: z
+        .number()
+        .int()
+        .min(0)
+        .max(16)
+        .optional()
+        .describe("After Effects label color index from 0 (None) to 16 (required for 'setLabel', optional for 'createFolder')")
+    },
+    async (params) => {
+      try {
+        if (params.action === "createFolder") {
+          if (!params.name) {
+            throw new Error("name is required when action is 'createFolder'.");
+          }
+        } else {
+          if (params.itemId === undefined && !params.itemName) {
+            throw new Error(`itemId or itemName is required when action is '${params.action}'.`);
+          }
+          if (params.action === "rename" && !params.name) {
+            throw new Error("name is required when action is 'rename'.");
+          }
+          if (params.action === "setLabel" && params.label === undefined) {
+            throw new Error("label (0..16) is required when action is 'setLabel'.");
+          }
+          if (
+            params.action === "move" &&
+            !params.toRoot &&
+            params.parentFolderId === undefined &&
+            !params.parentFolderName
+          ) {
+            throw new Error(
+              "Destination folder is required when action is 'move' (specify parentFolderId, parentFolderName, or toRoot=true)."
+            );
+          }
+        }
+
+        const result = await callAE("ae_manage_project_item", params);
+        return toolSuccess(result);
+      } catch (err) {
+        return toolError(err);
+      }
+    }
+  );
+
+  // 16. ae_close_project
+  server.tool(
+    "ae_close_project",
+    "Close the active After Effects project using CloseOptions (save, dontSave, or prompt). Using saveMode='dontSave' is destructive and requires confirm=true.",
+    {
+      saveMode: z
+        .enum(["save", "dontSave", "prompt"])
+        .describe("Close behavior: 'save' (SAVE_CHANGES), 'dontSave' (DO_NOT_SAVE_CHANGES, requires confirm=true), or 'prompt' (PROMPT_TO_SAVE_CHANGES)"),
+      savePath: z
+        .string()
+        .min(1)
+        .optional()
+        .describe("Optional .aep destination path to save an untitled project before closing when saveMode='save' (validated against AE_BRIDGE_ALLOWED_DIRS)"),
+      confirm: z
+        .boolean()
+        .optional()
+        .describe("Required (confirm=true) when saveMode is 'dontSave' because unsaved project changes will be discarded")
+    },
+    async (params) => {
+      try {
+        if (params.saveMode === "dontSave") {
+          requireDestructiveConfirm(
+            params.confirm,
+            "ae_close_project",
+            "close project without saving changes (DO_NOT_SAVE_CHANGES)"
+          );
+        }
+
+        let validatedSavePath: string | undefined;
+        if (params.savePath !== undefined) {
+          validatedSavePath = validateAllowedPath(params.savePath).replace(/\\/g, "/");
+        }
+
+        const result = await callAE("ae_close_project", {
+          saveMode: params.saveMode,
+          ...(validatedSavePath !== undefined ? { savePath: validatedSavePath } : {})
+        });
         return toolSuccess(result);
       } catch (err) {
         return toolError(err);
