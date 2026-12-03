@@ -3,10 +3,10 @@
 > Auto-generated directly from the `ae-bridge` tool registry (`server/src/tools/registry.ts` + `server/src/tools/toolsets.ts`).
 > Do not edit manually — run `npm --prefix server run docs:tools` (or `npm --prefix server run docs`) to regenerate.
 
-Complete reference for all **186 MCP tools** organized across **12 domain toolsets**:
-- **Read-Only**: 51 tools
-- **Mutating**: 121 tools
-- **Mutating (Destructive)**: 14 tools
+Complete reference for all **192 MCP tools** organized across **12 domain toolsets**:
+- **Read-Only**: 52 tools
+- **Mutating**: 125 tools
+- **Mutating (Destructive)**: 15 tools
 
 ## Toolset Selection (`AE_BRIDGE_TOOLSETS`)
 
@@ -26,7 +26,7 @@ Control which toolsets are exposed to MCP clients via the `AE_BRIDGE_TOOLSETS` e
 | [`project`](#toolset-project) | Yes | 40 | 13 | 22 | 5 | Project lifecycle, checkpoints, footage/asset management, compositions, social aspect-ratio variants, scene graph import/export, and Director workflows (brand kits, styles, storyboards, recipes). |
 | [`layers`](#toolset-layers) | Yes | 15 | 1 | 12 | 2 | Solid/null layer creation, layer switches, transforms, stacking order, and timeline editing (trim, split, sequence, ripple delete, fit, EDL assembly). |
 | [`text`](#toolset-text) | Yes | 7 | 1 | 6 | 0 | Text layers, title cards, lower thirds, text animators, audio transcription, and kinetic captions. |
-| [`shapes`](#toolset-shapes) | Yes | 1 | 0 | 1 | 0 | Vector shape layers, parametric primitives, Bezier paths, shape operators, and layer masks. |
+| [`shapes`](#toolset-shapes) | Yes | 7 | 1 | 5 | 1 | Vector shape layers, parametric primitives, Bezier paths, shape operators, and layer masks. |
 | [`effects`](#toolset-effects) | Yes | 17 | 4 | 11 | 2 | Native effects, Lumetri color grading, LUTs, cinematic look stacks, distortions, optical light effects, particle systems, procedural backgrounds, and compositing finish passes. |
 | [`animation`](#toolset-animation) | Yes | 22 | 5 | 16 | 1 | Property introspection, keyframes, expressions, motion presets, easing curves, layer staggering, expression controls/rigs, transitions, and time remapping/speed ramping. |
 | [`3D`](#toolset-3d) | Opt-in | 20 | 1 | 19 | 0 | 3D renderers, layer extrusion, PBR materials, 3D model import, 3D primitives, cameras/rigs/DoF, lighting rigs, environment lights, and preset 3D scenes. |
@@ -1001,11 +1001,17 @@ Generate animated word-by-word or phrase-by-phrase kinetic typography captions i
 
 **Shapes & Masks** — Vector shape layers, parametric primitives, Bezier paths, shape operators, and layer masks.
 
-**Default Enabled**: Yes · **Tools**: 1
+**Default Enabled**: Yes · **Tools**: 7
 
 | Tool | Classification | Description |
 |---|---|---|
 | [`ae_add_shape`](#ae_add_shape) | Mutating | Add a parametric shape layer (rectangle, ellipse, star, or polygon) with optional fill, stroke, and roundness. |
+| [`ae_list_masks`](#ae_list_masks) | Read-Only | List all masks on a layer including index, name, maskMode, inverted, opacity, feather, expansion, Bezier vertices, tangents, and closed state. |
+| [`ae_add_mask`](#ae_add_mask) | Mutating | Add a mask to a layer via ADBE Mask Parade supporting rectangle, ellipse, or custom Bezier path geometry with mode, inversion, feather, expansion, opacity, and name. |
+| [`ae_update_mask`](#ae_update_mask) | Mutating | Update an existing mask on a layer by index or name (Bezier vertices/tangents/closed, maskMode, inverted, feather, expansion, opacity, or name). |
+| [`ae_remove_mask`](#ae_remove_mask) | Mutating (Destructive) | Permanently remove a mask from a layer by index or name. Destructive action: requires confirm=true. |
+| [`ae_add_shape_path`](#ae_add_shape_path) | Mutating | Add a custom Bezier vector path on a new Shape Layer (or as a new ADBE Vector Group on an existing Shape Layer when layerRef is provided) with optional fill and stroke (including lineCap, lineJoin, and dashes). |
+| [`ae_add_shape_operator`](#ae_add_shape_operator) | Mutating | Add and configure a Shape Layer path operator (trim, repeater, merge, wiggle, offset, or roundCorners) at the Shape Layer root or inside a named ADBE Vector Group. |
 
 ### `ae_add_shape`
 
@@ -1023,6 +1029,110 @@ Add a parametric shape layer (rectangle, ellipse, star, or polygon) with optiona
 | `strokeColor` | `any` | No | Shape stroke color | - |
 | `strokeWidth` | `number` | No | Stroke width in pixels | - |
 | `roundness` | `number` | No | Corner roundness in pixels | - |
+
+### `ae_list_masks`
+
+**Toolset**: `shapes` · **Classification**: Read-Only · **Category**: Shapes & Masks
+
+List all masks on a layer including index, name, maskMode, inverted, opacity, feather, expansion, Bezier vertices, tangents, and closed state.
+
+| Parameter | Type | Required | Description | Default |
+|---|---|---|---|---|
+| `compRef` | `object` | No | Reference to a composition (by ID or name). If omitted, the active composition is used. | - |
+| `layerRef` | `object` | **Yes** | Target layer whose masks will be listed | - |
+| `time` | `number` | No | Optional comp time in seconds at which to evaluate animated mask properties (defaults to current comp time) | - |
+
+### `ae_add_mask`
+
+**Toolset**: `shapes` · **Classification**: Mutating · **Category**: Shapes & Masks
+
+Add a mask to a layer via ADBE Mask Parade supporting rectangle, ellipse, or custom Bezier path geometry with mode, inversion, feather, expansion, opacity, and name.
+
+| Parameter | Type | Required | Description | Default |
+|---|---|---|---|---|
+| `compRef` | `object` | No | Reference to a composition (by ID or name). If omitted, the active composition is used. | - |
+| `layerRef` | `object` | **Yes** | Target layer to add the mask to | - |
+| `shapeType` | `"rectangle" \| "ellipse" \| "path"` | No | Mask shape geometry: 'rectangle', 'ellipse', or custom Bezier 'path' | `rectangle` |
+| `bounds` | `object` | No | Bounding box { x, y, width, height } in layer coordinates for 'rectangle' or 'ellipse' masks | - |
+| `vertices` | `array` | No | 2D [x, y] vertices in layer coordinates (required when shapeType is 'path') | - |
+| `inTangents` | `array` | No | Optional incoming Bezier tangent offsets [dx, dy] per vertex (must match vertices length) | - |
+| `outTangents` | `array` | No | Optional outgoing Bezier tangent offsets [dx, dy] per vertex (must match vertices length) | - |
+| `closed` | `boolean` | No | Whether the mask path is closed (default true) | `true` |
+| `maskMode` | `"ADD" \| "SUBTRACT" \| "INTERSECT" \| "LIGHTEN" \| "DARKEN" \| "DIFFERENCE" \| "NONE"` | No | Mask blending mode | `ADD` |
+| `inverted` | `boolean` | No | Whether the mask is inverted | `false` |
+| `feather` | `number \| array` | No | Mask feather in pixels: scalar (uniform) or [featherX, featherY] | - |
+| `expansion` | `number` | No | Mask expansion in pixels (positive expands, negative contracts) | - |
+| `opacity` | `number` | No | Mask opacity percentage (0-100) | - |
+| `name` | `string` | No | Optional display name for the mask | - |
+
+### `ae_update_mask`
+
+**Toolset**: `shapes` · **Classification**: Mutating · **Category**: Shapes & Masks
+
+Update an existing mask on a layer by index or name (Bezier vertices/tangents/closed, maskMode, inverted, feather, expansion, opacity, or name).
+
+| Parameter | Type | Required | Description | Default |
+|---|---|---|---|---|
+| `compRef` | `object` | No | Reference to a composition (by ID or name). If omitted, the active composition is used. | - |
+| `layerRef` | `object` | **Yes** | Target layer containing the mask | - |
+| `maskRef` | `integer \| string \| object` | **Yes** | Reference to a mask by 1-based index, exact name, or { maskIndex, maskName } | - |
+| `name` | `string` | No | New display name for the mask | - |
+| `vertices` | `array` | No | Updated 2D [x, y] path vertices in layer coordinates | - |
+| `inTangents` | `array` | No | Updated incoming Bezier tangent offsets [dx, dy] per vertex | - |
+| `outTangents` | `array` | No | Updated outgoing Bezier tangent offsets [dx, dy] per vertex | - |
+| `closed` | `boolean` | No | Whether the mask path is closed | - |
+| `maskMode` | `"ADD" \| "SUBTRACT" \| "INTERSECT" \| "LIGHTEN" \| "DARKEN" \| "DIFFERENCE" \| "NONE"` | No | Mask blending mode | - |
+| `inverted` | `boolean` | No | Whether the mask is inverted | - |
+| `feather` | `number \| array` | No | Mask feather in pixels: scalar (uniform) or [featherX, featherY] | - |
+| `expansion` | `number` | No | Mask expansion in pixels | - |
+| `opacity` | `number` | No | Mask opacity percentage (0-100) | - |
+
+### `ae_remove_mask`
+
+**Toolset**: `shapes` · **Classification**: Mutating (Destructive) · **Category**: Shapes & Masks
+
+Permanently remove a mask from a layer by index or name. Destructive action: requires confirm=true.
+
+| Parameter | Type | Required | Description | Default |
+|---|---|---|---|---|
+| `compRef` | `object` | No | Reference to a composition (by ID or name). If omitted, the active composition is used. | - |
+| `layerRef` | `object` | **Yes** | Target layer containing the mask | - |
+| `maskRef` | `integer \| string \| object` | **Yes** | Reference to a mask by 1-based index, exact name, or { maskIndex, maskName } | - |
+| `confirm` | `boolean` | No | Must be set to true to confirm permanently removing the mask | - |
+
+### `ae_add_shape_path`
+
+**Toolset**: `shapes` · **Classification**: Mutating · **Category**: Shapes & Masks
+
+Add a custom Bezier vector path on a new Shape Layer (or as a new ADBE Vector Group on an existing Shape Layer when layerRef is provided) with optional fill and stroke (including lineCap, lineJoin, and dashes).
+
+| Parameter | Type | Required | Description | Default |
+|---|---|---|---|---|
+| `compRef` | `object` | No | Reference to a composition (by ID or name). If omitted, the active composition is used. | - |
+| `layerRef` | `object` | No | Existing Shape Layer to append a new ADBE Vector Group to; omit to create a new Shape Layer | - |
+| `name` | `string` | No | Layer name when creating a new Shape Layer (ignored when layerRef is provided) | - |
+| `groupName` | `string` | No | Name for the created ADBE Vector Group | - |
+| `vertices` | `array` | **Yes** | Array of 2D [x, y] Bezier vertices in shape layer coordinates | - |
+| `inTangents` | `array` | No | Optional incoming Bezier tangent offsets [dx, dy] per vertex | - |
+| `outTangents` | `array` | No | Optional outgoing Bezier tangent offsets [dx, dy] per vertex | - |
+| `closed` | `boolean` | No | Whether the vector path is closed (default true) | `true` |
+| `fill` | `object` | No | Vector shape fill configuration | - |
+| `stroke` | `object` | No | Vector shape stroke configuration | - |
+
+### `ae_add_shape_operator`
+
+**Toolset**: `shapes` · **Classification**: Mutating · **Category**: Shapes & Masks
+
+Add and configure a Shape Layer path operator (trim, repeater, merge, wiggle, offset, or roundCorners) at the Shape Layer root or inside a named ADBE Vector Group.
+
+| Parameter | Type | Required | Description | Default |
+|---|---|---|---|---|
+| `compRef` | `object` | No | Reference to a composition (by ID or name). If omitted, the active composition is used. | - |
+| `layerRef` | `object` | **Yes** | Target Shape Layer | - |
+| `groupName` | `string` | No | Optional name of an ADBE Vector Group inside the Shape Layer; omit to add at the Shape Layer root | - |
+| `name` | `string` | No | Optional custom display name for the operator | - |
+| `operator` | `"trim" \| "repeater" \| "merge" \| "wiggle" \| "offset" \| "roundCorners"` | **Yes** | Shape Layer path operator type | - |
+| `settings` | `object` | No | Operator-specific settings validated strictly against the chosen operator type | - |
 
 ---
 

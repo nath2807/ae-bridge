@@ -238,7 +238,13 @@ describe("Phase 1 Toolsets, Registry Metadata, list_toolsets, and Docs Generatio
 
       const listed = await client.listTools();
       const names = listed.tools.map((t) => t.name).sort();
-      expect(names).toEqual(["ae_add_shape", "list_toolsets"]);
+      const expectedShapes = getToolCatalog()
+        .filter((t) => t.toolset === "shapes")
+        .map((t) => t.name);
+      expect(names).toEqual([...expectedShapes, "list_toolsets"].sort());
+      expect(names).toContain("ae_add_shape");
+      expect(names).toContain("list_toolsets");
+      expect(names).not.toContain("ae_create_comp");
 
       await client.close();
     });
