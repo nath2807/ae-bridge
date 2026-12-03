@@ -215,45 +215,137 @@
         });
     }
 
-    function addEnvironmentLight(params) {
-        return withUndo("Add Environment Light", function () {
-            var comp = findComp(params ? params.compRef : null);
+    function getAeVersionString() {
+        try {
+            if (typeof app !== "undefined" && app && app.version !== undefined && app.version !== null) {
+                return String(app.version);
+            }
+        } catch (e) {}
+        return "unknown";
+    }
 
-            // Check if LightType.ENVIRONMENT is supported in this After Effects version
-            if (typeof LightType.ENVIRONMENT === "undefined") {
-                throw new Error("Environment Light (LightType.ENVIRONMENT) is only available in After Effects 2024+ (v24.0+) with Advanced 3D renderer.");
+    function supportsLightSource(lightLayer) {
+        if (!lightLayer) return false;
+        try {
+            if ("lightSource" in lightLayer && typeof lightLayer.lightSource !== "undefined") {
+                return true;
+            }
+        } catch (eIn) {
+            try {
+                if (typeof lightLayer.lightSource !== "undefined") {
+                    return true;
+                }
+            } catch (eType) {}
+        }
+        return false;
+    }
+
+    function addEnvironmentLight(params) {
+        return withUndo("AE Bridge: ae_add_environment_light", function () {
+            var comp = findComp(params ? params.compRef : null);
+            var aeVer = getAeVersionString();
+
+            // Runtime feature check for AE 24.0+ LightType.ENVIRONMENT
+            if (typeof LightType === "undefined" || typeof LightType.ENVIRONMENT === "undefined") {
+                throw new Error("unsupported in AE " + aeVer + ": Environment Light requires AE 24.0+ (lightSource requires AE 24.3+)");
             }
 
-            var envLight = comp.layers.addLight("Environment Light", [comp.width / 2, comp.height / 2]);
+            var lightName = (params && params.name) ? String(params.name) : "Environment Light";
+            var envLight = comp.layers.addLight(lightName, [comp.width / 2, comp.height / 2]);
             try {
                 envLight.lightType = LightType.ENVIRONMENT;
             } catch (eEnv) {
-                throw new Error("Failed to set LightType.ENVIRONMENT on light layer: " + eEnv.message);
+                try { envLight.remove(); } catch (eRmEnv) {}
+                throw new Error("unsupported in AE " + aeVer + ": Environment Light requires AE 24.0+ (lightSource requires AE 24.3+). Detail: " + (eEnv.message || eEnv));
             }
 
             var intensity = (params && params.intensity !== undefined) ? Number(params.intensity) : 100;
+            var castsShadows = (params && params.castsShadows !== undefined) ? !!params.castsShadows : null;
             var opts = envLight.property("ADBE Light Options Group");
             if (opts) {
-                opts.property("ADBE Light Intensity").setValue(intensity);
+                var intProp = opts.property("ADBE Light Intensity");
+                if (intProp) {
+                    intProp.setValue(intensity);
+                }
+                if (castsShadows !== null) {
+                    var csProp = opts.property("ADBE Casts Shadows");
+                    if (csProp) {
+                        try { csProp.setValue(castsShadows ? 1 : 0); } catch (eCs) {}
+                    }
+                }
             }
 
-            // If an HDRI footage item was provided, assign it if property exists
-            var hdriItem = null;
-            if (params && params.hdriItemId !== undefined) {
+            var lightSourceSupported = supportsLightSource(envLight);
+            var hasSourceId = !!(params && (params.sourceItemId !== undefined || params.hdriItemId !== undefined));
+            var hasSourceName = !!(params && params.sourceName !== undefined && String(params.sourceName).length > 0);
+
+            var srcItem = null;
+            var srcLayer = null;
+            var addedSourceLayer = false;
+
+            if (hasSourceId || hasSourceName) {
+                if (!lightSourceSupported) {
+                    try { envLight.remove(); } catch (eRmLs) {}
+                    throw new Error("unsupported in AE " + aeVer + ": Environment Light requires AE 24.0+ (lightSource requires AE 24.3+)");
+                }
+
                 try {
-                    hdriItem = findItem(params.hdriItemId);
-                    // Add HDRI item as layer in comp or set environment source
-                    var hdriLayer = comp.layers.add(hdriItem);
-                    hdriLayer.enabled = false; // often used as hidden environment source
-                } catch (eHdri) { }
+                    if (hasSourceId) {
+                        var targetItemId = params.sourceItemId !== undefined ? params.sourceItemId : params.hdriItemId;
+                        srcItem = findItem(targetItemId);
+                        srcLayer = comp.layers.add(srcItem);
+                        srcLayer.enabled = false;
+                        addedSourceLayer = true;
+                    } else if (hasSourceName) {
+                        var reqName = String(params.sourceName);
+                        try {
+                            srcItem = findItem(reqName);
+                        } catch (eFindItem) {
+                            srcItem = null;
+                        }
+                        if (srcItem) {
+                            srcLayer = comp.layers.add(srcItem);
+                            srcLayer.enabled = false;
+                            addedSourceLayer = true;
+                        } else {
+                            try {
+                                srcLayer = findLayer(comp, { layerName: reqName });
+                            } catch (eFindLayer) {
+                                throw new Error("Environment light source '" + reqName + "' not found in project items or composition '" + comp.name + "'.");
+                            }
+                        }
+                    }
+
+                    if (srcLayer && srcLayer.threeDLayer) {
+                        throw new Error("Environment light source layer '" + srcLayer.name + "' must be a 2D layer (3D layers cannot be assigned to LightLayer.lightSource).");
+                    }
+
+                    envLight.lightSource = srcLayer;
+                } catch (eBind) {
+                    if (addedSourceLayer && srcLayer) {
+                        try { srcLayer.remove(); } catch (eRmSrc) {}
+                    }
+                    try { envLight.remove(); } catch (eRmLight) {}
+                    throw new Error("Failed to bind environment light source: " + (eBind.message || eBind));
+                }
             }
 
             return {
+                compId: comp.id,
                 compName: comp.name,
+                layerIndex: envLight.index,
                 lightName: envLight.name,
                 lightType: "Environment",
                 intensity: intensity,
-                hdriItem: hdriItem ? hdriItem.name : null
+                castsShadows: castsShadows,
+                hdriItem: srcItem ? srcItem.name : null,
+                sourceItemId: srcItem ? srcItem.id : null,
+                sourceName: srcItem ? srcItem.name : (srcLayer ? srcLayer.name : null),
+                sourceLayerIndex: srcLayer ? srcLayer.index : null,
+                sourceLayerName: srcLayer ? srcLayer.name : null,
+                lightSourceBound: !!srcLayer,
+                lightSourceSupported: lightSourceSupported,
+                aeVersion: aeVer
             };
         });
     }

@@ -59,11 +59,15 @@ export function registerLightingTools(server: McpServer): void {
   // 3. ae_add_environment_light
   server.tool(
     "ae_add_environment_light",
-    "Add an Image-Based Lighting (IBL) Environment Light to illuminate 3D models and extruded objects with HDR reflections (After Effects 2024+ Advanced 3D).",
+    "Add an Image-Based Lighting (IBL) Environment Light to illuminate 3D models and extruded objects with HDR reflections (requires After Effects 24.0+ Advanced 3D; footage lightSource binding requires AE 24.3+).",
     {
       compRef: compRefSchema.optional(),
-      hdriItemId: z.number().int().optional().describe("Optional project item ID of an HDRI or EXR panorama footage item"),
-      intensity: z.number().min(0).optional().default(100).describe("Environment lighting emission intensity percentage")
+      name: z.string().optional().describe("Optional custom name for the environment light layer (default 'Environment Light')"),
+      hdriItemId: z.number().int().optional().describe("Backwards-compatible project item ID of an HDRI/EXR footage item to bind as lightSource (AE 24.3+)"),
+      sourceItemId: z.number().int().optional().describe("Project item ID of a footage/comp item to bind to lightLayer.lightSource (AE 24.3+)"),
+      sourceName: z.string().min(1).optional().describe("Project item name (or existing 2D layer name in the comp) to bind to lightLayer.lightSource (AE 24.3+)"),
+      intensity: z.number().min(0).optional().default(100).describe("Environment lighting emission intensity percentage"),
+      castsShadows: z.boolean().optional().describe("Optional flag to enable shadow casting on the environment light")
     },
     async (params) => {
       try {

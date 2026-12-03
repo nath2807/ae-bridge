@@ -447,6 +447,203 @@
         });
     }
 
+    var BEVEL_STYLE_TO_INDEX = {
+        "none": 1,
+        "angular": 2,
+        "concave": 3,
+        "convex": 4
+    };
+
+    var BEVEL_INDEX_TO_STYLE = {
+        1: "none",
+        2: "angular",
+        3: "concave",
+        4: "convex"
+    };
+
+    function findPropInGroup(group, names) {
+        if (!group || typeof group.property !== "function") return null;
+        for (var i = 0; i < names.length; i++) {
+            try {
+                var p = group.property(names[i]);
+                if (p) return p;
+            } catch (e) {}
+        }
+        return null;
+    }
+
+    function set3dGeometry(params) {
+        return withUndo("AE Bridge: ae_set_3d_geometry", function () {
+            if (!params || !params.layerRef) {
+                throw new Error("layerRef is required for ae_set_3d_geometry.");
+            }
+
+            var hasPlaneReq = (params.curvature !== undefined || params.subdivision !== undefined);
+            var hasExtrusionReq = (
+                params.extrusionDepth !== undefined ||
+                params.bevelStyle !== undefined ||
+                params.bevelDepth !== undefined ||
+                params.holeBevelDepth !== undefined
+            );
+
+            if (!hasPlaneReq && !hasExtrusionReq) {
+                throw new Error("At least one geometry option (curvature, subdivision, extrusionDepth, bevelStyle, bevelDepth, holeBevelDepth) must be provided.");
+            }
+
+            var comp = findComp(params.compRef);
+            var layer = findLayer(comp, params.layerRef);
+
+            if (layer instanceof CameraLayer || layer instanceof LightLayer) {
+                throw new Error("Layer '" + layer.name + "' is a camera or light and does not support 3D geometry options.");
+            }
+
+            if (!layer.threeDLayer) {
+                throw new Error("Layer '" + layer.name + "' is not a 3D layer. Enable 3D first with ae_make_3d.");
+            }
+
+            var currentRenderer = (typeof comp.renderer !== "undefined" && comp.renderer !== null) ? String(comp.renderer) : "unknown";
+            if (currentRenderer === "ADBE Standard 3d") {
+                throw new Error("Composition '" + comp.name + "' uses Classic 3D ('ADBE Standard 3d'), which does not expose 3D Geometry Options. Switch the comp renderer to Cinema 4D ('cinema4d') or Advanced 3D ('advanced') using ae_set_3d_renderer first.");
+            }
+
+            var planeGroup = null;
+            var extrusionGroup = null;
+            try { planeGroup = layer.property("ADBE Plane Options Group"); } catch (ePg) { planeGroup = null; }
+            try {
+                extrusionGroup = layer.property("ADBE Extrsn Options Group") || layer.property("ADBE Extrsn Opts Group");
+            } catch (eEg) {
+                extrusionGroup = null;
+            }
+
+            if (!planeGroup && !extrusionGroup) {
+                var fallbackGeom = null;
+                try { fallbackGeom = layer.property("Geometry Options"); } catch (eFg) { fallbackGeom = null; }
+                if (fallbackGeom) {
+                    var fgMatch = fallbackGeom.matchName ? String(fallbackGeom.matchName) : "";
+                    if (fgMatch === "ADBE Plane Options Group" || findPropInGroup(fallbackGeom, ["ADBE Plane Curvature", "ADBE Plane Subdivision"])) {
+                        planeGroup = fallbackGeom;
+                    } else if (fgMatch === "ADBE Extrsn Options Group" || fgMatch === "ADBE Extrsn Opts Group" || findPropInGroup(fallbackGeom, ["ADBE Extrsn Depth", "ADBE Bevel Styles", "ADBE Bevel Depth"])) {
+                        extrusionGroup = fallbackGeom;
+                    }
+                }
+            }
+
+            if (!planeGroup && !extrusionGroup) {
+                throw new Error("Layer '" + layer.name + "' does not expose 3D Geometry Options under the current comp renderer ('" + currentRenderer + "'). Geometry options require a supported 3D renderer (Cinema 4D or Advanced 3D) and a compatible 3D layer.");
+            }
+
+            function requireWritableProp(group, names, optName, groupLabel) {
+                if (!group) {
+                    throw new Error("Layer '" + layer.name + "' under renderer '" + currentRenderer + "' does not expose " + groupLabel + " (required for '" + optName + "').");
+                }
+                var prop = findPropInGroup(group, names);
+                if (!prop) {
+                    throw new Error("Property '" + names[0] + "' (" + optName + ") is not exposed on layer '" + layer.name + "' under renderer '" + currentRenderer + "'.");
+                }
+                if (prop.hidden === true || prop.canSetValue === false) {
+                    throw new Error("Property '" + names[0] + "' (" + optName + ") is unavailable or read-only on layer '" + layer.name + "' under renderer '" + currentRenderer + "'.");
+                }
+                return prop;
+            }
+
+            // Phase 1: Validate all requested properties before mutating any value
+            var pendingWrites = [];
+
+            if (params.curvature !== undefined) {
+                var curvProp = requireWritableProp(planeGroup, ["ADBE Plane Curvature", "Curvature"], "curvature", "ADBE Plane Options Group");
+                var curvVal = Number(params.curvature);
+                pendingWrites.push({ prop: curvProp, matchLabel: "ADBE Plane Curvature", key: "curvature", writeVal: curvVal, reportVal: curvVal });
+            }
+
+            if (params.subdivision !== undefined) {
+                var subProp = requireWritableProp(planeGroup, ["ADBE Plane Subdivision", "Segments"], "subdivision", "ADBE Plane Options Group");
+                var subVal = Math.round(Number(params.subdivision));
+                pendingWrites.push({ prop: subProp, matchLabel: "ADBE Plane Subdivision", key: "subdivision", writeVal: subVal, reportVal: subVal });
+            }
+
+            if (params.extrusionDepth !== undefined) {
+                var extDepthProp = requireWritableProp(extrusionGroup, ["ADBE Extrsn Depth", "Extrusion Depth"], "extrusionDepth", "ADBE Extrsn Options Group / ADBE Extrsn Opts Group");
+                var extDepthVal = Number(params.extrusionDepth);
+                pendingWrites.push({ prop: extDepthProp, matchLabel: "ADBE Extrsn Depth", key: "extrusionDepth", writeVal: extDepthVal, reportVal: extDepthVal });
+            }
+
+            if (params.bevelStyle !== undefined) {
+                var bsKey = String(params.bevelStyle).toLowerCase();
+                if (!BEVEL_STYLE_TO_INDEX.hasOwnProperty(bsKey)) {
+                    throw new Error("Invalid bevelStyle '" + params.bevelStyle + "'. Valid values: none, angular, concave, convex.");
+                }
+                var bsProp = requireWritableProp(extrusionGroup, ["ADBE Bevel Styles", "Bevel Style"], "bevelStyle", "ADBE Extrsn Options Group / ADBE Extrsn Opts Group");
+                pendingWrites.push({ prop: bsProp, matchLabel: "ADBE Bevel Styles", key: "bevelStyle", writeVal: BEVEL_STYLE_TO_INDEX[bsKey], reportVal: bsKey });
+            }
+
+            if (params.bevelDepth !== undefined) {
+                var bdProp = requireWritableProp(extrusionGroup, ["ADBE Bevel Depth", "Bevel Depth"], "bevelDepth", "ADBE Extrsn Options Group / ADBE Extrsn Opts Group");
+                var bdVal = Number(params.bevelDepth);
+                pendingWrites.push({ prop: bdProp, matchLabel: "ADBE Bevel Depth", key: "bevelDepth", writeVal: bdVal, reportVal: bdVal });
+            }
+
+            if (params.holeBevelDepth !== undefined) {
+                var hbdProp = requireWritableProp(extrusionGroup, ["ADBE Hole Bevel Depth", "Hole Bevel Depth"], "holeBevelDepth", "ADBE Extrsn Options Group / ADBE Extrsn Opts Group");
+                var hbdVal = Number(params.holeBevelDepth);
+                pendingWrites.push({ prop: hbdProp, matchLabel: "ADBE Hole Bevel Depth", key: "holeBevelDepth", writeVal: hbdVal, reportVal: hbdVal });
+            }
+
+            // Phase 2: Apply validated mutations
+            var updated = {};
+            for (var pw = 0; pw < pendingWrites.length; pw++) {
+                var w = pendingWrites[pw];
+                try {
+                    w.prop.setValue(w.writeVal);
+                } catch (eWrite) {
+                    throw new Error("Failed to set '" + w.matchLabel + "': " + (eWrite.message || eWrite));
+                }
+                updated[w.key] = w.reportVal;
+            }
+
+            // Read back resulting geometry values
+            var planeOptions = null;
+            if (planeGroup) {
+                var pCurv = findPropInGroup(planeGroup, ["ADBE Plane Curvature", "Curvature"]);
+                var pSub = findPropInGroup(planeGroup, ["ADBE Plane Subdivision", "Segments"]);
+                planeOptions = {
+                    curvature: pCurv ? pCurv.value : null,
+                    subdivision: pSub ? pSub.value : null
+                };
+            }
+
+            var extrusionOptions = null;
+            if (extrusionGroup) {
+                var pDepth = findPropInGroup(extrusionGroup, ["ADBE Extrsn Depth", "Extrusion Depth"]);
+                var pBevelStyle = findPropInGroup(extrusionGroup, ["ADBE Bevel Styles", "Bevel Style"]);
+                var pBevelDepth = findPropInGroup(extrusionGroup, ["ADBE Bevel Depth", "Bevel Depth"]);
+                var pHoleBevel = findPropInGroup(extrusionGroup, ["ADBE Hole Bevel Depth", "Hole Bevel Depth"]);
+                var rawBs = pBevelStyle ? pBevelStyle.value : null;
+                extrusionOptions = {
+                    extrusionDepth: pDepth ? pDepth.value : null,
+                    bevelStyle: (rawBs !== null && BEVEL_INDEX_TO_STYLE.hasOwnProperty(rawBs)) ? BEVEL_INDEX_TO_STYLE[rawBs] : rawBs,
+                    bevelDepth: pBevelDepth ? pBevelDepth.value : null,
+                    holeBevelDepth: pHoleBevel ? pHoleBevel.value : null
+                };
+            }
+
+            var groupNames = [];
+            if (planeGroup) groupNames.push(planeGroup.matchName || "ADBE Plane Options Group");
+            if (extrusionGroup) groupNames.push(extrusionGroup.matchName || "ADBE Extrsn Options Group");
+
+            return {
+                compId: comp.id,
+                compName: comp.name,
+                compRenderer: currentRenderer,
+                layerIndex: layer.index,
+                layerName: layer.name,
+                geometryGroups: groupNames,
+                updated: updated,
+                planeOptions: planeOptions,
+                extrusionOptions: extrusionOptions
+            };
+        });
+    }
+
     // Register on aeBridge.handlers
     var h = $.global.aeBridge.handlers;
     h.ae_set_3d_renderer = set3dRenderer;
@@ -455,6 +652,8 @@
     h.make3d = make3d;
     h.ae_set_extrusion = setExtrusion;
     h.setExtrusion = setExtrusion;
+    h.ae_set_3d_geometry = set3dGeometry;
+    h.set3dGeometry = set3dGeometry;
     h.ae_set_material = setMaterial;
     h.setMaterial = setMaterial;
     h.ae_import_3d_model = import3dModel;
