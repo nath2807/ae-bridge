@@ -12,17 +12,38 @@ import { startHttpBridge } from "./hub/http.js";
 
 import { TOOL_MODULES } from "./tools/registry.js";
 import { getActiveProfile, createProfileFilter, ProfileName } from "./tools/profiles.js";
+import {
+  resolveToolSurface,
+  createToolSurfaceFilter,
+  isToolAllowedInSurface,
+  listToolsetsInfo,
+  TOOLSET_NAMES,
+  TOOLSET_DEFINITIONS,
+  DEFAULT_TOOLSETS,
+  type ToolsetName
+} from "./tools/toolsets.js";
 import { cleanOldPreviews } from "./tools/preview.js";
 import { registerPrompts } from "./prompts.js";
 
 export { stopBridge } from "./bridge.js";
 export { getActiveProfile, createProfileFilter, isToolAllowedInProfile } from "./tools/profiles.js";
 export { TOOL_MODULES, getToolCatalog } from "./tools/registry.js";
+export {
+  resolveToolSurface,
+  createToolSurfaceFilter,
+  isToolAllowedInSurface,
+  listToolsetsInfo,
+  TOOLSET_NAMES,
+  TOOLSET_DEFINITIONS,
+  DEFAULT_TOOLSETS,
+  type ToolsetName
+};
 
 export interface ServerRunOptions {
     httpPort?: number;
     skipHubLock?: boolean;
     profile?: ProfileName;
+    toolsets?: string | ToolsetName[];
 }
 
 export async function runServer(options?: ServerRunOptions): Promise<void> {
@@ -62,9 +83,18 @@ export async function runServer(options?: ServerRunOptions): Promise<void> {
         }
     }
 
-    const activeProfile: ProfileName = options?.profile || getActiveProfile();
-    console.error(`[ae-bridge] Active tool profile: '${activeProfile}'`);
-    const filteredServer = createProfileFilter(server, activeProfile);
+    const surface = resolveToolSurface(process.env, {
+        profile: options?.profile,
+        toolsets: options?.toolsets
+    });
+    if (surface.mode === "profile") {
+        console.error(`[ae-bridge] Active legacy tool profile: '${surface.activeProfile}' (source: ${surface.source})`);
+    } else {
+        console.error(
+            `[ae-bridge] Active toolsets (${surface.source}): ${surface.enabledToolsets.join(", ")}`
+        );
+    }
+    const filteredServer = createToolSurfaceFilter(server, surface);
 
     for (const mod of TOOL_MODULES) {
         mod.register(filteredServer);

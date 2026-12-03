@@ -2,6 +2,7 @@ import { z } from "zod";
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { callAE, getBridgeStatus } from "../bridge.js";
 import { searchToolsInCatalog, listProfilesInfo } from "./profiles.js";
+import { listToolsetsInfo } from "./toolsets.js";
 
 function formatResult(value: unknown): string {
   if (typeof value === "string") return value;
@@ -153,7 +154,20 @@ export function registerCoreTools(server: McpServer): void {
     }
   );
 
-  // 8. ae_undo
+  // 8. list_toolsets (always enabled regardless of active toolsets or profile)
+  server.tool(
+    "list_toolsets",
+    "List all available AE Bridge toolsets, whether each is currently enabled, descriptions, tool counts, tool names, and active AE_BRIDGE_TOOLSETS / AE_BRIDGE_PROFILE mode.",
+    {},
+    async () => {
+      const info = listToolsetsInfo();
+      return {
+        content: [{ type: "text", text: formatResult(info) }]
+      };
+    }
+  );
+
+  // 9. ae_undo
   server.tool(
     "ae_undo",
     "Undo the last action (or multiple actions) in After Effects.",
