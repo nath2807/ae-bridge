@@ -154,9 +154,10 @@
         };
     }
 
-    // Helper: walk entire property tree
-    function walkProperties(container, onProperty) {
+    // Helper: walk entire property tree, tracking path segments
+    function walkProperties(container, onProperty, parentPath) {
         if (!container || container.numProperties === undefined) return;
+        var basePath = parentPath || [];
         for (var i = 1; i <= container.numProperties; i++) {
             var prop = null;
             try {
@@ -166,12 +167,157 @@
             }
             if (!prop) continue;
 
+            var segName = prop.name ? String(prop.name) : ("Property " + i);
+            var currentPath = basePath.concat([segName]);
+
             if (prop.propertyType === PropertyType.PROPERTY) {
-                onProperty(prop);
+                onProperty(prop, currentPath);
             } else if (prop.propertyType === PropertyType.INDEXED_GROUP || prop.propertyType === PropertyType.NAMED_GROUP) {
-                walkProperties(prop, onProperty);
+                walkProperties(prop, onProperty, currentPath);
             }
         }
+    }
+
+    // Helper: bounded expression snippet for structured lint output
+    function makeExpressionSnippet(exprText, maxLen) {
+        if (!exprText) return "";
+        var normalized = String(exprText).replace(/\r\n/g, "\n").replace(/\r/g, "\n").replace(/^\s+|\s+$/g, "");
+        var limit = maxLen || 200;
+        if (normalized.length > limit) {
+            return normalized.substring(0, limit) + "...";
+        }
+        return normalized;
+    }
+
+    // Helper: AE 24.0+ missing/substituted fonts check (gracefully skipped on older AE versions)
+    function inspectMissingFonts(addIssue) {
+        var supported = false;
+        var missingFonts = [];
+        try {
+            if (
+                typeof app !== "undefined" &&
+                app &&
+                typeof app.fonts !== "undefined" &&
+                app.fonts !== null &&
+                typeof app.fonts.missingOrSubstitutedFonts !== "undefined" &&
+                app.fonts.missingOrSubstitutedFonts !== null
+            ) {
+                supported = true;
+                var list = app.fonts.missingOrSubstitutedFonts;
+                if (list && typeof list.length === "number") {
+                    for (var fi = 0; fi < list.length; fi++) {
+                        var fObj = list[fi];
+                        if (!fObj) continue;
+                        var psName = "";
+                        var famName = "";
+                        var styleName = "";
+                        var fullName = "";
+                        var isSub = false;
+                        try { psName = fObj.postScriptName ? String(fObj.postScriptName) : ""; } catch (e1) {}
+                        try { famName = fObj.familyName ? String(fObj.familyName) : ""; } catch (e2) {}
+                        try { styleName = fObj.styleName ? String(fObj.styleName) : ""; } catch (e3) {}
+                        try { fullName = fObj.fullName ? String(fObj.fullName) : ""; } catch (e4) {}
+                        try { isSub = !!fObj.isSubstitute; } catch (e5) {}
+
+                        var displayName = fullName || (famName ? (famName + (styleName ? " " + styleName : "")) : psName) || "Unknown Font";
+                        missingFonts.push({
+                            postScriptName: psName,
+                            familyName: famName,
+                            styleName: styleName,
+                            fullName: displayName,
+                            isSubstitute: isSub
+                        });
+
+                        var statusLabel = isSub ? "substituted" : "missing";
+                        addIssue(
+                            "warning",
+                            "font",
+                            "Font '" + displayName + "'" + (psName ? " (" + psName + ")" : "") + " is " + statusLabel + " in the project.",
+                            "Install or sync the font via Adobe Fonts / system fonts, or replace it in affected text layers."
+                        );
+                    }
+                }
+            }
+        } catch (eFonts) {
+            supported = false;
+            missingFonts = [];
+        }
+        return {
+            fontsCheckSupported: supported,
+            missingFonts: missingFonts
+        };
+    }
+
+    // Helper: comp delivery spec checks (pixelAspect, resolutionFactor, optional expectedFps/expectedResolution)
+    function inspectDeliverySpec(comp, params, addIssue) {
+        var pixelAspect = (typeof comp.pixelAspect === "number" && !isNaN(comp.pixelAspect)) ? comp.pixelAspect : 1;
+        var resFactor = [1, 1];
+        if (comp.resolutionFactor && typeof comp.resolutionFactor.length === "number" && comp.resolutionFactor.length >= 2) {
+            resFactor = [Number(comp.resolutionFactor[0]), Number(comp.resolutionFactor[1])];
+        }
+        var frameRate = (typeof comp.frameRate === "number" && !isNaN(comp.frameRate)) ? comp.frameRate : null;
+
+        if (Math.abs(pixelAspect - 1) > 0.001) {
+            addIssue(
+                "warning",
+                "delivery",
+                "Composition '" + comp.name + "' uses non-square pixel aspect ratio (" + pixelAspect + ").",
+                "Set composition pixelAspect to 1.0 (Square Pixels) unless anamorphic delivery is explicitly required."
+            );
+        }
+
+        if (resFactor[0] !== 1 || resFactor[1] !== 1) {
+            addIssue(
+                "warning",
+                "delivery",
+                "Composition '" + comp.name + "' resolutionFactor is [" + resFactor[0] + ", " + resFactor[1] + "] (non-full resolution).",
+                "Set composition resolutionFactor to [1, 1] (Full) before final render/delivery."
+            );
+        }
+
+        var expectedFps = (params && params.expectedFps !== undefined && params.expectedFps !== null)
+            ? Number(params.expectedFps)
+            : null;
+        if (expectedFps !== null && !isNaN(expectedFps) && frameRate !== null) {
+            if (Math.abs(frameRate - expectedFps) > 0.01) {
+                addIssue(
+                    "error",
+                    "delivery",
+                    "Composition frame rate (" + frameRate + " fps) does not match expectedFps (" + expectedFps + " fps).",
+                    "Update composition frameRate to " + expectedFps + " fps."
+                );
+            }
+        }
+
+        var expectedResolution = null;
+        if (params && params.expectedResolution && typeof params.expectedResolution.length === "number" && params.expectedResolution.length === 2) {
+            var expW = Number(params.expectedResolution[0]);
+            var expH = Number(params.expectedResolution[1]);
+            expectedResolution = [expW, expH];
+            if (comp.width !== expW || comp.height !== expH) {
+                addIssue(
+                    "error",
+                    "delivery",
+                    "Composition resolution (" + comp.width + "x" + comp.height + ") does not match expectedResolution (" + expW + "x" + expH + ").",
+                    "Resize composition to " + expW + "x" + expH + " to match delivery spec."
+                );
+            }
+        }
+
+        var spec = {
+            width: comp.width,
+            height: comp.height,
+            frameRate: frameRate,
+            pixelAspect: pixelAspect,
+            resolutionFactor: resFactor
+        };
+        if (expectedFps !== null && !isNaN(expectedFps)) {
+            spec.expectedFps = expectedFps;
+        }
+        if (expectedResolution !== null) {
+            spec.expectedResolution = expectedResolution;
+        }
+        return spec;
     }
 
     // Relative luminance calculation for contrast check
@@ -246,28 +392,84 @@
         var comp = findComp(params ? params.compRef : null);
         var issues = [];
 
-        function addIssue(severity, category, message, fix, layer) {
-            issues.push({
+        function addIssue(severity, category, message, fix, layer, extra) {
+            var item = {
                 severity: severity, // "error" | "warning" | "info"
-                category: category, // "composition" | "asset" | "expression" | "layout" | "timing" | "text" | "effect" | "visibility"
+                category: category, // "composition" | "delivery" | "font" | "asset" | "expression" | "layout" | "timing" | "text" | "effect" | "visibility"
                 layerIndex: layer ? layer.index : undefined,
                 layerName: layer ? layer.name : undefined,
                 message: message,
                 fix: fix
-            });
+            };
+            if (extra) {
+                for (var k in extra) {
+                    if (extra.hasOwnProperty(k)) {
+                        item[k] = extra[k];
+                    }
+                }
+            }
+            issues.push(item);
         }
+
+        var titleSafeLeft = comp.width * 0.1;
+        var titleSafeRight = comp.width * 0.9;
+        var titleSafeTop = comp.height * 0.1;
+        var titleSafeBottom = comp.height * 0.9;
+
+        var actionSafeLeft = comp.width * 0.05;
+        var actionSafeRight = comp.width * 0.95;
+        var actionSafeTop = comp.height * 0.05;
+        var actionSafeBottom = comp.height * 0.95;
+
+        var safeZones = {
+            titleSafe: {
+                insetPercent: 10,
+                left: titleSafeLeft,
+                right: titleSafeRight,
+                top: titleSafeTop,
+                bottom: titleSafeBottom
+            },
+            actionSafe: {
+                insetPercent: 5,
+                left: actionSafeLeft,
+                right: actionSafeRight,
+                top: actionSafeTop,
+                bottom: actionSafeBottom
+            }
+        };
+
+        // Check 0a: Comp delivery spec checks (pixelAspect, resolutionFactor, optional expectedFps/expectedResolution)
+        var deliverySpec = inspectDeliverySpec(comp, params, addIssue);
+
+        // Check 0b: AE 24.0+ missing/substituted fonts check
+        var fontAudit = inspectMissingFonts(addIssue);
 
         // Check 1: Empty Comp
         if (comp.numLayers === 0) {
             addIssue("error", "composition", "Composition '" + comp.name + "' has no layers (empty composition).", "Add visual or audio layers to the composition.");
+            var emptyErr = 0;
+            var emptyWarn = 0;
+            var emptyInfo = 0;
+            for (var ei = 0; ei < issues.length; ei++) {
+                if (issues[ei].severity === "error") emptyErr++;
+                else if (issues[ei].severity === "warning") emptyWarn++;
+                else emptyInfo++;
+            }
             return {
                 compName: comp.name,
                 compId: comp.id,
                 duration: comp.duration,
                 width: comp.width,
                 height: comp.height,
+                frameRate: deliverySpec.frameRate,
+                pixelAspect: deliverySpec.pixelAspect,
+                resolutionFactor: deliverySpec.resolutionFactor,
+                fontsCheckSupported: fontAudit.fontsCheckSupported,
+                missingFonts: fontAudit.missingFonts,
+                safeZones: safeZones,
+                deliverySpec: deliverySpec,
                 sampleTimes: [],
-                stats: { errors: 1, warnings: 0, info: 0 },
+                stats: { errors: emptyErr, warnings: emptyWarn, info: emptyInfo, total: issues.length },
                 issues: issues
             };
         }
@@ -287,11 +489,6 @@
                 sampleTimes.push(Number(tSample.toFixed(3)));
             }
         }
-
-        var titleSafeLeft = comp.width * 0.1;
-        var titleSafeRight = comp.width * 0.9;
-        var titleSafeTop = comp.height * 0.1;
-        var titleSafeBottom = comp.height * 0.9;
 
         var hasEarlyMotion = false;
 
@@ -331,11 +528,11 @@
 
             // Check 6: Walk all properties for expression errors and keyframe issues
             walkProperties(layer, function (prop) {
-                // Expression error check
+                // Expression error check (covers both active and AE auto-disabled errored expressions)
                 try {
-                    if (prop.canSetExpression && prop.expressionEnabled) {
+                    if (prop.canSetExpression) {
                         var errStr = prop.expressionError;
-                        if (errStr && errStr.length > 0) {
+                        if (errStr && errStr.length > 0 && (prop.expressionEnabled || (prop.expression && String(prop.expression).length > 0))) {
                             addIssue("error", "expression", "Expression error on '" + layer.name + " > " + prop.name + "': " + errStr, "Fix expression syntax or referenced variable names.", layer);
                         }
                     }
@@ -443,17 +640,33 @@
                 var b = computeLayerBounds(comp, lyr, stTime);
                 if (!b) continue;
 
-                var isText = getLayerType(lyr) === "text";
+                var lyrType = getLayerType(lyr);
+                var isText = lyrType === "text";
                 if (isText) {
                     visibleTextLayersAtT.push({ layer: lyr, bounds: b });
 
-                    // Off-screen check
+                    // Off-screen / clipped / action-safe (90% / 5% inset) / title-safe (80% / 10% inset) checks
                     if (b.right < 0 || b.left > comp.width || b.bottom < 0 || b.top > comp.height) {
                         addIssue("error", "layout", "Text layer '" + lyr.name + "' is completely off-screen at " + stTime.toFixed(2) + "s.", "Reposition text layer into composition viewport.", lyr);
                     } else if (b.left < 0 || b.right > comp.width || b.top < 0 || b.bottom > comp.height) {
                         addIssue("warning", "layout", "Text layer '" + lyr.name + "' is clipped by composition edges at " + stTime.toFixed(2) + "s.", "Scale down or reposition text inside comp boundaries.", lyr);
-                    } else if (b.left < titleSafeLeft || b.right > titleSafeRight || b.top < titleSafeTop || b.bottom > titleSafeBottom) {
-                        addIssue("warning", "layout", "Text layer '" + lyr.name + "' extends outside the 10% title-safe margin at " + stTime.toFixed(2) + "s.", "Keep primary text inside the inner 80% title-safe area for broadcast and mobile margins.", lyr);
+                    } else {
+                        if (b.left < actionSafeLeft || b.right > actionSafeRight || b.top < actionSafeTop || b.bottom > actionSafeBottom) {
+                            addIssue("warning", "layout", "Text layer '" + lyr.name + "' extends outside the 5% action-safe margin (90% area) at " + stTime.toFixed(2) + "s.", "Move text inside the inner 90% action-safe (and ideally 80% title-safe) area so it is not cropped on overscan displays.", lyr, { safeZone: "action-safe" });
+                        }
+                        if (b.left < titleSafeLeft || b.right > titleSafeRight || b.top < titleSafeTop || b.bottom > titleSafeBottom) {
+                            addIssue("warning", "layout", "Text layer '" + lyr.name + "' extends outside the 10% title-safe margin at " + stTime.toFixed(2) + "s.", "Keep primary text inside the inner 80% title-safe area for broadcast and mobile margins.", lyr, { safeZone: "title-safe" });
+                        }
+                    }
+                } else if (lyrType === "shape" || lyrType === "footage" || lyrType === "precomp") {
+                    // Check non-full-bleed foreground visual layers against 5% action-safe margin (90% area)
+                    var isFullBleed = (b.left <= 0 && b.right >= comp.width && b.top <= 0 && b.bottom >= comp.height) ||
+                        (b.width >= comp.width * 0.95 && b.height >= comp.height * 0.95);
+                    var isInsideComp = (b.left >= 0 && b.right <= comp.width && b.top >= 0 && b.bottom <= comp.height);
+                    if (!isFullBleed && isInsideComp) {
+                        if (b.left < actionSafeLeft || b.right > actionSafeRight || b.top < actionSafeTop || b.bottom > actionSafeBottom) {
+                            addIssue("warning", "layout", "Layer '" + lyr.name + "' (" + lyrType + ") extends outside the 5% action-safe margin (90% area) at " + stTime.toFixed(2) + "s.", "Reposition or scale key visual elements inside the inner 90% action-safe zone.", lyr, { safeZone: "action-safe" });
+                        }
                     }
                 }
             }
@@ -500,6 +713,13 @@
             width: comp.width,
             height: comp.height,
             duration: comp.duration,
+            frameRate: deliverySpec.frameRate,
+            pixelAspect: deliverySpec.pixelAspect,
+            resolutionFactor: deliverySpec.resolutionFactor,
+            fontsCheckSupported: fontAudit.fontsCheckSupported,
+            missingFonts: fontAudit.missingFonts,
+            safeZones: safeZones,
+            deliverySpec: deliverySpec,
             sampleTimes: sampleTimes,
             stats: {
                 errors: errCount,
@@ -509,6 +729,122 @@
             },
             issues: issues
         };
+    }
+
+    // 4. ae_lint_expressions (read-only)
+    function lintExpressions(params) {
+        if (!app.project) {
+            throw new Error("No active After Effects project found.");
+        }
+
+        var hasCompRef = !!(params && params.compRef && (
+            (params.compRef.compId !== undefined && params.compRef.compId !== null && params.compRef.compId !== "") ||
+            (params.compRef.compName !== undefined && params.compRef.compName !== null && params.compRef.compName !== "")
+        ));
+
+        var scope = (params && (params.scope === "comp" || params.scope === "project"))
+            ? params.scope
+            : (hasCompRef ? "comp" : "project");
+
+        var includeDisabledExplicit = (params && typeof params.includeDisabled === "boolean")
+            ? params.includeDisabled
+            : null;
+        var includeDisabled = includeDisabledExplicit === true;
+        var includeAll = !!(params && params.includeAll === true);
+
+        var compsToScan = [];
+        if (scope === "comp") {
+            compsToScan.push(findComp(params ? params.compRef : null));
+        } else {
+            for (var idx = 1; idx <= app.project.numItems; idx++) {
+                var item = app.project.items ? app.project.items[idx] : app.project.item(idx);
+                if (item instanceof CompItem) {
+                    compsToScan.push(item);
+                }
+            }
+        }
+
+        var totalExpressions = 0;
+        var enabledExpressions = 0;
+        var disabledExpressions = 0;
+        var errors = [];
+        var disabledList = [];
+        var allExpressions = [];
+
+        for (var c = 0; c < compsToScan.length; c++) {
+            var comp = compsToScan[c];
+            for (var l = 1; l <= comp.numLayers; l++) {
+                var layer = comp.layer(l);
+                (function (targetComp, targetLayer) {
+                    walkProperties(targetLayer, function (prop, pathSegments) {
+                        var canExpr = false;
+                        try { canExpr = !!prop.canSetExpression; } catch (eCan) { canExpr = false; }
+                        if (!canExpr) return;
+
+                        var exprText = "";
+                        try { exprText = prop.expression ? String(prop.expression) : ""; } catch (eText) { exprText = ""; }
+                        var errStr = "";
+                        try { errStr = prop.expressionError ? String(prop.expressionError) : ""; } catch (eErr) { errStr = ""; }
+                        var isEnabled = false;
+                        try { isEnabled = !!prop.expressionEnabled; } catch (eEn) { isEnabled = false; }
+
+                        if (exprText.length === 0 && errStr.length === 0) {
+                            return;
+                        }
+
+                        totalExpressions++;
+                        if (isEnabled) {
+                            enabledExpressions++;
+                        } else {
+                            disabledExpressions++;
+                        }
+
+                        var entry = {
+                            compId: targetComp.id,
+                            compName: targetComp.name,
+                            layerIndex: targetLayer.index,
+                            layerName: targetLayer.name,
+                            propertyPath: pathSegments.join(" > "),
+                            matchName: prop.matchName ? String(prop.matchName) : "",
+                            expressionEnabled: isEnabled,
+                            expressionError: errStr,
+                            expressionSnippet: makeExpressionSnippet(exprText, 200)
+                        };
+
+                        if (errStr.length > 0) {
+                            errors.push(entry);
+                        }
+                        if (includeDisabled && !isEnabled) {
+                            disabledList.push(entry);
+                        }
+                        if (includeAll) {
+                            if (includeDisabledExplicit !== false || isEnabled) {
+                                allExpressions.push(entry);
+                            }
+                        }
+                    }, []);
+                })(comp, layer);
+            }
+        }
+
+        var output = {
+            scope: scope,
+            compsScanned: compsToScan.length,
+            totalExpressions: totalExpressions,
+            enabledExpressions: enabledExpressions,
+            disabledExpressions: disabledExpressions,
+            errorCount: errors.length,
+            errors: errors
+        };
+
+        if (includeDisabled) {
+            output.disabled = disabledList;
+        }
+        if (includeAll) {
+            output.expressions = allExpressions;
+        }
+
+        return output;
     }
 
     // 3. ae_timeline_summary
@@ -623,4 +959,6 @@
     h.runQaCheck = runQaCheck;
     h.ae_timeline_summary = getTimelineSummary;
     h.getTimelineSummary = getTimelineSummary;
+    h.ae_lint_expressions = lintExpressions;
+    h.lintExpressions = lintExpressions;
 })();
