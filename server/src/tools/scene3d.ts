@@ -151,4 +151,66 @@ export function registerScene3dTools(server: McpServer): void {
       }
     }
   );
+
+  // 8. ae_set_3d_geometry
+  server.tool(
+    "ae_set_3d_geometry",
+    "Configure 3D Geometry Options on a 3D layer: curved plane options (ADBE Plane Options Group: curvature, subdivision) on 3D solid/footage/precomp layers, and extrusion/bevel options (ADBE Extrsn Options Group / ADBE Extrsn Opts Group) on 3D shape/text layers. Fails clearly if the comp's current 3D renderer (such as Classic 3D) does not expose geometry options.",
+    {
+      compRef: compRefSchema.optional(),
+      layerRef: layerRefSchema.describe("Target 3D layer"),
+      curvature: z
+        .number()
+        .min(-100)
+        .max(100)
+        .optional()
+        .describe("Plane curvature percentage (-100 to 100, ADBE Plane Curvature)"),
+      subdivision: z
+        .number()
+        .int()
+        .min(1)
+        .max(256)
+        .optional()
+        .describe("Plane curve segments / subdivision count (1 to 256, ADBE Plane Subdivision)"),
+      extrusionDepth: z
+        .number()
+        .min(0)
+        .optional()
+        .describe("3D extrusion depth in pixels for text/shape layers (ADBE Extrsn Depth)"),
+      bevelStyle: z
+        .enum(["none", "angular", "concave", "convex"])
+        .optional()
+        .describe("Bevel edge profile style for text/shape layers (ADBE Bevel Styles)"),
+      bevelDepth: z
+        .number()
+        .min(0)
+        .optional()
+        .describe("Bevel edge depth in pixels (ADBE Bevel Depth)"),
+      holeBevelDepth: z
+        .number()
+        .min(0)
+        .optional()
+        .describe("Interior hole bevel depth (ADBE Hole Bevel Depth)")
+    },
+    async (params) => {
+      try {
+        const hasOption =
+          params.curvature !== undefined ||
+          params.subdivision !== undefined ||
+          params.extrusionDepth !== undefined ||
+          params.bevelStyle !== undefined ||
+          params.bevelDepth !== undefined ||
+          params.holeBevelDepth !== undefined;
+        if (!hasOption) {
+          throw new Error(
+            "At least one geometry option (curvature, subdivision, extrusionDepth, bevelStyle, bevelDepth, holeBevelDepth) must be provided."
+          );
+        }
+        const result = await callAE("ae_set_3d_geometry", params);
+        return toolSuccess(result);
+      } catch (err) {
+        return toolError(err);
+      }
+    }
+  );
 }

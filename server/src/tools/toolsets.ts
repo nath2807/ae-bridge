@@ -289,12 +289,13 @@ export const TOOL_METADATA: Record<string, ToolMetadata> = {
   ae_freeze_frame: meta("animation", false),
   ae_set_frame_blending: meta("animation", false),
 
-  // ---- 3D (20 tools) ----
+  // ---- 3D (23 tools) ----
   ae_add_camera: meta("3D", false),
   ae_add_light: meta("3D", false),
   ae_set_3d_renderer: meta("3D", false),
   ae_make_3d: meta("3D", false),
   ae_set_extrusion: meta("3D", false),
+  ae_set_3d_geometry: meta("3D", false),
   ae_set_material: meta("3D", false),
   ae_import_3d_model: meta("3D", false),
   ae_create_3d_primitive: meta("3D", false),
@@ -304,6 +305,8 @@ export const TOOL_METADATA: Record<string, ToolMetadata> = {
   ae_camera_look_at: meta("3D", false),
   ae_set_depth_of_field: meta("3D", false),
   ae_add_camera_shake: meta("3D", false),
+  ae_update_camera: meta("3D", false),
+  ae_get_camera_options: meta("3D", true),
   ae_setup_lighting: meta("3D", false),
   ae_set_light: meta("3D", false),
   ae_add_environment_light: meta("3D", false),

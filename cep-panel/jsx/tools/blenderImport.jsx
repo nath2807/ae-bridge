@@ -137,7 +137,7 @@
 
     // 2. ae_depth_effects
     function applyDepthEffectsHandler(params) {
-        return withUndo("Apply Depth Effects", function () {
+        return withUndo("AE Bridge: ae_depth_effects", function () {
             if (!params) throw new Error("Missing parameters for ae_depth_effects.");
             var comp = findComp(params.compRef);
             var depthLayer = findLayer(comp, params.depthLayerRef);
@@ -145,9 +145,32 @@
             var effects = params.effects || ["dof"];
 
             var applied = [];
+            var fogAdj = null;
+            var trackMatteMode = null;
+            var wantsDof = containsEffect(effects, "dof");
+            var wantsFog = containsEffect(effects, "fog");
+
+            // Pre-validate fog track matte support before mutating targetLayer with dof
+            var aeVer = (typeof app !== "undefined" && app && app.version !== undefined && app.version !== null) ? String(app.version) : "unknown";
+            if (wantsFog) {
+                if (typeof TrackMatteType === "undefined" || typeof TrackMatteType.LUMA === "undefined") {
+                    throw new Error("unsupported in AE " + aeVer + ": TrackMatteType.LUMA is unavailable.");
+                }
+                if (targetLayer instanceof AVLayer && typeof targetLayer.setTrackMatte !== "function") {
+                    var willBeAdjacent = (depthLayer.index === targetLayer.index - 1);
+                    if (!willBeAdjacent) {
+                        throw new Error(
+                            "unsupported in AE " + aeVer +
+                            ": Non-adjacent track matte requires AE 23.0+ (layer.setTrackMatte). Place depth layer '" +
+                            depthLayer.name + "' (index " + depthLayer.index + ") directly above '" +
+                            targetLayer.name + "' for legacy track matte fallback, or upgrade to AE 23.0+."
+                        );
+                    }
+                }
+            }
 
             // A. Depth of Field (Camera Lens Blur using depth map)
-            if (containsEffect(effects, "dof")) {
+            if (wantsDof) {
                 var lensBlur = targetLayer.property("Effects").addProperty("ADBE Camera Lens Blur");
                 if (lensBlur) {
                     try {
@@ -165,8 +188,8 @@
             }
 
             // B. Atmospheric Gradient Fog
-            if (containsEffect(effects, "fog")) {
-                var fogAdj = comp.layers.addSolid([1, 1, 1], "Atmospheric Fog (Depth Matte)", comp.width, comp.height, 1, comp.duration);
+            if (wantsFog) {
+                fogAdj = comp.layers.addSolid([1, 1, 1], "Atmospheric Fog (Depth Matte)", comp.width, comp.height, 1, comp.duration);
                 fogAdj.adjustmentLayer = true;
                 fogAdj.moveBefore(targetLayer);
 
@@ -178,19 +201,58 @@
                     } catch (eFog) {}
                 }
 
-                // Set track matte to depth layer
-                try {
-                    fogAdj.setTrackMatte(depthLayer, TrackMatteType.LUMA);
-                } catch (eTm) {}
+                // Set track matte to depth layer with runtime AE 23.0+ feature detection and legacy fallback
+                if (typeof fogAdj.setTrackMatte === "function") {
+                    try {
+                        fogAdj.setTrackMatte(depthLayer, TrackMatteType.LUMA);
+                        trackMatteMode = "setTrackMatte";
+                    } catch (eSetTm) {
+                        try { fogAdj.remove(); } catch (eRmTm) {}
+                        throw new Error("Failed to apply depth track matte via setTrackMatte in AE " + aeVer + ": " + (eSetTm.message || eSetTm));
+                    }
+                } else {
+                    // Legacy AE < 23.0 only supports track mattes when the matte layer is immediately above the matted layer
+                    var isAdjacentAbove = (depthLayer.index === fogAdj.index - 1);
+                    var hasLegacyTrackMatte = false;
+                    try {
+                        hasLegacyTrackMatte = ("trackMatteType" in fogAdj) || (typeof fogAdj.trackMatteType !== "undefined");
+                    } catch (eChkLegacy) {
+                        hasLegacyTrackMatte = false;
+                    }
+
+                    if (isAdjacentAbove && hasLegacyTrackMatte) {
+                        try {
+                            fogAdj.trackMatteType = TrackMatteType.LUMA;
+                            trackMatteMode = "legacy_adjacent";
+                        } catch (eLegacySet) {
+                            try { fogAdj.remove(); } catch (eRmLeg) {}
+                            throw new Error("Failed to apply legacy depth track matte in AE " + aeVer + ": " + (eLegacySet.message || eLegacySet));
+                        }
+                    } else {
+                        try { fogAdj.remove(); } catch (eRmUn) {}
+                        throw new Error(
+                            "unsupported in AE " + aeVer +
+                            ": Non-adjacent track matte requires AE 23.0+ (layer.setTrackMatte). Place depth layer '" +
+                            depthLayer.name + "' (index " + depthLayer.index + ") directly above '" +
+                            targetLayer.name + "' for legacy track matte fallback, or upgrade to AE 23.0+."
+                        );
+                    }
+                }
 
                 applied.push("fog");
             }
 
             return {
                 applied: applied,
+                compId: comp.id,
                 compName: comp.name,
                 depthLayer: depthLayer.name,
-                targetLayer: targetLayer.name
+                depthLayerIndex: depthLayer.index,
+                targetLayer: targetLayer.name,
+                targetLayerIndex: targetLayer.index,
+                fogLayer: fogAdj ? fogAdj.name : null,
+                fogLayerIndex: fogAdj ? fogAdj.index : null,
+                trackMatteMode: trackMatteMode
             };
         });
     }
