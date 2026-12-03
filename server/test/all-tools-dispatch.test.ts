@@ -1,0 +1,679 @@
+import { describe, it, expect, beforeAll, afterAll, beforeEach, vi } from "vitest";
+import fs from "fs";
+import https from "https";
+import os from "os";
+import path from "path";
+import { fileURLToPath } from "url";
+import sharp from "sharp";
+import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
+import { Client } from "@modelcontextprotocol/sdk/client/index.js";
+import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
+
+// Hermetic mocks for Blender & aerender subprocess boundaries so no external
+// binaries or network calls are ever invoked during unit tests.
+const mockState = vi.hoisted(() => ({
+  blenderPreviewPath: "",
+  blenderOutputDir: "",
+  fakeBlenderExe: "",
+  hdriDir: "",
+  rendersDir: "",
+  stylesDir: ""
+}));
+
+vi.mock("../src/director/styles.js", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("../src/director/styles.js")>();
+  return {
+    ...actual,
+    getStylesDir: vi.fn(() => mockState.stylesDir || actual.getStylesDir())
+  };
+});
+
+vi.mock("../src/blender/locator.js", () => ({
+  findBlenderExecutable: vi.fn(() => mockState.fakeBlenderExe || "/mock/blender"),
+  setStoredBlenderPath: vi.fn(() => {}),
+  getHdriDir: vi.fn(() => mockState.hdriDir),
+  getBlenderRendersDir: vi.fn(() => mockState.rendersDir)
+}));
+
+vi.mock("../src/blender/jobs.js", () => {
+  const makeJob = (action: string, overrides: Record<string, any> = {}) => ({
+    id: "mock-blender-job-1",
+    action,
+    status: "completed",
+    progress: { done: 10, total: 10, percent: 100 },
+    outputDir: mockState.blenderOutputDir,
+    outputPaths: {
+      colorDir: path.join(mockState.blenderOutputDir, "color"),
+      depthDir: path.join(mockState.blenderOutputDir, "depth"),
+      cameraJson: path.join(mockState.blenderOutputDir, "camera.json"),
+      previewPath: mockState.blenderPreviewPath,
+      blendPath: path.join(mockState.blenderOutputDir, "scene.blend")
+    },
+    hardware: { device_type: "MOCK_GPU", device_name: "Virtual GPU", count: 1 },
+    engine: "eevee",
+    blenderVersion: "4.2.0",
+    createdAt: Date.now(),
+    completedAt: Date.now(),
+    error: null,
+    ...overrides
+  });
+
+  return {
+    startBlenderJob: vi.fn((_spec: any, action = "render") => makeJob(action, { status: "running" })),
+    runBlenderSyncJob: vi.fn(async (_spec: any, action = "preview") => makeJob(action)),
+    getJobRecord: vi.fn((jobId: string) =>
+      jobId === "mock-blender-job-1" ? makeJob("render") : null
+    ),
+    cancelBlenderJob: vi.fn(() => true),
+    killAllBlenderJobs: vi.fn(() => {})
+  };
+});
+
+vi.mock("../src/render/jobs.js", () => {
+  const mockRenderJob = {
+    id: "mock-render-job-1",
+    compName: "MockComp",
+    outputPath: "/mock/out.mp4",
+    preset: "mp4High",
+    status: "running" as const,
+    progress: { currentFrame: 10, totalFrames: 100, percent: 10 },
+    pid: 99999,
+    createdAt: Date.now(),
+    startedAt: Date.now(),
+    logTail: ["PROGRESS: 00:00:00:10"]
+  };
+
+  return {
+    startRenderJob: vi.fn((opts: any) => ({
+      ...mockRenderJob,
+      compName: opts?.compName ?? "MockComp",
+      outputPath: opts?.outputPath ?? "/mock/out.mp4",
+      preset: opts?.preset
+    })),
+    getRenderJob: vi.fn((jobId: string) =>
+      jobId === "mock-render-job-1" ? mockRenderJob : null
+    ),
+    cancelRenderJob: vi.fn((jobId: string) => jobId === "mock-render-job-1"),
+    listRenderJobs: vi.fn(() => [mockRenderJob]),
+    killAllRenderJobs: vi.fn(() => {})
+  };
+});
+
+import { setCallDispatcher } from "../src/bridge.js";
+import { TOOL_MODULES } from "../src/tools/registry.js";
+import { resolveToolSurface, createToolSurfaceFilter } from "../src/tools/toolsets.js";
+import { getStylesDir } from "../src/director/styles.js";
+import {
+  collectRegisteredTools,
+  generateValidToolInput,
+  type RegisteredToolRecord
+} from "./harness/zod-fixtures.js";
+
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
+
+interface RecordedDispatch {
+  method: string;
+  params: object;
+  options?: unknown;
+}
+
+/**
+ * Tools that execute purely in Node.js (meta-tools, local disk/sharp analysis,
+ * mocked Blender/aerender job managers, or static schema/catalog readers)
+ * without dispatching over `callAE`.
+ */
+const LOCAL_ONLY_TOOLS = new Set<string>([
+  // Core meta/telemetry
+  "ae_bridge_status",
+  "ae_search_tools",
+  "ae_list_profiles",
+  "list_toolsets",
+  // Local disk/sharp/transcript tools
+  "ae_transcribe_audio",
+  "ae_analyze_reference",
+  "ae_create_style_from_reference",
+  "ae_render_status",
+  "ae_render_job_status",
+  "ae_render_job_cancel",
+  "ae_render_job_list",
+  // Director local config & catalogs
+  "ae_set_brand_kit",
+  "ae_get_brand_kit",
+  "ae_list_styles",
+  "ae_get_style",
+  "ae_set_active_style",
+  "ae_list_recipes",
+  "ae_get_recipe",
+  "ae_storyboard_schema",
+  // Blender CLI/local tools
+  "blender_status",
+  "blender_set_path",
+  "blender_preview",
+  "blender_render",
+  "blender_job_status",
+  "blender_cancel_job",
+  "blender_save_blend",
+  "blender_list_presets",
+  "blender_3d_title",
+  "blender_logo_reveal",
+  "blender_product_shot",
+  "blender_physics_shot",
+  "blender_hdri_fetch",
+  "blender_validate_spec"
+]);
+
+const TEST_REF_STYLE_NAME = "__phase4_tmp_ref_style__";
+
+describe("Exhaustive Mocked Dispatcher Suite for Every Registered MCP Tool", () => {
+  let tmpRoot: string;
+  let tmpHome: string;
+  let tmpAeBridgeHome: string;
+  let samplePngBuffer: Buffer;
+  let sampleRefImagePath: string;
+  let sampleModelPath: string;
+  let blenderRenderDir: string;
+
+  let server: McpServer;
+  let client: Client;
+  let recordedDispatches: RecordedDispatch[] = [];
+
+  const originalAeBridgeHome = process.env.AE_BRIDGE_HOME;
+  const originalAllowRaw = process.env.AE_BRIDGE_ALLOW_RAW_SCRIPTS;
+  const originalToolsets = process.env.AE_BRIDGE_TOOLSETS;
+  let homedirSpy: ReturnType<typeof vi.spyOn>;
+  let httpsGetSpy: ReturnType<typeof vi.spyOn>;
+
+  const registeredTools = collectRegisteredTools();
+  const registeredByName = new Map<string, RegisteredToolRecord>(
+    registeredTools.map((t) => [t.name, t])
+  );
+
+  beforeAll(async () => {
+    tmpRoot = fs.mkdtempSync(path.join(os.tmpdir(), "ae-all-dispatch-"));
+    tmpHome = path.join(tmpRoot, "home");
+    tmpAeBridgeHome = path.join(tmpRoot, "ae-bridge-home");
+    fs.mkdirSync(tmpHome, { recursive: true });
+    fs.mkdirSync(tmpAeBridgeHome, { recursive: true });
+
+    // Isolate AE_BRIDGE_HOME and os.homedir() so nothing ever mutates user home
+    process.env.AE_BRIDGE_HOME = tmpAeBridgeHome;
+    process.env.AE_BRIDGE_TOOLSETS = "all";
+    delete process.env.AE_BRIDGE_ALLOW_RAW_SCRIPTS;
+
+    homedirSpy = vi.spyOn(os, "homedir").mockReturnValue(tmpHome);
+    httpsGetSpy = vi.spyOn(https, "get").mockImplementation(() => {
+      throw new Error("Network access via https.get is forbidden in hermetic tests");
+    });
+
+    // Generate a real 64x64 RGBA PNG once for sharp-backed preview/vision/reference tools
+    samplePngBuffer = await sharp({
+      create: {
+        width: 64,
+        height: 64,
+        channels: 4,
+        background: { r: 42, g: 120, b: 220, alpha: 1 }
+      }
+    })
+      .png()
+      .toBuffer();
+
+    sampleRefImagePath = path.join(tmpRoot, "reference.png");
+    fs.writeFileSync(sampleRefImagePath, samplePngBuffer);
+
+    sampleModelPath = path.join(tmpRoot, "asset.glb");
+    fs.writeFileSync(sampleModelPath, "glTF-mock-binary", "utf-8");
+
+    // Prepare mock Blender directories & artifacts
+    blenderRenderDir = path.join(tmpRoot, "blender-render");
+    const colorDir = path.join(blenderRenderDir, "color");
+    const depthDir = path.join(blenderRenderDir, "depth");
+    fs.mkdirSync(colorDir, { recursive: true });
+    fs.mkdirSync(depthDir, { recursive: true });
+    fs.writeFileSync(path.join(colorDir, "0001.png"), samplePngBuffer);
+    fs.writeFileSync(path.join(depthDir, "0001.png"), samplePngBuffer);
+    fs.writeFileSync(
+      path.join(blenderRenderDir, "camera.json"),
+      JSON.stringify({ fps: 30, frames: [{ frame: 1, position: [0, 0, -500] }] }),
+      "utf-8"
+    );
+
+    const previewPngPath = path.join(blenderRenderDir, "preview.png");
+    fs.writeFileSync(previewPngPath, samplePngBuffer);
+
+    const hdriDir = path.join(tmpAeBridgeHome, "hdri");
+    const rendersDir = path.join(tmpAeBridgeHome, "blender-renders");
+    const tmpStylesDir = path.join(tmpRoot, "styles");
+    fs.mkdirSync(hdriDir, { recursive: true });
+    fs.mkdirSync(rendersDir, { recursive: true });
+    fs.mkdirSync(tmpStylesDir, { recursive: true });
+    fs.writeFileSync(path.join(hdriDir, "cached_studio_1k.hdr"), "MOCK_HDRI", "utf-8");
+
+    // Copy built-in style packs into isolated temp styles dir so ae_create_style_from_reference never mutates repo/styles
+    const repoStylesDir = path.resolve(__dirname, "../../styles");
+    for (const file of fs.readdirSync(repoStylesDir)) {
+      if (file.endsWith(".json")) {
+        fs.copyFileSync(path.join(repoStylesDir, file), path.join(tmpStylesDir, file));
+      }
+    }
+
+    mockState.blenderPreviewPath = previewPngPath;
+    mockState.blenderOutputDir = blenderRenderDir;
+    mockState.fakeBlenderExe = path.join(tmpRoot, "mock-blender.exe");
+    mockState.hdriDir = hdriDir;
+    mockState.rendersDir = rendersDir;
+    mockState.stylesDir = tmpStylesDir;
+
+    // Install mocked callAE dispatcher returning realistic structured payloads
+    // and materializing sample PNG files whenever a tool requests frame renders.
+    setCallDispatcher(async (method: string, params: object, options?: unknown) => {
+      recordedDispatches.push({ method, params, options });
+      const p = (params ?? {}) as Record<string, any>;
+
+      if (method === "ae_preview_frame" || method === "ae_preview_layer_isolated") {
+        if (typeof p.outputPath === "string") {
+          fs.mkdirSync(path.dirname(p.outputPath), { recursive: true });
+          fs.writeFileSync(p.outputPath, samplePngBuffer);
+        }
+        return {
+          compName: "MockComp",
+          compId: 1,
+          layerName: "MockLayer",
+          layerIndex: 1,
+          time: p.time ?? 0,
+          width: 64,
+          height: 64,
+          outputPath: p.outputPath ?? "",
+          method: "saveFrameToPng"
+        };
+      }
+
+      if (method === "ae_sample_asset_frames" && Array.isArray(p.samples)) {
+        for (const s of p.samples) {
+          if (typeof s?.outputPath === "string") {
+            fs.mkdirSync(path.dirname(s.outputPath), { recursive: true });
+            fs.writeFileSync(s.outputPath, samplePngBuffer);
+          }
+        }
+        return { sampled: p.samples.length };
+      }
+
+      if (method === "ae_analyze_assets") {
+        return {
+          totalAssets: 1,
+          assets: [
+            {
+              id: 1,
+              name: "Clip_01.mp4",
+              kind: "video",
+              duration: 2.0,
+              width: 64,
+              height: 64,
+              frameRate: 30,
+              hasAudio: true,
+              hasVideo: true,
+              midTime: 1.0,
+              filePath: "/mock/Clip_01.mp4"
+            }
+          ]
+        };
+      }
+
+      if (method === "getComp") {
+        return {
+          id: 1,
+          name: "MockComp",
+          width: 1920,
+          height: 1080,
+          duration: 1.0,
+          frameRate: 30,
+          workAreaStart: 0,
+          workAreaDuration: 1.0
+        };
+      }
+
+      if (method === "ae_project_status") {
+        return {
+          path: path.join(tmpRoot, "mock.aep").replace(/\\/g, "/"),
+          name: "mock.aep",
+          dirty: false,
+          compCount: 1,
+          footageCount: 1,
+          folderCount: 1,
+          aeVersion: "24.0"
+        };
+      }
+
+      if (method === "ae_generate_versions") {
+        return {
+          folder: "Versions",
+          folderId: 10,
+          totalGenerated: 1,
+          versions: [{ compId: 11, compName: "MockComp_v1", suffix: "v1" }]
+        };
+      }
+
+      return { ok: true, method, receivedKeys: Object.keys(p) };
+    });
+
+    // Register every tool on a real McpServer exposed over InMemoryTransport
+    server = new McpServer({ name: "ae-bridge-all-dispatch-test", version: "1.4.0" });
+    const surface = resolveToolSurface({ AE_BRIDGE_TOOLSETS: "all" });
+    const filtered = createToolSurfaceFilter(server, surface);
+    for (const mod of TOOL_MODULES) {
+      mod.register(filtered);
+    }
+
+    const [clientTransport, serverTransport] = InMemoryTransport.createLinkedPair();
+    client = new Client({ name: "all-dispatch-client", version: "1.0.0" }, { capabilities: {} });
+    await server.connect(serverTransport);
+    await client.connect(clientTransport);
+  });
+
+  beforeEach(() => {
+    recordedDispatches = [];
+  });
+
+  afterAll(async () => {
+    setCallDispatcher(null);
+    await client?.close();
+    homedirSpy?.mockRestore();
+    httpsGetSpy?.mockRestore();
+
+    if (originalAeBridgeHome !== undefined) {
+      process.env.AE_BRIDGE_HOME = originalAeBridgeHome;
+    } else {
+      delete process.env.AE_BRIDGE_HOME;
+    }
+
+    if (originalAllowRaw !== undefined) {
+      process.env.AE_BRIDGE_ALLOW_RAW_SCRIPTS = originalAllowRaw;
+    } else {
+      delete process.env.AE_BRIDGE_ALLOW_RAW_SCRIPTS;
+    }
+
+    if (originalToolsets !== undefined) {
+      process.env.AE_BRIDGE_TOOLSETS = originalToolsets;
+    } else {
+      delete process.env.AE_BRIDGE_TOOLSETS;
+    }
+
+    // Remove any temporary style JSON created by ae_create_style_from_reference
+    try {
+      const tmpStyleFile = path.join(getStylesDir(), `${TEST_REF_STYLE_NAME}.json`);
+      if (fs.existsSync(tmpStyleFile)) {
+        fs.unlinkSync(tmpStyleFile);
+      }
+    } catch {}
+
+    try {
+      fs.rmSync(tmpRoot, { recursive: true, force: true });
+    } catch {}
+  });
+
+  function buildInputForTool(record: RegisteredToolRecord): Record<string, unknown> {
+    const minimalSceneSpec = {
+      frames: { start: 1, end: 10, fps: 30 },
+      resolution: [640, 360],
+      engine: "eevee",
+      quality: "preview",
+      lighting: "studioDramatic",
+      objects: [
+        {
+          id: "Hero_Cube",
+          kind: "primitive",
+          params: { primitive: "cube" }
+        }
+      ],
+      camera: { lens: 50, sensorWidth: 36, move: "pushIn", curve: "smooth" }
+    };
+
+    const overrides: Record<string, Record<string, unknown>> = {
+      ae_transcribe_audio: {
+        rawTranscript: "1\n00:00:00,500 --> 00:00:02,000\nHello AE Bridge"
+      },
+      ae_batch_csv_replace: {
+        csvData: "id,Title,Accent\nv1,Hello,#FF0000\nv2,World,#00FF00"
+      },
+      ae_get_recipe: { name: "youtubeIntro" },
+      ae_run_recipe: { name: "youtubeIntro" },
+      ae_set_active_style: { name: "minimalPremium" },
+      ae_analyze_reference: { imagePath: sampleRefImagePath },
+      ae_compare_to_reference: { imagePath: sampleRefImagePath, time: 0 },
+      ae_create_style_from_reference: {
+        imagePath: sampleRefImagePath,
+        name: TEST_REF_STYLE_NAME
+      },
+      ae_import_blender_render: { folder: blenderRenderDir },
+      ae_import_3d_asset: { filePath: sampleModelPath, renderMode: "ae_native" },
+      blender_hdri_fetch: { name: "cached_studio" },
+      blender_set_path: { path: mockState.fakeBlenderExe },
+      blender_job_status: { jobId: "mock-blender-job-1" },
+      blender_cancel_job: { jobId: "mock-blender-job-1" },
+      blender_preview: { spec: minimalSceneSpec, frame: 1 },
+      blender_render: { spec: minimalSceneSpec },
+      blender_save_blend: {
+        spec: minimalSceneSpec,
+        path: path.join(tmpRoot, "saved.blend")
+      },
+      ae_render_job_status: { jobId: "mock-render-job-1" },
+      ae_render_job_cancel: { jobId: "mock-render-job-1" },
+      ae_render_status: { outputPath: path.join(tmpRoot, "pending_render.mp4") },
+      ae_render: {
+        preset: "mp4High",
+        outputPath: path.join(tmpRoot, "rendered.mp4"),
+        mode: "ame"
+      },
+      ae_export_frame: {
+        outputPath: path.join(tmpRoot, "exported_frame.png"),
+        format: "png"
+      },
+      ae_export_gif: {
+        fps: 2,
+        width: 120,
+        outputPath: path.join(tmpRoot, "exported.gif")
+      },
+      ae_export_mogrt: { outputPath: path.join(tmpRoot, "template.mogrt") },
+      ae_render_mogrt: { outputPath: path.join(tmpRoot, "template2.mogrt") },
+      ae_save_project: { path: path.join(tmpRoot, "saved_proj.aep") },
+      ae_open_project: { path: path.join(tmpRoot, "saved_proj.aep"), force: true },
+      ae_contact_sheet: { count: 2, columns: 2, maxWidth: 256 },
+      ae_preview_clip: { itemId: 1, count: 2 },
+      ae_measure_comp: { sampleCount: 2 },
+      ae_build_storyboard: {
+        storyboard: {
+          title: "Hermetic Test Storyboard",
+          scenes: [
+            {
+              type: "title",
+              duration: 2,
+              content: { text: "Hello World" }
+            }
+          ]
+        }
+      },
+      ae_execute_extendscript: {
+        code: "1 + 1"
+      }
+    };
+
+    if (record.name in overrides) {
+      return overrides[record.name];
+    }
+
+    return generateValidToolInput(record);
+  }
+
+  it("dynamically dispatches EVERY registered MCP tool with valid inputs and verifies result & dispatcher invariants", async () => {
+    const listed = await client.listTools();
+    const listedNames = listed.tools.map((t) => t.name);
+
+    expect(listedNames.length).toBeGreaterThanOrEqual(186);
+    expect(listedNames.length).toBe(registeredTools.length);
+
+    let bridgeBackedCount = 0;
+    let localOnlyCount = 0;
+
+    for (const toolName of listedNames) {
+      const record = registeredByName.get(toolName);
+      expect(record, `Tool '${toolName}' missing from collected registry`).toBeDefined();
+
+      recordedDispatches = [];
+      const args = buildInputForTool(record!);
+
+      // Sanity check input conforms to Zod schema before dispatch
+      const parseCheck = record!.zodObject.safeParse(args);
+      expect(
+        parseCheck.success,
+        `Prepared fixture for '${toolName}' failed Zod schema: ${
+          parseCheck.success ? "" : JSON.stringify(parseCheck.error.issues)
+        }`
+      ).toBe(true);
+
+      const res = await client.callTool({
+        name: toolName,
+        arguments: args
+      });
+
+      // 1. Valid MCP tool result shape, never unhandled exception or error
+      expect(res, `Tool '${toolName}' returned empty response`).toBeDefined();
+      expect(
+        res.isError,
+        `Tool '${toolName}' returned isError=true: ${JSON.stringify(res.content)}`
+      ).toBeFalsy();
+      expect(Array.isArray(res.content), `Tool '${toolName}' content must be an array`).toBe(true);
+      const content = res.content as Array<Record<string, any>>;
+      expect(content.length, `Tool '${toolName}' returned empty content array`).toBeGreaterThan(0);
+
+      for (const item of content) {
+        if (item.type === "text") {
+          expect(typeof item.text, `Tool '${toolName}' text block must be string`).toBe("string");
+          expect(item.text.trim().length, `Tool '${toolName}' returned empty text`).toBeGreaterThan(0);
+          expect(
+            () => JSON.parse(item.text),
+            `Tool '${toolName}' returned non-JSON text: ${item.text.slice(0, 120)}`
+          ).not.toThrow();
+        } else if (item.type === "image") {
+          expect(typeof item.data, `Tool '${toolName}' image data must be base64 string`).toBe("string");
+          expect(item.data.length, `Tool '${toolName}' image data must be non-empty`).toBeGreaterThan(20);
+          expect(item.mimeType).toMatch(/^image\/(png|jpeg|webp)$/);
+        } else {
+          throw new Error(`Tool '${toolName}' returned unexpected content type '${item.type}'`);
+        }
+      }
+
+      // 2. Dispatcher invariants for bridge-backed tools
+      if (recordedDispatches.length > 0) {
+        bridgeBackedCount++;
+        for (const call of recordedDispatches) {
+          // Fixed method identifier (no raw script string concatenation)
+          expect(
+            call.method,
+            `Tool '${toolName}' dispatched invalid method name '${call.method}'`
+          ).toMatch(/^[a-zA-Z0-9_]+$/);
+
+          // Plain JSON-serializable params object
+          expect(
+            typeof call.params === "object" && call.params !== null && !Array.isArray(call.params),
+            `Tool '${toolName}' dispatched non-object params`
+          ).toBe(true);
+
+          const roundTripped = JSON.parse(JSON.stringify(call.params));
+          expect(typeof roundTripped).toBe("object");
+
+          // Only ae_execute_extendscript may invoke executeScript or pass raw ExtendScript snippets
+          if (toolName !== "ae_execute_extendscript") {
+            expect(
+              call.method,
+              `Tool '${toolName}' must not dispatch executeScript`
+            ).not.toBe("executeScript");
+            const serialized = JSON.stringify(call.params);
+            expect(serialized).not.toContain("app.beginUndoGroup");
+            expect(serialized).not.toContain("app.project.");
+          }
+        }
+      } else {
+        localOnlyCount++;
+        expect(
+          LOCAL_ONLY_TOOLS.has(toolName),
+          `Tool '${toolName}' did not call callAE() and is not listed in LOCAL_ONLY_TOOLS`
+        ).toBe(true);
+      }
+    }
+
+    expect(bridgeBackedCount).toBeGreaterThan(140);
+    expect(localOnlyCount).toBeGreaterThan(20);
+    expect(bridgeBackedCount + localOnlyCount).toBe(listedNames.length);
+  }, 30000);
+
+  describe("ae_execute_extendscript AE_BRIDGE_ALLOW_RAW_SCRIPTS gating", () => {
+    it("allows raw ExtendScript dispatch when AE_BRIDGE_ALLOW_RAW_SCRIPTS is unset", async () => {
+      delete process.env.AE_BRIDGE_ALLOW_RAW_SCRIPTS;
+      recordedDispatches = [];
+
+      const res = await client.callTool({
+        name: "ae_execute_extendscript",
+        arguments: { code: "app.version" }
+      });
+
+      expect(res.isError).toBeFalsy();
+      expect(recordedDispatches.length).toBe(1);
+      expect(recordedDispatches[0].method).toBe("executeScript");
+      expect(recordedDispatches[0].params).toEqual({ code: "app.version" });
+    });
+
+    it("allows raw ExtendScript dispatch when AE_BRIDGE_ALLOW_RAW_SCRIPTS='true'", async () => {
+      process.env.AE_BRIDGE_ALLOW_RAW_SCRIPTS = "true";
+      recordedDispatches = [];
+
+      const res = await client.callTool({
+        name: "ae_execute_extendscript",
+        arguments: { code: "1 + 2" }
+      });
+
+      expect(res.isError).toBeFalsy();
+      expect(recordedDispatches.length).toBe(1);
+      expect(recordedDispatches[0].method).toBe("executeScript");
+      expect(recordedDispatches[0].params).toEqual({ code: "1 + 2" });
+    });
+
+    it("blocks raw ExtendScript dispatch when AE_BRIDGE_ALLOW_RAW_SCRIPTS='false'", async () => {
+      process.env.AE_BRIDGE_ALLOW_RAW_SCRIPTS = "false";
+      recordedDispatches = [];
+
+      const res = await client.callTool({
+        name: "ae_execute_extendscript",
+        arguments: { code: "app.project.close(CloseOptions.DO_NOT_SAVE_CHANGES)" }
+      });
+
+      expect(res.isError).toBe(true);
+      expect(recordedDispatches.length).toBe(0);
+      const text = (res.content as any)[0].text;
+      expect(text).toContain("AE_BRIDGE_ALLOW_RAW_SCRIPTS=false");
+    });
+  });
+
+  describe("Additional hermetic branch coverage for dual-mode local/bridge tools", () => {
+    it("exercises ae_import_3d_asset in blender mode without spawning real processes", async () => {
+      const res = await client.callTool({
+        name: "ae_import_3d_asset",
+        arguments: { filePath: sampleModelPath, renderMode: "blender", frames: 10 }
+      });
+      expect(res.isError).toBeFalsy();
+      const payload = JSON.parse((res.content as any)[0].text);
+      expect(payload.mode).toBe("blender");
+      expect(payload.jobId).toBe("mock-blender-job-1");
+    });
+
+    it("exercises blender_hdri_fetch listing mode without hitting network", async () => {
+      const res = await client.callTool({
+        name: "blender_hdri_fetch",
+        arguments: {}
+      });
+      expect(res.isError).toBeFalsy();
+      const payload = JSON.parse((res.content as any)[0].text);
+      expect(payload.downloadedHdris).toContain("cached_studio_1k.hdr");
+      expect(httpsGetSpy).not.toHaveBeenCalled();
+    });
+  });
+});

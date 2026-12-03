@@ -2,9 +2,8 @@ name: CI
 
 on:
   push:
-    branches: [ main, release, "upgrade/*" ]
-  pull_request:
-    branches: [ main, release ]
+    branches: [ main, release, "feat/*", "upgrade/*" ]
+  pull_request: {}
 
 jobs:
   build-and-test:
@@ -34,7 +33,7 @@ jobs:
           python-version: '3.11'
 
       - name: Install Server Dependencies
-        run: npm --prefix server install
+        run: npm --prefix server ci
 
       - name: Typecheck
         run: npm --prefix server run typecheck
@@ -42,14 +41,14 @@ jobs:
       - name: Build TypeScript Server
         run: npm --prefix server run build
 
-      - name: Run Vitest Unit & Mock-AE Integration Tests
+      - name: Run Vitest Unit, Schema & Mocked Dispatcher Tests
         run: npm --prefix server test
+
+      - name: Regenerate Tools Documentation
+        run: npm --prefix server run docs:tools
+
+      - name: Check Tools Documentation Drift
+        run: git diff --exit-code docs/tools.md
 
       - name: Run Python Blender bpy Stub Tests
         run: npm --prefix server run test:python
-
-      - name: Verify Docs Generation
-        run: npm --prefix server run docs
-
-      - name: Check Docs Sync
-        run: git diff --exit-code docs/tools.md
