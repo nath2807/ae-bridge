@@ -5,6 +5,7 @@ import { zodToJsonSchema } from "zod-to-json-schema";
 import { registerCoreTools } from "./core.js";
 import { registerCompTools } from "./comps.js";
 import { registerLayerTools } from "./layers.js";
+import { registerShapeTools } from "./shapes.js";
 import { registerAnimationTools } from "./animation.js";
 import { registerEffectTools } from "./effects.js";
 import { registerTitleTools } from "./titles.js";
@@ -91,6 +92,7 @@ export const TOOL_MODULES: ToolModule[] = [
   { name: "Core & Health", tag: "core", register: registerCoreTools },
   { name: "Compositions", tag: "comps", register: registerCompTools },
   { name: "Layers & Transform", tag: "layers", register: registerLayerTools },
+  { name: "Shapes & Masks", tag: "shapes", register: registerShapeTools },
   { name: "Animation & Keyframes", tag: "animation", register: registerAnimationTools },
   { name: "Effects", tag: "effects", register: registerEffectTools },
   { name: "Titles & Lower Thirds", tag: "titles", register: registerTitleTools },

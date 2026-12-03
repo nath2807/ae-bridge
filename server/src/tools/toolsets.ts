@@ -250,8 +250,14 @@ export const TOOL_METADATA: Record<string, ToolMetadata> = {
   ae_transcribe_audio: meta("text", true),
   ae_kinetic_captions: meta("text", false),
 
-  // ---- shapes (1 tool) ----
+  // ---- shapes (7 tools) ----
   ae_add_shape: meta("shapes", false),
+  ae_list_masks: meta("shapes", true),
+  ae_add_mask: meta("shapes", false),
+  ae_update_mask: meta("shapes", false),
+  ae_remove_mask: meta("shapes", false, true),
+  ae_add_shape_path: meta("shapes", false),
+  ae_add_shape_operator: meta("shapes", false),
 
   // ---- effects (17 tools) ----
   ae_list_installed_effects: meta("effects", true),

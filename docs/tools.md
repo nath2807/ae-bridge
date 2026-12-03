@@ -3,10 +3,10 @@
 > Auto-generated directly from the `ae-bridge` tool registry (`server/src/tools/registry.ts` + `server/src/tools/toolsets.ts`).
 > Do not edit manually — run `npm --prefix server run docs:tools` (or `npm --prefix server run docs`) to regenerate.
 
-Complete reference for all **193 MCP tools** organized across **12 domain toolsets**:
-- **Read-Only**: 53 tools
-- **Mutating**: 124 tools
-- **Mutating (Destructive)**: 16 tools
+Complete reference for all **192 MCP tools** organized across **12 domain toolsets**:
+- **Read-Only**: 52 tools
+- **Mutating**: 125 tools
+- **Mutating (Destructive)**: 15 tools
 
 ## Toolset Selection (`AE_BRIDGE_TOOLSETS`)
 
@@ -23,10 +23,10 @@ Control which toolsets are exposed to MCP clients via the `AE_BRIDGE_TOOLSETS` e
 | Toolset | Default | Tools | Read-Only | Mutating | Destructive | Description |
 |---|:---:|---:|---:|---:|---:|---|
 | [`core`](#toolset-core) | Yes | 9 | 6 | 1 | 2 | Bridge connectivity diagnostics, tool discovery (list_toolsets, ae_search_tools, ae_list_profiles), batching, undo, and raw ExtendScript fallback. |
-| [`project`](#toolset-project) | Yes | 47 | 15 | 25 | 7 | Project lifecycle, checkpoints, footage/asset management, compositions, social aspect-ratio variants, scene graph import/export, and Director workflows (brand kits, styles, storyboards, recipes). |
+| [`project`](#toolset-project) | Yes | 40 | 13 | 22 | 5 | Project lifecycle, checkpoints, footage/asset management, compositions, social aspect-ratio variants, scene graph import/export, and Director workflows (brand kits, styles, storyboards, recipes). |
 | [`layers`](#toolset-layers) | Yes | 15 | 1 | 12 | 2 | Solid/null layer creation, layer switches, transforms, stacking order, and timeline editing (trim, split, sequence, ripple delete, fit, EDL assembly). |
 | [`text`](#toolset-text) | Yes | 7 | 1 | 6 | 0 | Text layers, title cards, lower thirds, text animators, audio transcription, and kinetic captions. |
-| [`shapes`](#toolset-shapes) | Yes | 1 | 0 | 1 | 0 | Vector shape layers, parametric primitives, Bezier paths, shape operators, and layer masks. |
+| [`shapes`](#toolset-shapes) | Yes | 7 | 1 | 5 | 1 | Vector shape layers, parametric primitives, Bezier paths, shape operators, and layer masks. |
 | [`effects`](#toolset-effects) | Yes | 17 | 4 | 11 | 2 | Native effects, Lumetri color grading, LUTs, cinematic look stacks, distortions, optical light effects, particle systems, procedural backgrounds, and compositing finish passes. |
 | [`animation`](#toolset-animation) | Yes | 22 | 5 | 16 | 1 | Property introspection, keyframes, expressions, motion presets, easing curves, layer staggering, expression controls/rigs, transitions, and time remapping/speed ramping. |
 | [`3D`](#toolset-3d) | Opt-in | 20 | 1 | 19 | 0 | 3D renderers, layer extrusion, PBR materials, 3D model import, 3D primitives, cameras/rigs/DoF, lighting rigs, environment lights, and preset 3D scenes. |
@@ -144,7 +144,7 @@ Undo the last action (or multiple actions) in After Effects.
 
 **Project, Comps & Media** — Project lifecycle, checkpoints, footage/asset management, compositions, social aspect-ratio variants, scene graph import/export, and Director workflows (brand kits, styles, storyboards, recipes).
 
-**Default Enabled**: Yes · **Tools**: 47
+**Default Enabled**: Yes · **Tools**: 40
 
 | Tool | Classification | Description |
 |---|---|---|
@@ -160,8 +160,7 @@ Undo the last action (or multiple actions) in After Effects.
 | [`ae_import_folder`](#ae_import_folder) | Mutating | Import all supported media files from a local directory into a dedicated After Effects project bin folder. |
 | [`ae_list_footage`](#ae_list_footage) | Read-Only | List all footage, media assets, and solids currently in the After Effects project with resolution, duration, and file paths. |
 | [`ae_interpret_footage`](#ae_interpret_footage) | Mutating | Modify footage interpretation settings including frame rate conforming, alpha mode, and looping. |
-| [`ae_replace_footage`](#ae_replace_footage) | Mutating | Replace a footage item's source file (or numbered image sequence when sequence=true) with a new path while preserving all timeline uses and layer edits. Enforces AE_BRIDGE_ALLOWED_DIRS when configured. |
-| [`ae_set_proxy`](#ae_set_proxy) | Mutating | Attach, toggle, or clear a proxy on an AVItem (FootageItem or CompItem) using setProxy, setProxyWithSequence, useProxy, or setProxyToNone. Validates proxyPath against AE_BRIDGE_ALLOWED_DIRS. |
+| [`ae_replace_footage`](#ae_replace_footage) | Mutating | Replace a footage item's source file with a new file path while preserving all timeline uses and layer edits. |
 | [`ae_create_comp_from_footage`](#ae_create_comp_from_footage) | Mutating | Create a new composition from one or multiple footage items, optionally sequencing them sequentially. |
 | [`ae_save_project`](#ae_save_project) | Mutating | Save the current After Effects project to disk (or Save As if path is specified or project is untitled). Defaults to Documents/ae-bridge-projects/<name>.aep. |
 | [`ae_open_project`](#ae_open_project) | Mutating (Destructive) | Open an existing After Effects project file (.aep) from disk. Warns if the current project has unsaved modifications unless force=true. |
@@ -173,12 +172,6 @@ Undo the last action (or multiple actions) in After Effects.
 | [`ae_checkpoint`](#ae_checkpoint) | Mutating | Create a timestamped project backup copy in <project>_checkpoints/<timestamp>_<label>.aep before making destructive changes. The active project remains the original file. |
 | [`ae_list_checkpoints`](#ae_list_checkpoints) | Read-Only | List all available project checkpoint backups in the project's checkpoints directory sorted newest first. |
 | [`ae_restore_checkpoint`](#ae_restore_checkpoint) | Mutating (Destructive) | Open and restore a previously saved project checkpoint file (.aep). Warns if the current project has unsaved modifications unless force=true. |
-| [`ae_cleanup_project`](#ae_cleanup_project) | Mutating (Destructive) | Clean up the project by removing unused footage (app.project.removeUnusedFootage) and/or consolidating duplicate footage items (app.project.consolidateFootage). Destructive actions ('removeUnused' or 'all') require confirm=true. |
-| [`ae_get_project_color_settings`](#ae_get_project_color_settings) | Read-Only | Read project color depth (bitsPerChannel: 8, 16, or 32), working color space, linear blending/gamma flags, and available color profiles from app.project.listColorProfiles(). |
-| [`ae_set_project_color_settings`](#ae_set_project_color_settings) | Mutating | Update project color settings including color depth (bitsPerChannel: 8, 16, or 32), workingSpace color profile (or '' for None), workingGamma, linearizeWorkingSpace, and linearBlending. |
-| [`ae_audit_missing_assets`](#ae_audit_missing_assets) | Read-Only | Audit the project for missing footage items (AVItem.footageMissing & FileSource.missingFootagePath) and missing/substituted fonts (app.fonts.missingOrSubstitutedFonts, gated by AE 24.0+ feature detection). |
-| [`ae_manage_project_item`](#ae_manage_project_item) | Mutating | Manage project panel items and bins: create folders (addFolder), move items between folders (parentFolder), rename items, or set item label colors (0-16). |
-| [`ae_close_project`](#ae_close_project) | Mutating (Destructive) | Close the active After Effects project using CloseOptions (save, dontSave, or prompt). Using saveMode='dontSave' is destructive and requires confirm=true. |
 | [`ae_create_format_variant`](#ae_create_format_variant) | Mutating | Create an aspect ratio or format variation of a composition ('16:9', '9:16', '1:1', '4:5', '4:3', '21:9') using 'smartReframe' (duplicate + scale/reposition layers into title-safe boundaries), 'fit', 'fill', or 'fitBlurBackground' (with blurred backdrop). |
 | [`ae_create_all_social_variants`](#ae_create_all_social_variants) | Mutating | Batch-generate all channel-ready social media formats (YouTube, Shorts, Reels, TikTok, Instagram Feed/Portrait, X, LinkedIn) from a master composition and file them in a 'Social Variants' folder. |
 | [`ae_analyze_assets`](#ae_analyze_assets) | Read-Only | Inspect footage, audio, and visual assets in the After Effects project. Returns detailed metadata (durations, resolutions, audio channels) and a composited contact sheet grid displaying the middle frame of all visual assets with labels. |
@@ -344,30 +337,12 @@ Modify footage interpretation settings including frame rate conforming, alpha mo
 
 **Toolset**: `project` · **Classification**: Mutating · **Category**: Footage & Media
 
-Replace a footage item's source file (or numbered image sequence when sequence=true) with a new path while preserving all timeline uses and layer edits. Enforces AE_BRIDGE_ALLOWED_DIRS when configured.
+Replace a footage item's source file with a new file path while preserving all timeline uses and layer edits.
 
 | Parameter | Type | Required | Description | Default |
 |---|---|---|---|---|
 | `itemId` | `integer` | **Yes** | Project item ID of the footage to replace | - |
-| `newPath` | `string` | **Yes** | Path to the replacement file (or first frame of an image sequence when sequence=true) | - |
-| `sequence` | `boolean` | No | When true, replaces footage with an image sequence via replaceWithSequence() | `false` |
-| `forceAlphabetical` | `boolean` | No | When true with sequence=true, forces alphabetical frame ordering | `false` |
-
-### `ae_set_proxy`
-
-**Toolset**: `project` · **Classification**: Mutating · **Category**: Footage & Media
-
-Attach, toggle, or clear a proxy on an AVItem (FootageItem or CompItem) using setProxy, setProxyWithSequence, useProxy, or setProxyToNone. Validates proxyPath against AE_BRIDGE_ALLOWED_DIRS.
-
-| Parameter | Type | Required | Description | Default |
-|---|---|---|---|---|
-| `action` | `"set" \| "toggle" \| "clear"` | **Yes** | Proxy action: 'set' attaches a proxy file/sequence, 'toggle' sets useProxy on an attached proxy, 'clear' removes the proxy | - |
-| `itemId` | `integer` | No | Project item ID of the AVItem (footage or comp) | - |
-| `itemName` | `string` | No | Project item name of the AVItem when itemId is omitted | - |
-| `proxyPath` | `string` | No | Path to proxy media file or first frame of sequence (required for action='set'; validated against AE_BRIDGE_ALLOWED_DIRS) | - |
-| `sequence` | `boolean` | No | When true with action='set', attaches proxy as an image sequence via setProxyWithSequence() | `false` |
-| `forceAlphabetical` | `boolean` | No | When true with sequence=true, forces alphabetical sequence ordering | `false` |
-| `useProxy` | `boolean` | No | Enable or disable proxy usage (required for action='toggle'; optional override after action='set') | - |
+| `newPath` | `string` | **Yes** | Absolute path to the replacement file | - |
 
 ### `ae_create_comp_from_footage`
 
@@ -475,82 +450,6 @@ Open and restore a previously saved project checkpoint file (.aep). Warns if the
 |---|---|---|---|---|
 | `file` | `string` | **Yes** | Checkpoint file name (e.g. '20261123_212000_v1.aep') or full path | - |
 | `force` | `boolean` | No | Set true to discard unsaved changes in current project | `false` |
-
-### `ae_cleanup_project`
-
-**Toolset**: `project` · **Classification**: Mutating (Destructive) · **Category**: Project & Checkpoints
-
-Clean up the project by removing unused footage (app.project.removeUnusedFootage) and/or consolidating duplicate footage items (app.project.consolidateFootage). Destructive actions ('removeUnused' or 'all') require confirm=true.
-
-| Parameter | Type | Required | Description | Default |
-|---|---|---|---|---|
-| `action` | `"removeUnused" \| "consolidate" \| "all"` | **Yes** | Cleanup operation: 'removeUnused' removes unused footage, 'consolidate' merges duplicate footage, 'all' performs both | - |
-| `confirm` | `boolean` | No | Required (confirm=true) when action is 'removeUnused' or 'all' because unused footage items are deleted from the project | - |
-
-### `ae_get_project_color_settings`
-
-**Toolset**: `project` · **Classification**: Read-Only · **Category**: Project & Checkpoints
-
-Read project color depth (bitsPerChannel: 8, 16, or 32), working color space, linear blending/gamma flags, and available color profiles from app.project.listColorProfiles().
-
-| Parameter | Type | Required | Description | Default |
-|---|---|---|---|---|
-| `includeProfiles` | `boolean` | No | Whether to include the available working space color profiles list (default: true) | `true` |
-| `profileFilter` | `string` | No | Optional case-insensitive substring filter applied to returned colorProfiles | - |
-
-### `ae_set_project_color_settings`
-
-**Toolset**: `project` · **Classification**: Mutating · **Category**: Project & Checkpoints
-
-Update project color settings including color depth (bitsPerChannel: 8, 16, or 32), workingSpace color profile (or '' for None), workingGamma, linearizeWorkingSpace, and linearBlending.
-
-| Parameter | Type | Required | Description | Default |
-|---|---|---|---|---|
-| `bitsPerChannel` | `"8" \| "16" \| "32"` | No | Project color depth in bits per channel: 8, 16, or 32 | - |
-| `workingSpace` | `string` | No | Working color space profile name from app.project.listColorProfiles(), or empty string '' for None | - |
-| `linearizeWorkingSpace` | `boolean` | No | Enable or disable Linearize Working Space | - |
-| `linearBlending` | `boolean` | No | Enable or disable Blend Colors Using 1.0 Gamma | - |
-| `workingGamma` | `"2.2" \| "2.4"` | No | Working gamma value (2.2 or 2.4) | - |
-
-### `ae_audit_missing_assets`
-
-**Toolset**: `project` · **Classification**: Read-Only · **Category**: Project & Checkpoints
-
-Audit the project for missing footage items (AVItem.footageMissing & FileSource.missingFootagePath) and missing/substituted fonts (app.fonts.missingOrSubstitutedFonts, gated by AE 24.0+ feature detection).
-
-| Parameter | Type | Required | Description | Default |
-|---|---|---|---|---|
-| `includeUsedIn` | `boolean` | No | Include the list of compositions referencing each missing footage item (default: true) | `true` |
-
-### `ae_manage_project_item`
-
-**Toolset**: `project` · **Classification**: Mutating · **Category**: Project & Checkpoints
-
-Manage project panel items and bins: create folders (addFolder), move items between folders (parentFolder), rename items, or set item label colors (0-16).
-
-| Parameter | Type | Required | Description | Default |
-|---|---|---|---|---|
-| `action` | `"createFolder" \| "move" \| "rename" \| "setLabel"` | **Yes** | Operation to perform: 'createFolder', 'move', 'rename', or 'setLabel' | - |
-| `itemId` | `integer` | No | Project item ID to modify (for 'move', 'rename', 'setLabel') | - |
-| `itemName` | `string` | No | Project item name to modify when itemId is omitted (for 'move', 'rename', 'setLabel') | - |
-| `name` | `string` | No | New folder name (for 'createFolder') or new item name (for 'rename') | - |
-| `parentFolderId` | `integer` | No | Destination or parent folder item ID (for 'move', or optional parent for 'createFolder') | - |
-| `parentFolderName` | `string` | No | Destination or parent folder name (for 'move', or optional parent for 'createFolder') | - |
-| `toRoot` | `boolean` | No | Move item to the project root folder (for 'move') | `false` |
-| `createParentIfMissing` | `boolean` | No | Create parentFolderName automatically if it does not exist | `false` |
-| `label` | `integer` | No | After Effects label color index from 0 (None) to 16 (required for 'setLabel', optional for 'createFolder') | - |
-
-### `ae_close_project`
-
-**Toolset**: `project` · **Classification**: Mutating (Destructive) · **Category**: Project & Checkpoints
-
-Close the active After Effects project using CloseOptions (save, dontSave, or prompt). Using saveMode='dontSave' is destructive and requires confirm=true.
-
-| Parameter | Type | Required | Description | Default |
-|---|---|---|---|---|
-| `saveMode` | `"save" \| "dontSave" \| "prompt"` | **Yes** | Close behavior: 'save' (SAVE_CHANGES), 'dontSave' (DO_NOT_SAVE_CHANGES, requires confirm=true), or 'prompt' (PROMPT_TO_SAVE_CHANGES) | - |
-| `savePath` | `string` | No | Optional .aep destination path to save an untitled project before closing when saveMode='save' (validated against AE_BRIDGE_ALLOWED_DIRS) | - |
-| `confirm` | `boolean` | No | Required (confirm=true) when saveMode is 'dontSave' because unsaved project changes will be discarded | - |
 
 ### `ae_create_format_variant`
 
@@ -1102,11 +1001,17 @@ Generate animated word-by-word or phrase-by-phrase kinetic typography captions i
 
 **Shapes & Masks** — Vector shape layers, parametric primitives, Bezier paths, shape operators, and layer masks.
 
-**Default Enabled**: Yes · **Tools**: 1
+**Default Enabled**: Yes · **Tools**: 7
 
 | Tool | Classification | Description |
 |---|---|---|
 | [`ae_add_shape`](#ae_add_shape) | Mutating | Add a parametric shape layer (rectangle, ellipse, star, or polygon) with optional fill, stroke, and roundness. |
+| [`ae_list_masks`](#ae_list_masks) | Read-Only | List all masks on a layer including index, name, maskMode, inverted, opacity, feather, expansion, Bezier vertices, tangents, and closed state. |
+| [`ae_add_mask`](#ae_add_mask) | Mutating | Add a mask to a layer via ADBE Mask Parade supporting rectangle, ellipse, or custom Bezier path geometry with mode, inversion, feather, expansion, opacity, and name. |
+| [`ae_update_mask`](#ae_update_mask) | Mutating | Update an existing mask on a layer by index or name (Bezier vertices/tangents/closed, maskMode, inverted, feather, expansion, opacity, or name). |
+| [`ae_remove_mask`](#ae_remove_mask) | Mutating (Destructive) | Permanently remove a mask from a layer by index or name. Destructive action: requires confirm=true. |
+| [`ae_add_shape_path`](#ae_add_shape_path) | Mutating | Add a custom Bezier vector path on a new Shape Layer (or as a new ADBE Vector Group on an existing Shape Layer when layerRef is provided) with optional fill and stroke (including lineCap, lineJoin, and dashes). |
+| [`ae_add_shape_operator`](#ae_add_shape_operator) | Mutating | Add and configure a Shape Layer path operator (trim, repeater, merge, wiggle, offset, or roundCorners) at the Shape Layer root or inside a named ADBE Vector Group. |
 
 ### `ae_add_shape`
 
@@ -1124,6 +1029,110 @@ Add a parametric shape layer (rectangle, ellipse, star, or polygon) with optiona
 | `strokeColor` | `any` | No | Shape stroke color | - |
 | `strokeWidth` | `number` | No | Stroke width in pixels | - |
 | `roundness` | `number` | No | Corner roundness in pixels | - |
+
+### `ae_list_masks`
+
+**Toolset**: `shapes` · **Classification**: Read-Only · **Category**: Shapes & Masks
+
+List all masks on a layer including index, name, maskMode, inverted, opacity, feather, expansion, Bezier vertices, tangents, and closed state.
+
+| Parameter | Type | Required | Description | Default |
+|---|---|---|---|---|
+| `compRef` | `object` | No | Reference to a composition (by ID or name). If omitted, the active composition is used. | - |
+| `layerRef` | `object` | **Yes** | Target layer whose masks will be listed | - |
+| `time` | `number` | No | Optional comp time in seconds at which to evaluate animated mask properties (defaults to current comp time) | - |
+
+### `ae_add_mask`
+
+**Toolset**: `shapes` · **Classification**: Mutating · **Category**: Shapes & Masks
+
+Add a mask to a layer via ADBE Mask Parade supporting rectangle, ellipse, or custom Bezier path geometry with mode, inversion, feather, expansion, opacity, and name.
+
+| Parameter | Type | Required | Description | Default |
+|---|---|---|---|---|
+| `compRef` | `object` | No | Reference to a composition (by ID or name). If omitted, the active composition is used. | - |
+| `layerRef` | `object` | **Yes** | Target layer to add the mask to | - |
+| `shapeType` | `"rectangle" \| "ellipse" \| "path"` | No | Mask shape geometry: 'rectangle', 'ellipse', or custom Bezier 'path' | `rectangle` |
+| `bounds` | `object` | No | Bounding box { x, y, width, height } in layer coordinates for 'rectangle' or 'ellipse' masks | - |
+| `vertices` | `array` | No | 2D [x, y] vertices in layer coordinates (required when shapeType is 'path') | - |
+| `inTangents` | `array` | No | Optional incoming Bezier tangent offsets [dx, dy] per vertex (must match vertices length) | - |
+| `outTangents` | `array` | No | Optional outgoing Bezier tangent offsets [dx, dy] per vertex (must match vertices length) | - |
+| `closed` | `boolean` | No | Whether the mask path is closed (default true) | `true` |
+| `maskMode` | `"ADD" \| "SUBTRACT" \| "INTERSECT" \| "LIGHTEN" \| "DARKEN" \| "DIFFERENCE" \| "NONE"` | No | Mask blending mode | `ADD` |
+| `inverted` | `boolean` | No | Whether the mask is inverted | `false` |
+| `feather` | `number \| array` | No | Mask feather in pixels: scalar (uniform) or [featherX, featherY] | - |
+| `expansion` | `number` | No | Mask expansion in pixels (positive expands, negative contracts) | - |
+| `opacity` | `number` | No | Mask opacity percentage (0-100) | - |
+| `name` | `string` | No | Optional display name for the mask | - |
+
+### `ae_update_mask`
+
+**Toolset**: `shapes` · **Classification**: Mutating · **Category**: Shapes & Masks
+
+Update an existing mask on a layer by index or name (Bezier vertices/tangents/closed, maskMode, inverted, feather, expansion, opacity, or name).
+
+| Parameter | Type | Required | Description | Default |
+|---|---|---|---|---|
+| `compRef` | `object` | No | Reference to a composition (by ID or name). If omitted, the active composition is used. | - |
+| `layerRef` | `object` | **Yes** | Target layer containing the mask | - |
+| `maskRef` | `integer \| string \| object` | **Yes** | Reference to a mask by 1-based index, exact name, or { maskIndex, maskName } | - |
+| `name` | `string` | No | New display name for the mask | - |
+| `vertices` | `array` | No | Updated 2D [x, y] path vertices in layer coordinates | - |
+| `inTangents` | `array` | No | Updated incoming Bezier tangent offsets [dx, dy] per vertex | - |
+| `outTangents` | `array` | No | Updated outgoing Bezier tangent offsets [dx, dy] per vertex | - |
+| `closed` | `boolean` | No | Whether the mask path is closed | - |
+| `maskMode` | `"ADD" \| "SUBTRACT" \| "INTERSECT" \| "LIGHTEN" \| "DARKEN" \| "DIFFERENCE" \| "NONE"` | No | Mask blending mode | - |
+| `inverted` | `boolean` | No | Whether the mask is inverted | - |
+| `feather` | `number \| array` | No | Mask feather in pixels: scalar (uniform) or [featherX, featherY] | - |
+| `expansion` | `number` | No | Mask expansion in pixels | - |
+| `opacity` | `number` | No | Mask opacity percentage (0-100) | - |
+
+### `ae_remove_mask`
+
+**Toolset**: `shapes` · **Classification**: Mutating (Destructive) · **Category**: Shapes & Masks
+
+Permanently remove a mask from a layer by index or name. Destructive action: requires confirm=true.
+
+| Parameter | Type | Required | Description | Default |
+|---|---|---|---|---|
+| `compRef` | `object` | No | Reference to a composition (by ID or name). If omitted, the active composition is used. | - |
+| `layerRef` | `object` | **Yes** | Target layer containing the mask | - |
+| `maskRef` | `integer \| string \| object` | **Yes** | Reference to a mask by 1-based index, exact name, or { maskIndex, maskName } | - |
+| `confirm` | `boolean` | No | Must be set to true to confirm permanently removing the mask | - |
+
+### `ae_add_shape_path`
+
+**Toolset**: `shapes` · **Classification**: Mutating · **Category**: Shapes & Masks
+
+Add a custom Bezier vector path on a new Shape Layer (or as a new ADBE Vector Group on an existing Shape Layer when layerRef is provided) with optional fill and stroke (including lineCap, lineJoin, and dashes).
+
+| Parameter | Type | Required | Description | Default |
+|---|---|---|---|---|
+| `compRef` | `object` | No | Reference to a composition (by ID or name). If omitted, the active composition is used. | - |
+| `layerRef` | `object` | No | Existing Shape Layer to append a new ADBE Vector Group to; omit to create a new Shape Layer | - |
+| `name` | `string` | No | Layer name when creating a new Shape Layer (ignored when layerRef is provided) | - |
+| `groupName` | `string` | No | Name for the created ADBE Vector Group | - |
+| `vertices` | `array` | **Yes** | Array of 2D [x, y] Bezier vertices in shape layer coordinates | - |
+| `inTangents` | `array` | No | Optional incoming Bezier tangent offsets [dx, dy] per vertex | - |
+| `outTangents` | `array` | No | Optional outgoing Bezier tangent offsets [dx, dy] per vertex | - |
+| `closed` | `boolean` | No | Whether the vector path is closed (default true) | `true` |
+| `fill` | `object` | No | Vector shape fill configuration | - |
+| `stroke` | `object` | No | Vector shape stroke configuration | - |
+
+### `ae_add_shape_operator`
+
+**Toolset**: `shapes` · **Classification**: Mutating · **Category**: Shapes & Masks
+
+Add and configure a Shape Layer path operator (trim, repeater, merge, wiggle, offset, or roundCorners) at the Shape Layer root or inside a named ADBE Vector Group.
+
+| Parameter | Type | Required | Description | Default |
+|---|---|---|---|---|
+| `compRef` | `object` | No | Reference to a composition (by ID or name). If omitted, the active composition is used. | - |
+| `layerRef` | `object` | **Yes** | Target Shape Layer | - |
+| `groupName` | `string` | No | Optional name of an ADBE Vector Group inside the Shape Layer; omit to add at the Shape Layer root | - |
+| `name` | `string` | No | Optional custom display name for the operator | - |
+| `operator` | `"trim" \| "repeater" \| "merge" \| "wiggle" \| "offset" \| "roundCorners"` | **Yes** | Shape Layer path operator type | - |
+| `settings` | `object` | No | Operator-specific settings validated strictly against the chosen operator type | - |
 
 ---
 
