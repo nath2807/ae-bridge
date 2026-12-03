@@ -5,7 +5,25 @@
         throw new Error("aeBridge not initialized before loading audio.jsx");
     }
 
+    function isArrayValue(val) {
+        return val !== null && val !== undefined && Object.prototype.toString.call(val) === "[object Array]";
+    }
+
+    function safeString(val, fallback) {
+        if (val === undefined || val === null) return fallback;
+        return String(val);
+    }
+
+    function safeNumber(val, fallback) {
+        if (val === undefined || val === null) return fallback;
+        var n = Number(val);
+        return (isNaN(n) || !isFinite(n)) ? fallback : n;
+    }
+
     function getAudioLevelsProp(layer) {
+        if (typeof layer.hasAudio !== "undefined" && layer.hasAudio === false) {
+            throw new Error("Layer '" + layer.name + "' has no audio stream (hasAudio=false).");
+        }
         var audioGroup = layer.property("ADBE Audio Group");
         if (!audioGroup) {
             throw new Error("Layer '" + layer.name + "' has no audio stream or Audio Group.");
@@ -15,6 +33,179 @@
             throw new Error("Could not access ADBE Audio Levels on layer '" + layer.name + "'.");
         }
         return levels;
+    }
+
+    function tryGetAudioLevelsProp(layer) {
+        try {
+            var audioGroup = layer.property("ADBE Audio Group");
+            if (!audioGroup) return null;
+            return audioGroup.property("ADBE Audio Levels") || null;
+        } catch (e) {
+            return null;
+        }
+    }
+
+    function readLayerAudioFlags(layer) {
+        var hasAudio = false;
+        var audioEnabled = false;
+        var audioActive = false;
+        try {
+            if (typeof layer.hasAudio !== "undefined") {
+                hasAudio = !!layer.hasAudio;
+            }
+        } catch (e) {}
+        try {
+            if (typeof layer.audioEnabled !== "undefined") {
+                audioEnabled = !!layer.audioEnabled;
+            }
+        } catch (e) {}
+        try {
+            if (typeof layer.audioActive !== "undefined") {
+                audioActive = !!layer.audioActive;
+            }
+        } catch (e) {}
+        return {
+            hasAudio: hasAudio,
+            audioEnabled: audioEnabled,
+            audioActive: audioActive
+        };
+    }
+
+    function parseLevelDbPair(raw) {
+        if (typeof raw === "number") {
+            if (isNaN(raw) || !isFinite(raw)) {
+                throw new Error("levelDb must be a finite number or a stereo [leftDb, rightDb] pair.");
+            }
+            return [raw, raw];
+        }
+        if (isArrayValue(raw)) {
+            if (raw.length !== 2) {
+                throw new Error("Stereo levelDb must be a 2-element array [leftDb, rightDb].");
+            }
+            var left = Number(raw[0]);
+            var right = Number(raw[1]);
+            if (typeof raw[0] !== "number" || typeof raw[1] !== "number" || isNaN(left) || !isFinite(left) || isNaN(right) || !isFinite(right)) {
+                throw new Error("Stereo levelDb values must be finite numbers [leftDb, rightDb].");
+            }
+            return [left, right];
+        }
+        throw new Error("levelDb must be a finite number or a stereo [leftDb, rightDb] pair.");
+    }
+
+    function readAudioLevelPair(levelsProp, evalTime) {
+        if (!levelsProp) return null;
+        var val = null;
+        try {
+            if (evalTime !== undefined && evalTime !== null && typeof levelsProp.valueAtTime === "function") {
+                val = levelsProp.valueAtTime(Number(evalTime), false);
+            } else {
+                val = levelsProp.value;
+            }
+        } catch (e) {
+            try {
+                val = levelsProp.value;
+            } catch (e2) {
+                return null;
+            }
+        }
+        if (isArrayValue(val) && val.length >= 2) {
+            return [Number(val[0]), Number(val[1])];
+        }
+        if (typeof val === "number" && !isNaN(val) && isFinite(val)) {
+            return [val, val];
+        }
+        return null;
+    }
+
+    function getMarkerProperty(comp, layerRef) {
+        if (layerRef) {
+            var layer = findLayer(comp, layerRef);
+            var mp = null;
+            try { mp = layer.marker; } catch (e) {}
+            if (!mp) {
+                try { mp = layer.markerProperty; } catch (e) {}
+            }
+            if (!mp && typeof layer.property === "function") {
+                try { mp = layer.property("ADBE Marker"); } catch (e) {}
+            }
+            if (!mp) {
+                throw new Error("Could not access Marker property on layer '" + layer.name + "'.");
+            }
+            return {
+                prop: mp,
+                compId: comp.id,
+                compName: comp.name,
+                targetType: "layer",
+                targetName: layer.name,
+                layerIndex: layer.index,
+                layerName: layer.name
+            };
+        }
+
+        var cmp = null;
+        try { cmp = comp.markerProperty; } catch (e) {}
+        if (!cmp) {
+            throw new Error("Could not access composition markerProperty on comp '" + comp.name + "' (requires AE CC 2017 / 14.0+).");
+        }
+        return {
+            prop: cmp,
+            compId: comp.id,
+            compName: comp.name,
+            targetType: "comp",
+            targetName: comp.name,
+            layerIndex: null,
+            layerName: null
+        };
+    }
+
+    function readMarkerParameters(mv) {
+        var out = {};
+        if (!mv || typeof mv.getParameters !== "function") {
+            return out;
+        }
+        try {
+            var raw = mv.getParameters();
+            if (raw && typeof raw === "object") {
+                for (var key in raw) {
+                    if (raw.hasOwnProperty(key)) {
+                        out[String(key)] = (raw[key] !== undefined && raw[key] !== null) ? String(raw[key]) : "";
+                    }
+                }
+            }
+        } catch (e) {}
+        return out;
+    }
+
+    function serializeMarker(index, time, mv) {
+        var comment = "";
+        var duration = 0;
+        var chapter = "";
+        var url = "";
+        var frameTarget = "";
+        var cuePointName = "";
+        var parameters = {};
+
+        if (mv) {
+            try { comment = safeString(mv.comment, ""); } catch (e) {}
+            try { duration = safeNumber(mv.duration, 0); } catch (e) {}
+            try { chapter = safeString(mv.chapter, ""); } catch (e) {}
+            try { url = safeString(mv.url, ""); } catch (e) {}
+            try { frameTarget = safeString(mv.frameTarget, ""); } catch (e) {}
+            try { cuePointName = safeString(mv.cuePointName, ""); } catch (e) {}
+            parameters = readMarkerParameters(mv);
+        }
+
+        return {
+            index: index,
+            time: time,
+            duration: duration,
+            comment: comment,
+            chapter: chapter,
+            url: url,
+            frameTarget: frameTarget,
+            cuePointName: cuePointName,
+            parameters: parameters
+        };
     }
 
     function easeAudioKeys(prop, inf) {
@@ -32,25 +223,133 @@
     }
 
     function setAudioLevel(params) {
-        return withUndo("Set Audio Level", function () {
-            if (!params || !params.layerRef) {
-                throw new Error("layerRef is required for setAudioLevel.");
-            }
-            if (params.db === undefined) {
-                throw new Error("db (decibel level) is required for setAudioLevel.");
-            }
+        if (!params || !params.layerRef) {
+            throw new Error("layerRef is required for ae_set_audio_level.");
+        }
+        var hasLevelDb = params.levelDb !== undefined && params.levelDb !== null;
+        var hasDb = params.db !== undefined && params.db !== null;
+        if (hasLevelDb && hasDb) {
+            throw new Error("Provide either 'levelDb' or legacy 'db', not both.");
+        }
+        var hasLevel = hasLevelDb || hasDb;
+        var hasEnabled = params.enabled !== undefined && params.enabled !== null;
+        if (!hasLevel && !hasEnabled) {
+            throw new Error("At least one of 'levelDb' (or 'db') or 'enabled' is required for ae_set_audio_level.");
+        }
+        var levelPair = hasLevel ? parseLevelDbPair(hasLevelDb ? params.levelDb : params.db) : null;
+        if (hasEnabled && typeof params.enabled !== "boolean") {
+            throw new Error("enabled must be a boolean.");
+        }
+
+        return withUndo("AE Bridge: ae_set_audio_level", function () {
             var comp = findComp(params.compRef);
             var layer = findLayer(comp, params.layerRef);
-            var levels = getAudioLevelsProp(layer);
 
-            var dbVal = Number(params.db);
-            levels.setValue([dbVal, dbVal]);
+            if (hasLevel) {
+                var levels = getAudioLevelsProp(layer);
+                if (levels.numKeys && levels.numKeys > 0) {
+                    var t = (typeof comp.time === "number" && !isNaN(comp.time)) ? comp.time : 0;
+                    levels.setValueAtTime(t, levelPair);
+                } else {
+                    levels.setValue(levelPair);
+                }
+            }
+
+            if (hasEnabled) {
+                if (typeof layer.hasAudio !== "undefined" && layer.hasAudio === false) {
+                    throw new Error("Layer '" + layer.name + "' has no audio stream (hasAudio=false); cannot set audioEnabled.");
+                }
+                layer.audioEnabled = params.enabled;
+            }
+
+            var flags = readLayerAudioFlags(layer);
+            var levelsProp = tryGetAudioLevelsProp(layer);
+            var currentLevelDb = readAudioLevelPair(levelsProp, null);
+            if (!currentLevelDb && levelPair) {
+                currentLevelDb = [levelPair[0], levelPair[1]];
+            }
 
             return {
+                compId: comp.id,
+                compName: comp.name,
+                layerIndex: layer.index,
                 layerName: layer.name,
-                audioLevelDb: dbVal
+                hasAudio: flags.hasAudio,
+                audioEnabled: flags.audioEnabled,
+                audioActive: flags.audioActive,
+                levelDb: currentLevelDb,
+                audioLevelDb: currentLevelDb
+                    ? (currentLevelDb[0] === currentLevelDb[1] ? currentLevelDb[0] : currentLevelDb)
+                    : null
             };
         });
+    }
+
+    function getAudioLevels(params) {
+        if (!params || !params.layerRef) {
+            throw new Error("layerRef is required for ae_get_audio_levels.");
+        }
+        var comp = findComp(params.compRef);
+        var layer = findLayer(comp, params.layerRef);
+        var flags = readLayerAudioFlags(layer);
+        var hasExplicitTime = params.time !== undefined && params.time !== null;
+        var evalTime = hasExplicitTime
+            ? Number(params.time)
+            : ((typeof comp.time === "number" && !isNaN(comp.time)) ? comp.time : null);
+
+        if (hasExplicitTime && (isNaN(evalTime) || !isFinite(evalTime) || evalTime < 0)) {
+            throw new Error("time must be a non-negative finite number.");
+        }
+
+        var levelsProp = (flags.hasAudio || typeof layer.hasAudio === "undefined")
+            ? tryGetAudioLevelsProp(layer)
+            : null;
+
+        var levelDb = readAudioLevelPair(levelsProp, hasExplicitTime ? evalTime : null);
+        var keyframes = [];
+        var exprEnabled = false;
+        var exprText = "";
+
+        if (levelsProp) {
+            var numKeys = levelsProp.numKeys || 0;
+            for (var k = 1; k <= numKeys; k++) {
+                var kTime = levelsProp.keyTime(k);
+                var kVal = levelsProp.keyValue(k);
+                var kPair = null;
+                if (isArrayValue(kVal) && kVal.length >= 2) {
+                    kPair = [Number(kVal[0]), Number(kVal[1])];
+                } else if (typeof kVal === "number" && !isNaN(kVal) && isFinite(kVal)) {
+                    kPair = [kVal, kVal];
+                }
+                keyframes.push({
+                    index: k,
+                    time: kTime,
+                    levelDb: kPair
+                });
+            }
+            try {
+                if (levelsProp.canSetExpression) {
+                    exprEnabled = !!levelsProp.expressionEnabled;
+                    exprText = levelsProp.expression ? String(levelsProp.expression) : "";
+                }
+            } catch (e) {}
+        }
+
+        return {
+            compId: comp.id,
+            compName: comp.name,
+            layerIndex: layer.index,
+            layerName: layer.name,
+            hasAudio: flags.hasAudio,
+            audioEnabled: flags.audioEnabled,
+            audioActive: flags.audioActive,
+            time: evalTime,
+            levelDb: levelDb,
+            numKeys: keyframes.length,
+            keyframes: keyframes,
+            expressionEnabled: exprEnabled,
+            expression: exprText
+        };
     }
 
     function fadeAudio(params) {
@@ -178,52 +477,243 @@
     }
 
     function addMarkers(params) {
-        return withUndo("Add Markers", function () {
-            if (!params || !params.markers || !(params.markers instanceof Array) || params.markers.length === 0) {
-                throw new Error("markers array is required for addMarkers.");
+        if (!params || !isArrayValue(params.markers) || params.markers.length === 0) {
+            throw new Error("markers array is required for ae_add_markers.");
+        }
+
+        // Pre-validate every marker entry before mutating After Effects state
+        for (var v = 0; v < params.markers.length; v++) {
+            var vDef = params.markers[v];
+            if (!vDef || typeof vDef !== "object") {
+                throw new Error("Marker entry at index " + v + " must be an object.");
             }
+            var vTime = Number(vDef.time);
+            if (vDef.time === undefined || vDef.time === null || isNaN(vTime) || !isFinite(vTime) || vTime < 0) {
+                throw new Error("Marker entry at index " + v + " requires a non-negative finite time.");
+            }
+            if (vDef.duration !== undefined && vDef.duration !== null) {
+                var vDur = Number(vDef.duration);
+                if (isNaN(vDur) || !isFinite(vDur) || vDur < 0) {
+                    throw new Error("Marker entry at index " + v + " has invalid duration.");
+                }
+            }
+            if (vDef.params !== undefined && vDef.params !== null && (typeof vDef.params !== "object" || isArrayValue(vDef.params))) {
+                throw new Error("Marker entry at index " + v + " params must be a key-value object.");
+            }
+        }
+
+        return withUndo("AE Bridge: ae_add_markers", function () {
             var comp = findComp(params.compRef);
-            var targetProp = null;
-            var targetName = comp.name;
+            var target = getMarkerProperty(comp, params.layerRef);
+            var targetProp = target.prop;
 
-            if (params.layerRef) {
-                var layer = findLayer(comp, params.layerRef);
-                targetProp = layer.property("ADBE Marker");
-                targetName = layer.name;
-            } else {
-                targetProp = comp.markerProperty;
-            }
-
-            if (!targetProp) {
-                throw new Error("Could not access Marker property.");
-            }
-
-            var added = [];
+            // Pass 1: Build and validate all MarkerValue instances before mutating timeline
+            var prepared = [];
             for (var i = 0; i < params.markers.length; i++) {
                 var mDef = params.markers[i];
                 var mTime = Number(mDef.time);
-                var comment = mDef.comment ? String(mDef.comment) : "";
+                var comment = (mDef.comment !== undefined && mDef.comment !== null) ? String(mDef.comment) : "";
                 var mv = new MarkerValue(comment);
 
-                if (mDef.duration !== undefined && Number(mDef.duration) > 0) {
+                if (mDef.duration !== undefined && mDef.duration !== null && Number(mDef.duration) > 0) {
                     mv.duration = Number(mDef.duration);
                 }
+                if (mDef.chapter !== undefined && mDef.chapter !== null) {
+                    mv.chapter = String(mDef.chapter);
+                }
+                if (mDef.url !== undefined && mDef.url !== null) {
+                    mv.url = String(mDef.url);
+                }
+                if (mDef.frameTarget !== undefined && mDef.frameTarget !== null) {
+                    mv.frameTarget = String(mDef.frameTarget);
+                }
+                if (mDef.cuePointName !== undefined && mDef.cuePointName !== null) {
+                    mv.cuePointName = String(mDef.cuePointName);
+                }
 
-                targetProp.setValueAtTime(mTime, mv);
-                added.push({ time: mTime, comment: comment });
+                var normalizedParams = {};
+                var hasParams = mDef.params !== undefined && mDef.params !== null;
+                if (hasParams) {
+                    for (var pk in mDef.params) {
+                        if (mDef.params.hasOwnProperty(pk)) {
+                            normalizedParams[String(pk)] = String(mDef.params[pk]);
+                        }
+                    }
+                    if (typeof mv.setParameters === "function") {
+                        mv.setParameters(normalizedParams);
+                    } else {
+                        throw new Error("MarkerValue.setParameters is not supported in this After Effects version.");
+                    }
+                }
+
+                prepared.push({
+                    time: mTime,
+                    mv: mv,
+                    summary: {
+                        time: mTime,
+                        duration: safeNumber(mv.duration, 0),
+                        comment: comment,
+                        chapter: safeString(mv.chapter, ""),
+                        url: safeString(mv.url, ""),
+                        frameTarget: safeString(mv.frameTarget, ""),
+                        cuePointName: safeString(mv.cuePointName, ""),
+                        parameters: hasParams ? normalizedParams : readMarkerParameters(mv)
+                    }
+                });
+            }
+
+            // Pass 2: Apply all validated markers to targetProp
+            var added = [];
+            for (var p = 0; p < prepared.length; p++) {
+                targetProp.setValueAtTime(prepared[p].time, prepared[p].mv);
+                added.push(prepared[p].summary);
             }
 
             return {
-                target: targetName,
+                compId: target.compId,
+                compName: target.compName,
+                targetType: target.targetType,
+                target: target.targetName,
+                layerIndex: target.layerIndex,
+                layerName: target.layerName,
                 count: added.length,
                 markers: added
             };
         });
     }
 
+    function listMarkers(params) {
+        params = params || {};
+        var comp = findComp(params.compRef);
+        var target = getMarkerProperty(comp, params.layerRef);
+        var mp = target.prop;
+        var markers = [];
+        var numKeys = mp.numKeys || 0;
+
+        for (var k = 1; k <= numKeys; k++) {
+            var mTime = mp.keyTime(k);
+            var mv = mp.keyValue(k);
+            markers.push(serializeMarker(k, mTime, mv));
+        }
+
+        return {
+            compId: target.compId,
+            compName: target.compName,
+            targetType: target.targetType,
+            target: target.targetName,
+            layerIndex: target.layerIndex,
+            layerName: target.layerName,
+            count: markers.length,
+            markers: markers
+        };
+    }
+
+    function removeMarkers(params) {
+        if (!params || params.confirm !== true) {
+            throw new Error("Destructive action blocked for 'ae_remove_markers': pass confirm=true to proceed.");
+        }
+
+        var useAll = params.all === true;
+        var hasIndices = params.indices !== undefined && params.indices !== null;
+        var hasStart = params.startTime !== undefined && params.startTime !== null;
+        var hasEnd = params.endTime !== undefined && params.endTime !== null;
+        var useRange = hasStart || hasEnd;
+
+        var modeCount = (useAll ? 1 : 0) + (hasIndices ? 1 : 0) + (useRange ? 1 : 0);
+        if (modeCount === 0) {
+            throw new Error("Specify a removal selector for ae_remove_markers: all=true, indices, or startTime/endTime.");
+        }
+        if (modeCount > 1) {
+            throw new Error("Specify only one removal selector for ae_remove_markers: all=true, indices, or startTime/endTime.");
+        }
+
+        var startTime = hasStart ? Number(params.startTime) : -Infinity;
+        var endTime = hasEnd ? Number(params.endTime) : Infinity;
+        if (hasStart && (isNaN(startTime) || !isFinite(startTime) || startTime < 0)) {
+            throw new Error("startTime must be a non-negative finite number.");
+        }
+        if (hasEnd && (isNaN(endTime) || !isFinite(endTime) || endTime < 0)) {
+            throw new Error("endTime must be a non-negative finite number.");
+        }
+        if (hasStart && hasEnd && endTime < startTime) {
+            throw new Error("Invalid time range: endTime (" + endTime + ") must be >= startTime (" + startTime + ").");
+        }
+
+        if (hasIndices) {
+            if (!isArrayValue(params.indices) || params.indices.length === 0) {
+                throw new Error("indices must be a non-empty array of 1-based integers.");
+            }
+        }
+
+        return withUndo("AE Bridge: ae_remove_markers", function () {
+            var comp = findComp(params.compRef);
+            var target = getMarkerProperty(comp, params.layerRef);
+            var mp = target.prop;
+            var numKeys = mp.numKeys || 0;
+            var toRemove = [];
+
+            if (useAll) {
+                for (var a = numKeys; a >= 1; a--) {
+                    toRemove.push(a);
+                }
+            } else if (hasIndices) {
+                if (numKeys === 0) {
+                    throw new Error("No markers exist on " + target.targetType + " '" + target.targetName + "' to remove by index.");
+                }
+                var seen = {};
+                for (var i = 0; i < params.indices.length; i++) {
+                    var idx = Number(params.indices[i]);
+                    if (isNaN(idx) || !isFinite(idx) || Math.floor(idx) !== idx || idx < 1 || idx > numKeys) {
+                        throw new Error("Marker index " + params.indices[i] + " is out of range (1-" + numKeys + ").");
+                    }
+                    if (!seen[idx]) {
+                        seen[idx] = true;
+                        toRemove.push(idx);
+                    }
+                }
+                // Remove strictly in descending order so earlier 1-based indices do not shift
+                toRemove.sort(function (x, y) { return y - x; });
+            } else if (useRange) {
+                for (var r = numKeys; r >= 1; r--) {
+                    var rt = mp.keyTime(r);
+                    if (rt >= startTime && rt <= endTime) {
+                        toRemove.push(r);
+                    }
+                }
+            }
+
+            var removed = [];
+            for (var j = 0; j < toRemove.length; j++) {
+                var kIdx = toRemove[j];
+                var kTime = mp.keyTime(kIdx);
+                var mv = mp.keyValue(kIdx);
+                removed.push({
+                    index: kIdx,
+                    time: kTime,
+                    comment: (mv && mv.comment !== undefined && mv.comment !== null) ? String(mv.comment) : ""
+                });
+                mp.removeKey(kIdx);
+            }
+
+            removed.reverse();
+
+            return {
+                compId: target.compId,
+                compName: target.compName,
+                targetType: target.targetType,
+                target: target.targetName,
+                layerIndex: target.layerIndex,
+                layerName: target.layerName,
+                removedCount: removed.length,
+                remainingCount: mp.numKeys || 0,
+                removed: removed
+            };
+        });
+    }
+
     function cutToMarkers(params) {
         return withUndo("Cut Layers to Markers", function () {
-            if (!params || !params.layerRefs || !(params.layerRefs instanceof Array) || params.layerRefs.length === 0) {
+            if (!params || !isArrayValue(params.layerRefs) || params.layerRefs.length === 0) {
                 throw new Error("layerRefs array is required for cutToMarkers.");
             }
             var comp = findComp(params.compRef);
@@ -274,6 +764,8 @@
     var h = $.global.aeBridge.handlers;
     h.ae_set_audio_level = setAudioLevel;
     h.setAudioLevel = setAudioLevel;
+    h.ae_get_audio_levels = getAudioLevels;
+    h.getAudioLevels = getAudioLevels;
     h.ae_fade_audio = fadeAudio;
     h.fadeAudio = fadeAudio;
     h.ae_duck_audio = duckAudio;
@@ -282,6 +774,10 @@
     h.audioToKeyframes = audioToKeyframes;
     h.ae_add_markers = addMarkers;
     h.addMarkers = addMarkers;
+    h.ae_list_markers = listMarkers;
+    h.listMarkers = listMarkers;
+    h.ae_remove_markers = removeMarkers;
+    h.removeMarkers = removeMarkers;
     h.ae_cut_to_markers = cutToMarkers;
     h.cutToMarkers = cutToMarkers;
 })();

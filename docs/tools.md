@@ -3,10 +3,10 @@
 > Auto-generated directly from the `ae-bridge` tool registry (`server/src/tools/registry.ts` + `server/src/tools/toolsets.ts`).
 > Do not edit manually — run `npm --prefix server run docs:tools` (or `npm --prefix server run docs`) to regenerate.
 
-Complete reference for all **186 MCP tools** organized across **12 domain toolsets**:
-- **Read-Only**: 51 tools
+Complete reference for all **189 MCP tools** organized across **12 domain toolsets**:
+- **Read-Only**: 53 tools
 - **Mutating**: 121 tools
-- **Mutating (Destructive)**: 14 tools
+- **Mutating (Destructive)**: 15 tools
 
 ## Toolset Selection (`AE_BRIDGE_TOOLSETS`)
 
@@ -31,7 +31,7 @@ Control which toolsets are exposed to MCP clients via the `AE_BRIDGE_TOOLSETS` e
 | [`animation`](#toolset-animation) | Yes | 22 | 5 | 16 | 1 | Property introspection, keyframes, expressions, motion presets, easing curves, layer staggering, expression controls/rigs, transitions, and time remapping/speed ramping. |
 | [`3D`](#toolset-3d) | Opt-in | 20 | 1 | 19 | 0 | 3D renderers, layer extrusion, PBR materials, 3D model import, 3D primitives, cameras/rigs/DoF, lighting rigs, environment lights, and preset 3D scenes. |
 | [`render`](#toolset-render) | Yes | 17 | 4 | 12 | 1 | AME/Render Queue rendering, non-blocking headless aerender jobs, frame/GIF export, draft/final quality presets, Essential Graphics, MOGRTs, and CSV batch versioning. |
-| [`audio`](#toolset-audio) | Opt-in | 8 | 0 | 8 | 0 | Audio gain, fades, dialogue ducking, audio-to-keyframes, composition/layer markers, beat detection, and audio-reactive visualizers. |
+| [`audio`](#toolset-audio) | Opt-in | 11 | 2 | 8 | 1 | Audio gain, fades, dialogue ducking, audio-to-keyframes, composition/layer markers, beat detection, and audio-reactive visualizers. |
 | [`qa`](#toolset-qa) | Yes | 13 | 11 | 2 | 0 | Automated QA diagnostics, bounding boxes, timeline summaries, preview frames/contact sheets, computer vision optical metrics, and reference palette matching. |
 | [`blender`](#toolset-blender) | Opt-in | 17 | 5 | 11 | 1 | Headless Blender photoreal 3D rendering, SceneSpec validation, Poly Haven HDRIs, and Blender-to-AE depth/camera synchronization. |
 
@@ -2116,15 +2116,18 @@ Switch After Effects render quality mode between 'draft' (8bpc, 1/2 resolution f
 
 **Audio & Markers** — Audio gain, fades, dialogue ducking, audio-to-keyframes, composition/layer markers, beat detection, and audio-reactive visualizers.
 
-**Default Enabled**: No (opt-in via `AE_BRIDGE_TOOLSETS`) · **Tools**: 8
+**Default Enabled**: No (opt-in via `AE_BRIDGE_TOOLSETS`) · **Tools**: 11
 
 | Tool | Classification | Description |
 |---|---|---|
-| [`ae_set_audio_level`](#ae_set_audio_level) | Mutating | Set a layer's static audio gain/volume level in decibels (0 dB = unity gain, -12 dB = background bed, -48 dB = muted). |
+| [`ae_set_audio_level`](#ae_set_audio_level) | Mutating | Set a layer's audio gain/volume level in decibels (scalar dB or stereo [leftDb, rightDb]) and/or toggle layer.audioEnabled. Returns structured audio state { hasAudio, audioEnabled, audioActive, levelDb }. |
+| [`ae_get_audio_levels`](#ae_get_audio_levels) | Read-Only | Read-only inspection of a layer's audio state (hasAudio, audioEnabled, audioActive), current stereo ADBE Audio Levels [leftDb, rightDb], and any audio level keyframes. Does not read raw PCM waveforms (not exposed by ExtendScript). |
 | [`ae_fade_audio`](#ae_fade_audio) | Mutating | Apply smooth audio fade-in and/or fade-out ramps to a layer using -48 dB threshold keyframes. |
 | [`ae_duck_audio`](#ae_duck_audio) | Mutating | Automatically duck background music volume while a dialogue, narration, or voiceover layer is actively speaking. |
 | [`ae_audio_to_keyframes`](#ae_audio_to_keyframes) | Mutating | Convert audio amplitude waveform into animated keyframe slider values (Both Channels, Left, Right) for audio-reactive motion graphics. |
-| [`ae_add_markers`](#ae_add_markers) | Mutating | Add timeline or beat markers to a composition or specific layer with custom labels and durations. |
+| [`ae_add_markers`](#ae_add_markers) | Mutating | Add timeline or beat markers to a composition or specific layer with comments, durations, chapter/URL/cuePoint metadata, and custom key-value MarkerValue parameters. |
+| [`ae_list_markers`](#ae_list_markers) | Read-Only | Read-only listing of all markers on a composition (default) or specific layer, returning index, time, duration, comment, chapter, url, frameTarget, cuePointName, and MarkerValue parameters. |
+| [`ae_remove_markers`](#ae_remove_markers) | Mutating (Destructive) | Destructively remove markers from a composition or specific layer by 1-based indices, inclusive time range (startTime/endTime), or all=true. Requires confirm=true. |
 | [`ae_cut_to_markers`](#ae_cut_to_markers) | Mutating | Automatically snap and sequence an array of video clips to composition markers (rhythm/beat synchronization). |
 | [`ae_add_audio_visualizer`](#ae_add_audio_visualizer) | Mutating | Generate an animated reactive audio visualizer ('spectrum', 'waveform', or 'circularSpectrum') synchronized to an audio or video track. |
 | [`ae_detect_beats`](#ae_detect_beats) | Mutating | Perform volume peak detection and rhythmic beat analysis on an audio track. Estimates BPM, extracts beat timestamps using adaptive standard-deviation thresholding, and optionally creates After Effects comp markers on every detected beat. |
@@ -2133,13 +2136,27 @@ Switch After Effects render quality mode between 'draft' (8bpc, 1/2 resolution f
 
 **Toolset**: `audio` · **Classification**: Mutating · **Category**: Audio Management
 
-Set a layer's static audio gain/volume level in decibels (0 dB = unity gain, -12 dB = background bed, -48 dB = muted).
+Set a layer's audio gain/volume level in decibels (scalar dB or stereo [leftDb, rightDb]) and/or toggle layer.audioEnabled. Returns structured audio state { hasAudio, audioEnabled, audioActive, levelDb }.
 
 | Parameter | Type | Required | Description | Default |
 |---|---|---|---|---|
 | `compRef` | `object` | No | Reference to a composition (by ID or name). If omitted, the active composition is used. | - |
 | `layerRef` | `object` | **Yes** | Target audio or video layer | - |
-| `db` | `number` | **Yes** | Audio level in decibels (dB) | - |
+| `levelDb` | `number \| array` | No | Audio level in dB: scalar number for both channels or stereo [leftDb, rightDb] tuple | - |
+| `db` | `number \| array` | No | Backwards-compatible alias for levelDb (scalar dB or stereo [leftDb, rightDb]) | - |
+| `enabled` | `boolean` | No | Optional toggle for layer.audioEnabled (true = unmuted, false = muted) | - |
+
+### `ae_get_audio_levels`
+
+**Toolset**: `audio` · **Classification**: Read-Only · **Category**: Audio Management
+
+Read-only inspection of a layer's audio state (hasAudio, audioEnabled, audioActive), current stereo ADBE Audio Levels [leftDb, rightDb], and any audio level keyframes. Does not read raw PCM waveforms (not exposed by ExtendScript).
+
+| Parameter | Type | Required | Description | Default |
+|---|---|---|---|---|
+| `compRef` | `object` | No | Reference to a composition (by ID or name). If omitted, the active composition is used. | - |
+| `layerRef` | `object` | **Yes** | Target layer to inspect | - |
+| `time` | `number` | No | Optional composition time in seconds at which to evaluate ADBE Audio Levels | - |
 
 ### `ae_fade_audio`
 
@@ -2182,13 +2199,40 @@ Convert audio amplitude waveform into animated keyframe slider values (Both Chan
 
 **Toolset**: `audio` · **Classification**: Mutating · **Category**: Audio Management
 
-Add timeline or beat markers to a composition or specific layer with custom labels and durations.
+Add timeline or beat markers to a composition or specific layer with comments, durations, chapter/URL/cuePoint metadata, and custom key-value MarkerValue parameters.
 
 | Parameter | Type | Required | Description | Default |
 |---|---|---|---|---|
 | `compRef` | `object` | No | Reference to a composition (by ID or name). If omitted, the active composition is used. | - |
 | `layerRef` | `object` | No | Target layer (if omitted, markers are added to the composition timeline) | - |
 | `markers` | `array` | **Yes** | List of markers to create | - |
+
+### `ae_list_markers`
+
+**Toolset**: `audio` · **Classification**: Read-Only · **Category**: Audio Management
+
+Read-only listing of all markers on a composition (default) or specific layer, returning index, time, duration, comment, chapter, url, frameTarget, cuePointName, and MarkerValue parameters.
+
+| Parameter | Type | Required | Description | Default |
+|---|---|---|---|---|
+| `compRef` | `object` | No | Reference to a composition (by ID or name). If omitted, the active composition is used. | - |
+| `layerRef` | `object` | No | Target layer (if omitted, reads composition markers) | - |
+
+### `ae_remove_markers`
+
+**Toolset**: `audio` · **Classification**: Mutating (Destructive) · **Category**: Audio Management
+
+Destructively remove markers from a composition or specific layer by 1-based indices, inclusive time range (startTime/endTime), or all=true. Requires confirm=true.
+
+| Parameter | Type | Required | Description | Default |
+|---|---|---|---|---|
+| `compRef` | `object` | No | Reference to a composition (by ID or name). If omitted, the active composition is used. | - |
+| `layerRef` | `object` | No | Target layer (if omitted, removes composition markers) | - |
+| `indices` | `array` | No | 1-based marker keyframe indices to remove (deleted in descending order) | - |
+| `startTime` | `number` | No | Inclusive start of time range in seconds for range-based removal | - |
+| `endTime` | `number` | No | Inclusive end of time range in seconds for range-based removal | - |
+| `all` | `boolean` | No | Set true to remove all markers from the target | - |
+| `confirm` | `boolean` | No | Required destructive confirmation flag: must be true to proceed | - |
 
 ### `ae_cut_to_markers`
 
