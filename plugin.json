@@ -4,7 +4,12 @@
   "description": "Professional Adobe After Effects and Blender automation MCP bridge with non-blocking renders, design engine, scene graph, and computer vision QA.",
   "skills": [
     "skills/ae-bridge",
-    "skills/blender-bridge"
+    "skills/blender-bridge",
+    "skills/social-reframe",
+    "skills/lower-third",
+    "skills/kinetic-text",
+    "skills/cleanup-project",
+    "skills/render-deliverables"
   ],
   "rules": [
     "rules/ae-best-practices.md"
