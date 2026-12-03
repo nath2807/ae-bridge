@@ -8,6 +8,7 @@ import { registerLayerTools } from "./layers.js";
 import { registerAnimationTools } from "./animation.js";
 import { registerEffectTools } from "./effects.js";
 import { registerTitleTools } from "./titles.js";
+import { registerTextTools } from "./text.js";
 import { registerFootageTools } from "./footage.js";
 import { registerEditingTools } from "./editing.js";
 import { registerTransitionTools } from "./transitions.js";
@@ -94,6 +95,7 @@ export const TOOL_MODULES: ToolModule[] = [
   { name: "Animation & Keyframes", tag: "animation", register: registerAnimationTools },
   { name: "Effects", tag: "effects", register: registerEffectTools },
   { name: "Titles & Lower Thirds", tag: "titles", register: registerTitleTools },
+  { name: "Text & Typography", tag: "text", register: registerTextTools },
   { name: "Footage & Media", tag: "footage", register: registerFootageTools },
   { name: "Timeline & Editing", tag: "editing", register: registerEditingTools },
   { name: "Transitions", tag: "transitions", register: registerTransitionTools },

@@ -70,49 +70,143 @@
     }
 
     function addText(params) {
-        return withUndo("Add Text Layer", function () {
+        app.beginUndoGroup("AE Bridge: ae_add_text");
+        try {
             var comp = findComp(params ? params.compRef : null);
             var textStr = params && params.text !== undefined ? String(params.text) : "";
-            var textLayer = comp.layers.addText(textStr);
+            var isBoxText = !!(params && params.boxSize && params.boxSize.length >= 2);
+            var boxW = 0;
+            var boxH = 0;
 
-            var textPropGroup = textLayer.property("ADBE Text Properties");
-            var sourceTextProp = textPropGroup ? textPropGroup.property("ADBE Text Document") : textLayer.property("Source Text");
-            var textDoc = sourceTextProp.value;
-            textDoc.text = textStr;
-
-            if (params) {
-                if (params.font) {
-                    textDoc.font = String(params.font);
+            if (isBoxText) {
+                boxW = Number(params.boxSize[0]);
+                boxH = Number(params.boxSize[1]);
+                if (isNaN(boxW) || isNaN(boxH) || boxW <= 0 || boxH <= 0) {
+                    throw new Error("boxSize must be [width, height] with positive numbers.");
                 }
-                var fontSize = params.fontSize !== undefined ? Number(params.fontSize) : 100;
-                textDoc.fontSize = fontSize;
+            }
+            if (params && params.allCaps !== undefined && typeof FontCapsOption === "undefined") {
+                throw new Error(
+                    "unsupported in AE " + app.version + ": setting allCaps requires FontCapsOption (AE 24.0+)"
+                );
+            }
 
-                if (params.fillColor !== undefined) {
-                    textDoc.fillColor = toColor(params.fillColor);
-                    textDoc.applyFill = true;
-                }
+            var textLayer = null;
+            if (isBoxText) {
+                textLayer = comp.layers.addBoxText([boxW, boxH], textStr);
+            } else {
+                textLayer = comp.layers.addText(textStr);
+            }
 
-                if (params.justification) {
-                    var just = String(params.justification).toLowerCase();
-                    if (just === "left") {
-                        textDoc.justification = ParagraphJustification.LEFT_JUSTIFY;
-                    } else if (just === "center") {
-                        textDoc.justification = ParagraphJustification.CENTER_JUSTIFY;
-                    } else if (just === "right") {
-                        textDoc.justification = ParagraphJustification.RIGHT_JUSTIFY;
+            try {
+                var textPropGroup = textLayer.property("ADBE Text Properties");
+                var sourceTextProp = textPropGroup ? textPropGroup.property("ADBE Text Document") : textLayer.property("Source Text");
+                var textDoc = sourceTextProp.value;
+                textDoc.text = textStr;
+
+                if (params) {
+                    if (params.font) {
+                        textDoc.font = String(params.font);
+                    }
+                    var fontSize = params.fontSize !== undefined ? Number(params.fontSize) : 100;
+                    textDoc.fontSize = fontSize;
+
+                    if (params.fillColor !== undefined) {
+                        textDoc.fillColor = toColor(params.fillColor);
+                        textDoc.applyFill = true;
+                    }
+
+                    if (params.strokeColor !== undefined) {
+                        textDoc.strokeColor = toColor(params.strokeColor);
+                        if (params.applyStroke === undefined) {
+                            textDoc.applyStroke = true;
+                        }
+                    }
+                    if (params.applyStroke !== undefined) {
+                        textDoc.applyStroke = !!params.applyStroke;
+                    }
+                    if (params.strokeWidth !== undefined) {
+                        textDoc.strokeWidth = Number(params.strokeWidth);
+                    }
+
+                    if (params.tracking !== undefined) {
+                        textDoc.tracking = Number(params.tracking);
+                    }
+                    if (params.leading !== undefined) {
+                        textDoc.leading = Number(params.leading);
+                    }
+                    if (params.baselineShift !== undefined) {
+                        textDoc.baselineShift = Number(params.baselineShift);
+                    }
+
+                    if (params.fauxBold !== undefined) {
+                        try {
+                            textDoc.fauxBold = !!params.fauxBold;
+                        } catch (eBold) {
+                            throw new Error(
+                                "unsupported in AE " + app.version + ": setting fauxBold requires AE 24.0+ (" + (eBold.message || eBold.toString()) + ")"
+                            );
+                        }
+                    }
+                    if (params.fauxItalic !== undefined) {
+                        try {
+                            textDoc.fauxItalic = !!params.fauxItalic;
+                        } catch (eItal) {
+                            throw new Error(
+                                "unsupported in AE " + app.version + ": setting fauxItalic requires AE 24.0+ (" + (eItal.message || eItal.toString()) + ")"
+                            );
+                        }
+                    }
+                    if (params.allCaps !== undefined) {
+                        textDoc.fontCapsOption = params.allCaps
+                            ? FontCapsOption.FONT_ALL_CAPS
+                            : FontCapsOption.FONT_NORMAL_CAPS;
+                    }
+
+                    if (params.justification) {
+                        var just = String(params.justification).toLowerCase().replace(/[\s_-]/g, "");
+                        if (just === "left" || just === "leftjustify") {
+                            textDoc.justification = ParagraphJustification.LEFT_JUSTIFY;
+                        } else if (just === "center" || just === "centerjustify") {
+                            textDoc.justification = ParagraphJustification.CENTER_JUSTIFY;
+                        } else if (just === "right" || just === "rightjustify") {
+                            textDoc.justification = ParagraphJustification.RIGHT_JUSTIFY;
+                        } else if (just === "fulljustifylastlineleft") {
+                            textDoc.justification = ParagraphJustification.FULL_JUSTIFY_LASTLINE_LEFT;
+                        } else if (just === "fulljustifylastlineright") {
+                            textDoc.justification = ParagraphJustification.FULL_JUSTIFY_LASTLINE_RIGHT;
+                        } else if (just === "fulljustifylastlinecenter") {
+                            textDoc.justification = ParagraphJustification.FULL_JUSTIFY_LASTLINE_CENTER;
+                        } else if (just === "fulljustifylastlinefull") {
+                            textDoc.justification = ParagraphJustification.FULL_JUSTIFY_LASTLINE_FULL;
+                        }
                     }
                 }
-            }
-            sourceTextProp.setValue(textDoc);
+                sourceTextProp.setValue(textDoc);
 
-            var pos = [comp.width / 2, comp.height / 2];
-            if (params && params.position && params.position.length >= 2) {
-                pos = [Number(params.position[0]), Number(params.position[1])];
+                var pos = [comp.width / 2, comp.height / 2];
+                if (params && params.position && params.position.length >= 2) {
+                    if (params.position.length >= 3) {
+                        pos = [Number(params.position[0]), Number(params.position[1]), Number(params.position[2])];
+                    } else {
+                        pos = [Number(params.position[0]), Number(params.position[1])];
+                    }
+                }
+                textLayer.property("ADBE Transform Group").property("ADBE Position").setValue(pos);
+            } catch (eApply) {
+                try { textLayer.remove(); } catch (eRm) {}
+                throw eApply;
             }
-            textLayer.property("ADBE Transform Group").property("ADBE Position").setValue(pos);
 
-            return layerSummary(textLayer);
-        });
+            var summary = layerSummary(textLayer);
+            summary.boxText = isBoxText;
+            if (isBoxText) {
+                summary.boxTextSize = [boxW, boxH];
+            }
+            return summary;
+        } finally {
+            app.endUndoGroup();
+        }
     }
 
     function addShape(params) {

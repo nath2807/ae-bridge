@@ -645,7 +645,8 @@
     }
 
     function addTextAnimator(params) {
-        return withUndo("Add Text Animator", function () {
+        app.beginUndoGroup("AE Bridge: ae_add_text_animator");
+        try {
             if (!params || !params.layerRef) {
                 throw new Error("layerRef is required for addTextAnimator.");
             }
@@ -724,18 +725,64 @@
 
             if (selType === "wiggly") {
                 selector = selectors.addProperty("ADBE Text Wiggly Selector");
+            } else if (selType === "expression") {
+                selector = selectors.addProperty("ADBE Text Expressible Selector");
             } else {
                 selector = (selectors.numProperties > 0) ? selectors.property(1) : selectors.addProperty("ADBE Text Selector");
             }
 
+            var bMap = { "characters": 1, "charactersexcludingspaces": 2, "words": 3, "lines": 4 };
             if (params.basedOn && selector) {
-                var adv = selector.property("ADBE Text Range Advanced");
-                if (adv) {
-                    var bo = adv.property("ADBE Text Range Units Type2");
-                    var bMap = { "characters": 1, "charactersexcludingspaces": 2, "words": 3, "lines": 4 };
-                    var bKey = String(params.basedOn).toLowerCase();
-                    if (bo && bMap.hasOwnProperty(bKey)) {
-                        bo.setValue(bMap[bKey]);
+                var bKey = String(params.basedOn).toLowerCase();
+                if (bMap.hasOwnProperty(bKey)) {
+                    if (selType === "expression") {
+                        var exprBo = selector.property("ADBE Text Range Type2");
+                        if (!exprBo) {
+                            var exprAdv = selector.property("ADBE Text Range Advanced");
+                            if (exprAdv) exprBo = exprAdv.property("ADBE Text Range Units Type2");
+                        }
+                        if (exprBo) exprBo.setValue(bMap[bKey]);
+                    } else {
+                        var adv = selector.property("ADBE Text Range Advanced");
+                        if (adv) {
+                            var bo = adv.property("ADBE Text Range Units Type2");
+                            if (bo) bo.setValue(bMap[bKey]);
+                        }
+                    }
+                }
+            }
+
+            if (selType === "expression" && selector) {
+                var amountProp = selector.property("ADBE Text Expressible Amount");
+                if (amountProp) {
+                    if (params.amount !== undefined) {
+                        var isAmtArr = (params.amount instanceof Array) ||
+                            (typeof params.amount === "object" && params.amount !== null && typeof params.amount.length === "number");
+                        if (isAmtArr) {
+                            var amtCopy = [];
+                            for (var ak = 0; ak < params.amount.length; ak++) {
+                                amtCopy.push(Number(params.amount[ak]));
+                            }
+                            amountProp.setValue(amtCopy);
+                        } else {
+                            var numAmt = Number(params.amount);
+                            var curVal = null;
+                            try { curVal = amountProp.value; } catch (eVal) {}
+                            var isCurArr = (curVal instanceof Array) ||
+                                (typeof curVal === "object" && curVal !== null && typeof curVal.length === "number");
+                            if (isCurArr) {
+                                var amtArr = [];
+                                for (var ai = 0; ai < curVal.length; ai++) {
+                                    amtArr.push(numAmt);
+                                }
+                                amountProp.setValue(amtArr);
+                            } else {
+                                amountProp.setValue(numAmt);
+                            }
+                        }
+                    }
+                    if (params.expression !== undefined) {
+                        amountProp.expression = String(params.expression);
                     }
                 }
             }
@@ -772,13 +819,20 @@
                 }
             }
 
-            return {
+            var res = {
                 animatorName: animator.name,
                 layerName: layer.name,
                 properties: addedProps,
-                selectorType: selType
+                selectorType: selType,
+                selectorMatchName: selector ? selector.matchName : null
             };
-        });
+            if (selType === "expression") {
+                res.expressionApplied = (params.expression !== undefined);
+            }
+            return res;
+        } finally {
+            app.endUndoGroup();
+        }
     }
 
     // Register on aeBridge.handlers

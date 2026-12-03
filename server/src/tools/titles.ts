@@ -113,7 +113,7 @@ export function registerTitleTools(server: McpServer): void {
   // 4. ae_add_text_animator
   server.tool(
     "ae_add_text_animator",
-    "Add an After Effects Text Animator group with custom animated properties (opacity, tracking, position, scale, rotation, blur, color) and Range or Wiggly selectors.",
+    "Add an After Effects Text Animator group with custom animated properties (opacity, tracking, position, scale, rotation, blur, color) and Range, Wiggly, or Expression selectors.",
     {
       compRef: compRefSchema.optional(),
       layerRef: layerRefSchema.describe("Target text layer"),
@@ -127,11 +127,13 @@ export function registerTitleTools(server: McpServer): void {
         blur: z.union([z.number(), z.array(z.number())]).optional().describe("Blur dimensions [x, y] or uniform pixels"),
         fillColor: colorSchema.optional().describe("Fill color override")
       }).describe("Map of animator properties to add"),
-      selectorType: z.enum(["range", "wiggly"]).optional().default("range").describe("Selector type"),
+      selectorType: z.enum(["range", "wiggly", "expression"]).optional().default("range").describe("Selector type ('range', 'wiggly', or 'expression')"),
       basedOn: z.enum(["characters", "charactersExcludingSpaces", "words", "lines"]).optional().default("characters").describe("Units selection basis"),
       start: z.number().min(0).max(100).optional().describe("Selector start percentage (0-100)"),
       end: z.number().min(0).max(100).optional().describe("Selector end percentage (0-100)"),
       offset: z.number().min(-100).max(100).optional().describe("Selector offset percentage (-100 to 100)"),
+      expression: z.string().optional().describe("Expression for the Expression Selector's Amount property (used when selectorType is 'expression')"),
+      amount: z.union([z.number(), z.array(z.number()).min(1).max(3)]).optional().describe("Static Amount value for the Expression Selector (used when selectorType is 'expression')"),
       animate: z.object({
         property: z.enum(["start", "end", "offset"]).describe("Selector parameter to animate"),
         from: z.number().describe("Initial parameter value"),

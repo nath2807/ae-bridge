@@ -3,9 +3,9 @@
 > Auto-generated directly from the `ae-bridge` tool registry (`server/src/tools/registry.ts` + `server/src/tools/toolsets.ts`).
 > Do not edit manually — run `npm --prefix server run docs:tools` (or `npm --prefix server run docs`) to regenerate.
 
-Complete reference for all **186 MCP tools** organized across **12 domain toolsets**:
-- **Read-Only**: 51 tools
-- **Mutating**: 121 tools
+Complete reference for all **191 MCP tools** organized across **12 domain toolsets**:
+- **Read-Only**: 53 tools
+- **Mutating**: 124 tools
 - **Mutating (Destructive)**: 14 tools
 
 ## Toolset Selection (`AE_BRIDGE_TOOLSETS`)
@@ -25,7 +25,7 @@ Control which toolsets are exposed to MCP clients via the `AE_BRIDGE_TOOLSETS` e
 | [`core`](#toolset-core) | Yes | 9 | 6 | 1 | 2 | Bridge connectivity diagnostics, tool discovery (list_toolsets, ae_search_tools, ae_list_profiles), batching, undo, and raw ExtendScript fallback. |
 | [`project`](#toolset-project) | Yes | 40 | 13 | 22 | 5 | Project lifecycle, checkpoints, footage/asset management, compositions, social aspect-ratio variants, scene graph import/export, and Director workflows (brand kits, styles, storyboards, recipes). |
 | [`layers`](#toolset-layers) | Yes | 15 | 1 | 12 | 2 | Solid/null layer creation, layer switches, transforms, stacking order, and timeline editing (trim, split, sequence, ripple delete, fit, EDL assembly). |
-| [`text`](#toolset-text) | Yes | 7 | 1 | 6 | 0 | Text layers, title cards, lower thirds, text animators, audio transcription, and kinetic captions. |
+| [`text`](#toolset-text) | Yes | 12 | 3 | 9 | 0 | Text layers, title cards, lower thirds, text animators, audio transcription, and kinetic captions. |
 | [`shapes`](#toolset-shapes) | Yes | 1 | 0 | 1 | 0 | Vector shape layers, parametric primitives, Bezier paths, shape operators, and layer masks. |
 | [`effects`](#toolset-effects) | Yes | 17 | 4 | 11 | 2 | Native effects, Lumetri color grading, LUTs, cinematic look stacks, distortions, optical light effects, particle systems, procedural backgrounds, and compositing finish passes. |
 | [`animation`](#toolset-animation) | Yes | 22 | 5 | 16 | 1 | Property introspection, keyframes, expressions, motion presets, easing curves, layer staggering, expression controls/rigs, transitions, and time remapping/speed ramping. |
@@ -857,15 +857,20 @@ High-level AI timeline builder: construct an entire edited video composition fro
 
 **Text, Titles & Captions** — Text layers, title cards, lower thirds, text animators, audio transcription, and kinetic captions.
 
-**Default Enabled**: Yes · **Tools**: 7
+**Default Enabled**: Yes · **Tools**: 12
 
 | Tool | Classification | Description |
 |---|---|---|
-| [`ae_add_text`](#ae_add_text) | Mutating | Add a text layer with formatting, font, size, fill color, and alignment to a composition. |
+| [`ae_add_text`](#ae_add_text) | Mutating | Add a point or paragraph (box) text layer with formatting, font, size, fill/stroke styling, tracking, leading, baseline shift, and alignment to a composition. |
 | [`ae_create_title_card`](#ae_create_title_card) | Mutating | Create a complete cinematic title card composition with typography, gold/color accent, atmosphere background, and coordinated animations. |
 | [`ae_create_lower_third`](#ae_create_lower_third) | Mutating | Create a broadcast-quality lower third composition or layer group in bar, modern, or boxed style. |
 | [`ae_apply_title_preset`](#ae_apply_title_preset) | Mutating | Apply high-level title styling or motion preset to a text layer ('fadeIn', 'fadeOut', 'slideInLeft', 'slideInRight', 'slideInUp', 'slideInDown', 'scalePop', 'spinIn', 'blurIn', 'typewriter', 'cinematicPush', 'trackingOut'). |
-| [`ae_add_text_animator`](#ae_add_text_animator) | Mutating | Add an After Effects Text Animator group with custom animated properties (opacity, tracking, position, scale, rotation, blur, color) and Range or Wiggly selectors. |
+| [`ae_add_text_animator`](#ae_add_text_animator) | Mutating | Add an After Effects Text Animator group with custom animated properties (opacity, tracking, position, scale, rotation, blur, color) and Range, Wiggly, or Expression selectors. |
+| [`ae_get_text_document`](#ae_get_text_document) | Read-Only | Read the full TextDocument attributes of a text layer (text, font, fontSize, fill/stroke colors and flags, strokeWidth, strokeOverFill, tracking, leading, autoLeading, baselineShift, justification, fauxBold, fauxItalic, allCaps, smallCaps, boxText, boxTextSize). |
+| [`ae_update_text`](#ae_update_text) | Mutating | Update any subset of TextDocument character and paragraph attributes on an existing text layer without recreating it. |
+| [`ae_list_fonts`](#ae_list_fonts) | Read-Only | List installed system fonts or missing/substituted project fonts via AE 24.0+ app.fonts, with optional search, family filter, and missingOnly toggle. |
+| [`ae_set_text_path`](#ae_set_text_path) | Mutating | Configure Text Path Options (ADBE Text Path Options) on a text layer to bind text to a mask path and adjust reverse, perpendicular, force align, and margin settings. |
+| [`ae_style_text_range`](#ae_style_text_range) | Mutating | Style a per-character sub-range on a text layer via TextDocument.characterRange (requires AE 24.2+/24.3+, guarded at runtime). |
 | [`ae_transcribe_audio`](#ae_transcribe_audio) | Read-Only | Extract speech timestamps from an audio/video file or format raw transcript text/SRT into structured kinetic caption segments. |
 | [`ae_kinetic_captions`](#ae_kinetic_captions) | Mutating | Generate animated word-by-word or phrase-by-phrase kinetic typography captions in After Effects with customizable styling (word_pop, bounce, typewriter). |
 
@@ -873,7 +878,7 @@ High-level AI timeline builder: construct an entire edited video composition fro
 
 **Toolset**: `text` · **Classification**: Mutating · **Category**: Layers & Transform
 
-Add a text layer with formatting, font, size, fill color, and alignment to a composition.
+Add a point or paragraph (box) text layer with formatting, font, size, fill/stroke styling, tracking, leading, baseline shift, and alignment to a composition.
 
 | Parameter | Type | Required | Description | Default |
 |---|---|---|---|---|
@@ -882,8 +887,18 @@ Add a text layer with formatting, font, size, fill color, and alignment to a com
 | `font` | `string` | No | Font family or PostScript font name | - |
 | `fontSize` | `number` | No | Font size in points (default 100) | `100` |
 | `fillColor` | `array \| string` | No | Text fill color | - |
-| `justification` | `"left" \| "center" \| "right"` | No | Paragraph text alignment | - |
-| `position` | `array` | No | 2D position [x, y] in pixels (defaults to comp center) | - |
+| `justification` | `"left" \| "center" \| "right" \| "fullJustifyLastLineLeft" \| "fullJustifyLastLineRight" \| "fullJustifyLastLineCenter" \| "fullJustifyLastLineFull"` | No | Paragraph text alignment | - |
+| `position` | `array` | No | 2D/3D position [x, y] or [x, y, z] in pixels (defaults to comp center) | - |
+| `boxSize` | `array` | No | Optional paragraph box text dimensions [width, height] in pixels (uses addBoxText when provided) | - |
+| `tracking` | `number` | No | Tracking (letter spacing) value | - |
+| `leading` | `number` | No | Manual line leading in points | - |
+| `strokeColor` | `any` | No | Text stroke color (enables stroke unless applyStroke=false) | - |
+| `strokeWidth` | `number` | No | Stroke width in pixels | - |
+| `applyStroke` | `boolean` | No | Enable or disable text stroke | - |
+| `baselineShift` | `number` | No | Baseline shift offset in pixels | - |
+| `fauxBold` | `boolean` | No | Enable or disable faux bold (AE 24.0+) | - |
+| `fauxItalic` | `boolean` | No | Enable or disable faux italic (AE 24.0+) | - |
+| `allCaps` | `boolean` | No | Enable or disable All Caps (AE 24.0+ FontCapsOption) | - |
 
 ### `ae_create_title_card`
 
@@ -952,7 +967,7 @@ Apply high-level title styling or motion preset to a text layer ('fadeIn', 'fade
 
 **Toolset**: `text` · **Classification**: Mutating · **Category**: Titles & Lower Thirds
 
-Add an After Effects Text Animator group with custom animated properties (opacity, tracking, position, scale, rotation, blur, color) and Range or Wiggly selectors.
+Add an After Effects Text Animator group with custom animated properties (opacity, tracking, position, scale, rotation, blur, color) and Range, Wiggly, or Expression selectors.
 
 | Parameter | Type | Required | Description | Default |
 |---|---|---|---|---|
@@ -960,12 +975,118 @@ Add an After Effects Text Animator group with custom animated properties (opacit
 | `layerRef` | `object` | **Yes** | Target text layer | - |
 | `name` | `string` | No | Name of the animator group | `Text Animator` |
 | `properties` | `object` | **Yes** | Map of animator properties to add | - |
-| `selectorType` | `"range" \| "wiggly"` | No | Selector type | `range` |
+| `selectorType` | `"range" \| "wiggly" \| "expression"` | No | Selector type ('range', 'wiggly', or 'expression') | `range` |
 | `basedOn` | `"characters" \| "charactersExcludingSpaces" \| "words" \| "lines"` | No | Units selection basis | `characters` |
 | `start` | `number` | No | Selector start percentage (0-100) | - |
 | `end` | `number` | No | Selector end percentage (0-100) | - |
 | `offset` | `number` | No | Selector offset percentage (-100 to 100) | - |
+| `expression` | `string` | No | Expression for the Expression Selector's Amount property (used when selectorType is 'expression') | - |
+| `amount` | `number \| array` | No | Static Amount value for the Expression Selector (used when selectorType is 'expression') | - |
 | `animate` | `object` | No | Optional keyframed selector animation specification | - |
+
+### `ae_get_text_document`
+
+**Toolset**: `text` · **Classification**: Read-Only · **Category**: Text & Typography
+
+Read the full TextDocument attributes of a text layer (text, font, fontSize, fill/stroke colors and flags, strokeWidth, strokeOverFill, tracking, leading, autoLeading, baselineShift, justification, fauxBold, fauxItalic, allCaps, smallCaps, boxText, boxTextSize).
+
+| Parameter | Type | Required | Description | Default |
+|---|---|---|---|---|
+| `compRef` | `object` | No | Reference to a composition (by ID or name). If omitted, the active composition is used. | - |
+| `layerRef` | `object` | **Yes** | Target text layer to inspect | - |
+| `time` | `number` | No | Optional composition time in seconds to sample keyframed Source Text | - |
+
+### `ae_update_text`
+
+**Toolset**: `text` · **Classification**: Mutating · **Category**: Text & Typography
+
+Update any subset of TextDocument character and paragraph attributes on an existing text layer without recreating it.
+
+| Parameter | Type | Required | Description | Default |
+|---|---|---|---|---|
+| `compRef` | `object` | No | Reference to a composition (by ID or name). If omitted, the active composition is used. | - |
+| `layerRef` | `object` | **Yes** | Target text layer to update | - |
+| `time` | `number` | No | Optional composition time in seconds to set a Source Text keyframe | - |
+| `text` | `string` | No | Updated text string content | - |
+| `font` | `string` | No | Font PostScript name (e.g. 'Arial-BoldMT') | - |
+| `fontSize` | `number` | No | Font size in points | - |
+| `fillColor` | `array \| string` | No | Text fill color (automatically sets applyFill=true unless applyFill=false is passed) | - |
+| `applyFill` | `boolean` | No | Enable or disable text fill | - |
+| `strokeColor` | `any` | No | Text stroke color (automatically sets applyStroke=true unless applyStroke=false is passed) | - |
+| `applyStroke` | `boolean` | No | Enable or disable text stroke | - |
+| `strokeWidth` | `number` | No | Stroke width in pixels | - |
+| `strokeOverFill` | `boolean` | No | Render stroke over fill (true) or fill over stroke (false) | - |
+| `tracking` | `number` | No | Tracking (letter spacing) value | - |
+| `leading` | `number` | No | Manual line leading in points (disables autoLeading unless autoLeading=true) | - |
+| `autoLeading` | `boolean` | No | Enable or disable automatic line leading | - |
+| `baselineShift` | `number` | No | Baseline shift offset in pixels | - |
+| `justification` | `"left" \| "center" \| "right" \| "fullJustifyLastLineLeft" \| "fullJustifyLastLineRight" \| "fullJustifyLastLineCenter" \| "fullJustifyLastLineFull"` | No | Paragraph text alignment / justification | - |
+| `fauxBold` | `boolean` | No | Enable or disable faux bold (write requires AE 24.0+) | - |
+| `fauxItalic` | `boolean` | No | Enable or disable faux italic (write requires AE 24.0+) | - |
+| `allCaps` | `boolean` | No | Enable or disable All Caps (requires AE 24.0+ FontCapsOption) | - |
+| `smallCaps` | `boolean` | No | Enable or disable Small Caps (requires AE 24.0+ FontCapsOption) | - |
+| `boxTextSize` | `array` | No | Paragraph box text dimensions [width, height] in pixels (box text layers only) | - |
+
+### `ae_list_fonts`
+
+**Toolset**: `text` · **Classification**: Read-Only · **Category**: Text & Typography
+
+List installed system fonts or missing/substituted project fonts via AE 24.0+ app.fonts, with optional search, family filter, and missingOnly toggle.
+
+| Parameter | Type | Required | Description | Default |
+|---|---|---|---|---|
+| `search` | `string` | No | Case-insensitive substring matching postScriptName, familyName, styleName, or fullName | - |
+| `family` | `string` | No | Case-insensitive filter matching font familyName | - |
+| `missingOnly` | `boolean` | No | When true, list only missing or substituted fonts referenced by the active project | `false` |
+| `limit` | `integer` | No | Optional maximum number of font entries to return | - |
+
+### `ae_set_text_path`
+
+**Toolset**: `text` · **Classification**: Mutating · **Category**: Text & Typography
+
+Configure Text Path Options (ADBE Text Path Options) on a text layer to bind text to a mask path and adjust reverse, perpendicular, force align, and margin settings.
+
+| Parameter | Type | Required | Description | Default |
+|---|---|---|---|---|
+| `compRef` | `object` | No | Reference to a composition (by ID or name). If omitted, the active composition is used. | - |
+| `layerRef` | `object` | **Yes** | Target text layer | - |
+| `maskIndex` | `integer` | No | 1-based mask index on the text layer to attach to, or 0 for None | - |
+| `maskName` | `string` | No | Name of a mask on the text layer to attach to (alternative to maskIndex) | - |
+| `reversePath` | `boolean` | No | Reverse text direction along the path (ADBE Text Reverse Path) | - |
+| `perpendicularToPath` | `boolean` | No | Keep characters perpendicular to the path (ADBE Text Perpendicular To Path) | - |
+| `forceAlignPath` | `boolean` | No | Force-align characters along the path between margins (ADBE Text Force Align Path) | - |
+| `firstMargin` | `number` | No | First margin offset along the path in pixels (ADBE Text First Margin) | - |
+| `lastMargin` | `number` | No | Last margin offset along the path in pixels (ADBE Text Last Margin) | - |
+
+### `ae_style_text_range`
+
+**Toolset**: `text` · **Classification**: Mutating · **Category**: Text & Typography
+
+Style a per-character sub-range on a text layer via TextDocument.characterRange (requires AE 24.2+/24.3+, guarded at runtime).
+
+| Parameter | Type | Required | Description | Default |
+|---|---|---|---|---|
+| `compRef` | `object` | No | Reference to a composition (by ID or name). If omitted, the active composition is used. | - |
+| `layerRef` | `object` | **Yes** | Target text layer | - |
+| `startIndex` | `integer` | **Yes** | 0-based inclusive starting character index | - |
+| `count` | `integer` | **Yes** | Number of characters to style starting from startIndex | - |
+| `text` | `string` | No | Optional replacement text for the selected character range | - |
+| `font` | `string` | No | Font PostScript name for the range | - |
+| `fontSize` | `number` | No | Font size in points for the range | - |
+| `fillColor` | `array \| string` | No | Fill color for the range | - |
+| `applyFill` | `boolean` | No | Enable or disable fill for the range | - |
+| `strokeColor` | `any` | No | Stroke color for the range | - |
+| `applyStroke` | `boolean` | No | Enable or disable stroke for the range | - |
+| `strokeWidth` | `number` | No | Stroke width in pixels for the range | - |
+| `strokeOverFill` | `boolean` | No | Render stroke over fill for the range | - |
+| `tracking` | `number` | No | Tracking value for the range | - |
+| `leading` | `number` | No | Manual leading in points for the range | - |
+| `autoLeading` | `boolean` | No | Enable or disable auto leading for the range | - |
+| `baselineShift` | `number` | No | Baseline shift in pixels for the range | - |
+| `fauxBold` | `boolean` | No | Enable or disable faux bold for the range | - |
+| `fauxItalic` | `boolean` | No | Enable or disable faux italic for the range | - |
+| `allCaps` | `boolean` | No | Enable or disable All Caps for the range | - |
+| `smallCaps` | `boolean` | No | Enable or disable Small Caps for the range | - |
 
 ### `ae_transcribe_audio`
 
