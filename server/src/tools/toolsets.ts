@@ -267,11 +267,13 @@ export const TOOL_METADATA: Record<string, ToolMetadata> = {
   ae_add_shape_path: meta("shapes", false),
   ae_add_shape_operator: meta("shapes", false),
 
-  // ---- effects (17 tools) ----
+  // ---- effects (19 tools) ----
   ae_list_installed_effects: meta("effects", true),
   ae_add_effect: meta("effects", false),
   ae_set_effect_property: meta("effects", false),
   ae_list_layer_effects: meta("effects", true),
+  ae_apply_preset: meta("effects", false),
+  ae_update_effect: meta("effects", false),
   ae_remove_effect: meta("effects", false, true),
   ae_color_grade: meta("effects", false),
   ae_apply_lut: meta("effects", false),

@@ -311,6 +311,186 @@
         return null;
     }
 
+    function getPropertyValueTypeName(prop) {
+        if (!prop || prop.propertyValueType === undefined || prop.propertyValueType === null) {
+            return "UNKNOWN";
+        }
+        var vt = prop.propertyValueType;
+        if (typeof PropertyValueType !== "undefined" && PropertyValueType) {
+            if (PropertyValueType.NO_VALUE !== undefined && vt === PropertyValueType.NO_VALUE) return "NO_VALUE";
+            if (PropertyValueType.CUSTOM_VALUE !== undefined && vt === PropertyValueType.CUSTOM_VALUE) return "CUSTOM_VALUE";
+            if (PropertyValueType.LAYER_INDEX !== undefined && vt === PropertyValueType.LAYER_INDEX) return "LAYER_INDEX";
+            if (PropertyValueType.MASK_INDEX !== undefined && vt === PropertyValueType.MASK_INDEX) return "MASK_INDEX";
+            if (PropertyValueType.OneD !== undefined && vt === PropertyValueType.OneD) return "OneD";
+            if (PropertyValueType.TwoD !== undefined && vt === PropertyValueType.TwoD) return "TwoD";
+            if (PropertyValueType.TwoD_SPATIAL !== undefined && vt === PropertyValueType.TwoD_SPATIAL) return "TwoD_SPATIAL";
+            if (PropertyValueType.ThreeD !== undefined && vt === PropertyValueType.ThreeD) return "ThreeD";
+            if (PropertyValueType.ThreeD_SPATIAL !== undefined && vt === PropertyValueType.ThreeD_SPATIAL) return "ThreeD_SPATIAL";
+            if (PropertyValueType.COLOR !== undefined && vt === PropertyValueType.COLOR) return "COLOR";
+            if (PropertyValueType.SHAPE !== undefined && vt === PropertyValueType.SHAPE) return "SHAPE";
+            if (PropertyValueType.TEXT_DOCUMENT !== undefined && vt === PropertyValueType.TEXT_DOCUMENT) return "TEXT_DOCUMENT";
+            if (PropertyValueType.MARKER !== undefined && vt === PropertyValueType.MARKER) return "MARKER";
+        }
+        return String(vt);
+    }
+
+    function isUnreadablePropertyValueType(valueTypeName) {
+        return valueTypeName === "CUSTOM_VALUE" || valueTypeName === "NO_VALUE";
+    }
+
+    function formatPropertyArrayValue(val) {
+        var clean = [];
+        for (var i = 0; i < val.length; i++) {
+            clean.push(typeof val[i] === "number" ? Math.round(val[i] * 1000) / 1000 : val[i]);
+        }
+        return clean;
+    }
+
+    function readPropertyValueSafe(prop) {
+        if (!prop || (typeof PropertyType !== "undefined" && prop.propertyType !== PropertyType.PROPERTY)) {
+            return {
+                value: null,
+                unreadable: true,
+                valueType: "NO_VALUE"
+            };
+        }
+
+        var valueType = getPropertyValueTypeName(prop);
+        if (isUnreadablePropertyValueType(valueType)) {
+            return {
+                value: null,
+                unreadable: true,
+                valueType: valueType
+            };
+        }
+
+        try {
+            var val = prop.value;
+            if (valueType === "LAYER_INDEX" || valueType === "MASK_INDEX") {
+                var idxNum = (val === null || val === undefined || val === "") ? 0 : Number(val);
+                if (isNaN(idxNum) || idxNum < 0) idxNum = 0;
+                return {
+                    value: Math.round(idxNum),
+                    unreadable: false,
+                    valueType: valueType
+                };
+            }
+            if (typeof val === "number" || typeof val === "string" || typeof val === "boolean") {
+                return {
+                    value: val,
+                    unreadable: false,
+                    valueType: valueType
+                };
+            }
+            if (val instanceof Array || (val && typeof val === "object" && typeof val.length === "number")) {
+                return {
+                    value: formatPropertyArrayValue(val),
+                    unreadable: false,
+                    valueType: valueType
+                };
+            }
+            return {
+                value: null,
+                unreadable: false,
+                valueType: valueType
+            };
+        } catch (e) {
+            return {
+                value: null,
+                unreadable: true,
+                valueType: valueType
+            };
+        }
+    }
+
+    function coerceAndValidatePropertyValue(prop, rawValue, comp, layer) {
+        var valueType = getPropertyValueTypeName(prop);
+
+        if (isUnreadablePropertyValueType(valueType)) {
+            var detailMsg = valueType === "CUSTOM_VALUE"
+                ? "After Effects ExtendScript cannot read or write PropertyValueType.CUSTOM_VALUE properties (such as Curves, Levels Histogram, or Hue/Saturation custom UI controls). Save and apply an .ffx Animation Preset using ae_apply_preset instead."
+                : "After Effects ExtendScript cannot read or write PropertyValueType.NO_VALUE properties (structural/header items with no value). Use ae_apply_preset if you need to apply complex preset state.";
+            var err = new Error(
+                "Unsupported property value type '" + valueType + "' for property '" + prop.name + "' (" + prop.matchName + "): " + detailMsg
+            );
+            err.name = "UnsupportedPropertyValueTypeError";
+            err.code = "UNSUPPORTED_PROPERTY_VALUE_TYPE";
+            err.valueType = valueType;
+            err.propertyName = prop.name;
+            err.matchName = prop.matchName;
+            err.suggestion = "ae_apply_preset";
+            throw err;
+        }
+
+        if (valueType === "LAYER_INDEX" || valueType === "MASK_INDEX") {
+            var kind = valueType === "LAYER_INDEX" ? "layer" : "mask";
+            var parsedIdx;
+            if (rawValue === null || rawValue === undefined) {
+                throw new Error(
+                    valueType + " property '" + prop.name + "' requires a non-negative integer (0 = None, 1..N = 1-based " + kind + " index)."
+                );
+            }
+            if (typeof rawValue === "boolean") {
+                throw new Error(
+                    valueType + " property '" + prop.name + "' requires an integer index (0 = None, 1..N = 1-based " + kind + " index), not a boolean."
+                );
+            }
+            if (typeof rawValue === "string") {
+                var trimmed = rawValue.replace(/^\s+|\s+$/g, "");
+                if (trimmed.toLowerCase() === "none") {
+                    parsedIdx = 0;
+                } else if (/^\d+$/.test(trimmed)) {
+                    parsedIdx = parseInt(trimmed, 10);
+                } else {
+                    throw new Error(
+                        valueType + " property '" + prop.name + "' requires a non-negative integer (0 = None, 1..N = 1-based " + kind + " index). Received: '" + rawValue + "'."
+                    );
+                }
+            } else if (typeof rawValue === "number") {
+                if (isNaN(rawValue) || !isFinite(rawValue) || Math.floor(rawValue) !== rawValue || rawValue < 0) {
+                    throw new Error(
+                        valueType + " property '" + prop.name + "' requires a non-negative integer (0 = None, 1..N = 1-based " + kind + " index). Received: " + rawValue + "."
+                    );
+                }
+                parsedIdx = rawValue;
+            } else {
+                throw new Error(
+                    valueType + " property '" + prop.name + "' requires a non-negative integer (0 = None, 1..N = 1-based " + kind + " index)."
+                );
+            }
+
+            if (valueType === "LAYER_INDEX" && comp && typeof comp.numLayers === "number" && parsedIdx > comp.numLayers) {
+                throw new Error(
+                    "Layer index " + parsedIdx + " out of range for LAYER_INDEX property '" + prop.name + "' (0 = None, 1-" + comp.numLayers + " in comp '" + comp.name + "')."
+                );
+            }
+            if (valueType === "MASK_INDEX" && layer && typeof layer.property === "function") {
+                var maskParade = null;
+                try {
+                    maskParade = layer.property("ADBE Mask Parade");
+                } catch (e) {
+                    maskParade = null;
+                }
+                if (maskParade && typeof maskParade.numProperties === "number" && parsedIdx > maskParade.numProperties) {
+                    throw new Error(
+                        "Mask index " + parsedIdx + " out of range for MASK_INDEX property '" + prop.name + "' (0 = None, 1-" + maskParade.numProperties + " on layer '" + layer.name + "')."
+                    );
+                }
+            }
+
+            return parsedIdx;
+        }
+
+        if (typeof rawValue === "string" && rawValue.charAt(0) === "#") {
+            return toColor(rawValue);
+        }
+        if (valueType === "COLOR" && !(typeof rawValue === "number")) {
+            return toColor(rawValue);
+        }
+
+        return rawValue;
+    }
+
     // Export globally for ExtendScript evaluation
     $.global.findComp = findComp;
     $.global.findLayer = findLayer;
@@ -324,6 +504,10 @@
     $.global.withUndo = withUndo;
     $.global.normalizePropertyPath = normalizePropertyPath;
     $.global.resolveProperty = resolveProperty;
+    $.global.getPropertyValueTypeName = getPropertyValueTypeName;
+    $.global.isUnreadablePropertyValueType = isUnreadablePropertyValueType;
+    $.global.readPropertyValueSafe = readPropertyValueSafe;
+    $.global.coerceAndValidatePropertyValue = coerceAndValidatePropertyValue;
 
     if ($.global.aeBridge) {
         $.global.aeBridge.findComp = findComp;
@@ -338,5 +522,9 @@
         $.global.aeBridge.withUndo = withUndo;
         $.global.aeBridge.normalizePropertyPath = normalizePropertyPath;
         $.global.aeBridge.resolveProperty = resolveProperty;
+        $.global.aeBridge.getPropertyValueTypeName = getPropertyValueTypeName;
+        $.global.aeBridge.isUnreadablePropertyValueType = isUnreadablePropertyValueType;
+        $.global.aeBridge.readPropertyValueSafe = readPropertyValueSafe;
+        $.global.aeBridge.coerceAndValidatePropertyValue = coerceAndValidatePropertyValue;
     }
 })();

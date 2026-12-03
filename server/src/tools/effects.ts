@@ -1,6 +1,9 @@
+import fs from "fs";
+import path from "path";
 import { z } from "zod";
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { callAE } from "../bridge.js";
+import { validateAllowedPath } from "../utils/toolSafety.js";
 import { compRefSchema, layerRefSchema, toolSuccess, toolError } from "./schemas.js";
 
 export function registerEffectTools(server: McpServer): void {
@@ -44,7 +47,7 @@ export function registerEffectTools(server: McpServer): void {
   // 3. ae_set_effect_property
   server.tool(
     "ae_set_effect_property",
-    "Set the value of an effect parameter on a layer (supports numbers, arrays, booleans, and colors).",
+    "Set the value of an effect parameter on a layer (supports numbers, arrays, booleans, hex colors, LAYER_INDEX, and MASK_INDEX; returns a clear error on CUSTOM_VALUE/NO_VALUE properties).",
     {
       compRef: compRefSchema.optional(),
       layerRef: layerRefSchema.describe("Target layer"),
@@ -55,7 +58,7 @@ export function registerEffectTools(server: McpServer): void {
         z.string(),
         z.boolean(),
         z.array(z.number())
-      ]).describe("Value to assign (scalar, array, or hex color)")
+      ]).describe("Value to assign (scalar, array, hex color, or 0/1-based integer for LAYER_INDEX/MASK_INDEX)")
     },
     async (params) => {
       try {
@@ -70,7 +73,7 @@ export function registerEffectTools(server: McpServer): void {
   // 4. ae_list_layer_effects
   server.tool(
     "ae_list_layer_effects",
-    "List all effects applied to a layer including their enabled state and current parameter values.",
+    "List all effects applied to a layer including their enabled state, parameter values, and PropertyValueType safety metadata (unreadable CUSTOM_VALUE/NO_VALUE properties never throw).",
     {
       compRef: compRefSchema.optional(),
       layerRef: layerRefSchema.describe("Target layer")
@@ -85,7 +88,75 @@ export function registerEffectTools(server: McpServer): void {
     }
   );
 
-  // 5. ae_remove_effect
+  // 5. ae_apply_preset
+  server.tool(
+    "ae_apply_preset",
+    "Apply an After Effects .ffx Animation Preset file to a target layer via layer.applyPreset() (unlocks Layer Styles presets, complex Curves/Levels setups, and reusable effect stacks).",
+    {
+      compRef: compRefSchema.optional(),
+      layerRef: layerRefSchema.describe("Target layer to apply the .ffx preset to"),
+      presetPath: z.string().min(1).describe("Path to an After Effects .ffx Animation Preset file")
+    },
+    async (params) => {
+      try {
+        const resolvedPath = validateAllowedPath(params.presetPath, process.env.AE_BRIDGE_ALLOWED_DIRS);
+
+        const ext = path.extname(resolvedPath).toLowerCase();
+        if (ext !== ".ffx") {
+          throw new Error(
+            `Invalid preset file extension '${ext || "(none)"}': ae_apply_preset requires an '.ffx' After Effects Animation Preset file.`
+          );
+        }
+
+        if (!fs.existsSync(resolvedPath)) {
+          throw new Error(`Preset file not found: '${resolvedPath}'.`);
+        }
+
+        const stat = fs.statSync(resolvedPath);
+        if (!stat.isFile()) {
+          throw new Error(`Preset path is not a file: '${resolvedPath}'.`);
+        }
+
+        const result = await callAE("ae_apply_preset", {
+          compRef: params.compRef,
+          layerRef: params.layerRef,
+          presetPath: resolvedPath
+        });
+        return toolSuccess(result);
+      } catch (err) {
+        return toolError(err);
+      }
+    }
+  );
+
+  // 6. ae_update_effect
+  server.tool(
+    "ae_update_effect",
+    "Update an existing effect inside a layer's Effect Parade: toggle enabled state, rename the effect, or reorder its stack index via effect.moveTo(newIndex).",
+    {
+      compRef: compRefSchema.optional(),
+      layerRef: layerRefSchema.describe("Target layer"),
+      effect: z.union([z.string().min(1), z.number().int().min(1)]).describe("Effect display name, matchName, or 1-based index"),
+      enabled: z.boolean().optional().describe("Enable (true) or disable/bypass (false) the effect"),
+      name: z.string().min(1).optional().describe("New display name for the effect"),
+      newIndex: z.number().int().min(1).optional().describe("New 1-based stacking index in the layer's Effect Parade (uses effect.moveTo)")
+    },
+    async (params) => {
+      try {
+        if (params.enabled === undefined && params.name === undefined && params.newIndex === undefined) {
+          throw new Error(
+            "At least one update field ('enabled', 'name', or 'newIndex') must be provided for ae_update_effect."
+          );
+        }
+        const result = await callAE("ae_update_effect", params);
+        return toolSuccess(result);
+      } catch (err) {
+        return toolError(err);
+      }
+    }
+  );
+
+  // 7. ae_remove_effect
   server.tool(
     "ae_remove_effect",
     "Remove an effect from a layer by name or 1-based index.",

@@ -65,6 +65,28 @@
         throw new Error("Effect '" + refStr + "' not found on layer '" + layer.name + "'.");
     }
 
+    function snapshotLayerEffects(layer) {
+        var names = [];
+        var fxParade = null;
+        try {
+            fxParade = layer.property("ADBE Effect Parade");
+        } catch (e) {
+            fxParade = null;
+        }
+        if (fxParade && fxParade.numProperties > 0) {
+            for (var i = 1; i <= fxParade.numProperties; i++) {
+                var fx = fxParade.property(i);
+                if (fx) {
+                    names.push(fx.name);
+                }
+            }
+        }
+        return {
+            count: names.length,
+            names: names
+        };
+    }
+
     function addEffect(params) {
         return withUndo("Add Effect", function () {
             if (!params || !params.effect) {
@@ -112,12 +134,8 @@
                             }
                         }
                         if (targetProp && targetProp.propertyType === PropertyType.PROPERTY) {
-                            if (typeof pVal === "string" && pVal.charAt(0) === "#") {
-                                pVal = toColor(pVal);
-                            } else if (targetProp.propertyValueType === PropertyValueType.COLOR && !(typeof pVal === "number")) {
-                                pVal = toColor(pVal);
-                            }
-                            targetProp.setValue(pVal);
+                            var coercedVal = coerceAndValidatePropertyValue(targetProp, pVal, comp, layer);
+                            targetProp.setValue(coercedVal);
                         }
                     }
                 }
@@ -144,7 +162,7 @@
 
     function setEffectProperty(params) {
         return withUndo("Set Effect Property", function () {
-            if (!params || !params.effect) {
+            if (!params || (params.effect === undefined || params.effect === null || params.effect === "")) {
                 throw new Error("Effect name or index is required for setEffectProperty.");
             }
             if (!params.property) {
@@ -185,28 +203,20 @@
                 throw new Error("Property '" + propName + "' not found on effect '" + fx.name + "'. Available properties: [" + avail.join(", ") + "]");
             }
 
-            var val = params.value;
-            if (typeof val === "string" && val.charAt(0) === "#") {
-                val = toColor(val);
-            } else if (targetProp.propertyValueType === PropertyValueType.COLOR && !(typeof val === "number")) {
-                val = toColor(val);
+            if (targetProp.propertyType !== PropertyType.PROPERTY) {
+                throw new Error("Cannot set value on '" + targetProp.name + "': target is a property group, not a writable property.");
             }
 
+            var val = coerceAndValidatePropertyValue(targetProp, params.value, comp, layer);
             targetProp.setValue(val);
 
-            var outVal = targetProp.value;
-            if (outVal instanceof Array) {
-                var clean = [];
-                for (var c = 0; c < outVal.length; c++) {
-                    clean.push(typeof outVal[c] === "number" ? Math.round(outVal[c] * 1000) / 1000 : outVal[c]);
-                }
-                outVal = clean;
-            }
+            var readInfo = readPropertyValueSafe(targetProp);
 
             return {
                 effectName: fx.name,
                 propertyName: targetProp.name,
-                value: outVal
+                value: readInfo.value,
+                valueType: readInfo.valueType
             };
         });
     }
@@ -226,24 +236,16 @@
                     var prop = fx.property(p);
                     if (prop) {
                         var isP = (prop.propertyType === PropertyType.PROPERTY);
-                        var val = null;
-                        if (isP) {
-                            try {
-                                val = prop.value;
-                                if (val instanceof Array) {
-                                    var clean = [];
-                                    for (var c = 0; c < val.length; c++) {
-                                        clean.push(typeof val[c] === "number" ? Math.round(val[c] * 1000) / 1000 : val[c]);
-                                    }
-                                    val = clean;
-                                }
-                            } catch (e) {}
-                        }
+                        var readInfo = isP
+                            ? readPropertyValueSafe(prop)
+                            : { value: null, unreadable: true, valueType: "NO_VALUE" };
                         props.push({
                             name: prop.name,
                             matchName: prop.matchName,
                             type: isP ? "property" : "group",
-                            value: val
+                            value: readInfo.value,
+                            unreadable: readInfo.unreadable,
+                            valueType: readInfo.valueType
                         });
                     }
                 }
@@ -257,6 +259,148 @@
             }
         }
         return effects;
+    }
+
+    function applyPreset(params) {
+        return withUndo("AE Bridge: ae_apply_preset", function () {
+            if (!params || !params.presetPath || typeof params.presetPath !== "string") {
+                throw new Error("presetPath is required for ae_apply_preset.");
+            }
+            var normalizedPath = cleanPath(params.presetPath);
+            if (!/\.ffx$/i.test(normalizedPath)) {
+                throw new Error("Invalid preset file extension: ae_apply_preset requires an '.ffx' file.");
+            }
+
+            var presetFile = new File(normalizedPath);
+            if (!presetFile.exists) {
+                throw new Error("Preset file does not exist: " + normalizedPath);
+            }
+
+            var comp = findComp(params.compRef);
+            var layer = findLayer(comp, params.layerRef);
+
+            if (typeof layer.applyPreset !== "function") {
+                throw new Error("Layer '" + layer.name + "' does not support applyPreset().");
+            }
+
+            var beforeEffects = snapshotLayerEffects(layer);
+
+            // Per AE Scripting Guide, Layer.applyPreset() targets all currently selected layers
+            // in the layer's comp (or creates a new solid if none are selected).
+            // Isolate selection strictly to the target layer and restore afterwards.
+            var prevSelection = [];
+            if (comp.numLayers && comp.numLayers > 0) {
+                for (var s = 1; s <= comp.numLayers; s++) {
+                    var lyr = comp.layer(s);
+                    if (lyr) {
+                        prevSelection.push({ layer: lyr, selected: !!lyr.selected });
+                        try {
+                            lyr.selected = false;
+                        } catch (e) {}
+                    }
+                }
+            }
+
+            try {
+                try {
+                    layer.selected = true;
+                } catch (e) {}
+                layer.applyPreset(presetFile);
+            } finally {
+                for (var r = 0; r < prevSelection.length; r++) {
+                    try {
+                        prevSelection[r].layer.selected = prevSelection[r].selected;
+                    } catch (e) {}
+                }
+            }
+
+            var afterEffects = snapshotLayerEffects(layer);
+
+            return {
+                applied: true,
+                layerId: (layer.id !== undefined && layer.id !== null) ? layer.id : layer.index,
+                layerIndex: layer.index,
+                layerName: layer.name,
+                presetPath: normalizedPath,
+                before: {
+                    effectCount: beforeEffects.count,
+                    effects: beforeEffects.names
+                },
+                after: {
+                    effectCount: afterEffects.count,
+                    effects: afterEffects.names
+                },
+                addedEffectCount: Math.max(0, afterEffects.count - beforeEffects.count)
+            };
+        });
+    }
+
+    function updateEffect(params) {
+        return withUndo("AE Bridge: ae_update_effect", function () {
+            if (!params || (params.effect === undefined || params.effect === null || params.effect === "")) {
+                throw new Error("Effect name, matchName, or 1-based index is required for ae_update_effect.");
+            }
+            if (params.enabled === undefined && params.name === undefined && params.newIndex === undefined) {
+                throw new Error("At least one update field (enabled, name, or newIndex) is required for ae_update_effect.");
+            }
+
+            var comp = findComp(params.compRef);
+            var layer = findLayer(comp, params.layerRef);
+            var fxParade = layer.property("ADBE Effect Parade");
+            var fx = findEffectInLayer(layer, params.effect);
+
+            var previousIndex = fx.propertyIndex;
+            var previousName = fx.name;
+            var previousEnabled = !!fx.enabled;
+
+            // Validate all requested updates BEFORE mutating any properties so a validation
+            // error never leaves the effect partially mutated (AE does not roll back undo groups on throw).
+            var newName = null;
+            if (params.name !== undefined) {
+                newName = String(params.name);
+                if (newName.length === 0) {
+                    throw new Error("Effect name cannot be empty.");
+                }
+            }
+
+            var targetIndex = null;
+            if (params.newIndex !== undefined) {
+                targetIndex = Number(params.newIndex);
+                if (isNaN(targetIndex) || Math.floor(targetIndex) !== targetIndex ||
+                    targetIndex < 1 || targetIndex > fxParade.numProperties) {
+                    throw new Error(
+                        "newIndex " + params.newIndex + " out of range (1-" + fxParade.numProperties + ") on layer '" + layer.name + "'."
+                    );
+                }
+                if (typeof fx.moveTo !== "function") {
+                    throw new Error("Effect '" + fx.name + "' does not support moveTo() reordering.");
+                }
+            }
+
+            if (params.enabled !== undefined) {
+                fx.enabled = Boolean(params.enabled);
+            }
+
+            if (newName !== null) {
+                fx.name = newName;
+            }
+
+            if (targetIndex !== null && targetIndex !== fx.propertyIndex) {
+                fx.moveTo(targetIndex);
+                // Re-acquire reference because PropertyBase.moveTo() invalidates sibling/moved references in AE
+                fx = fxParade.property(targetIndex);
+            }
+
+            return {
+                name: fx.name,
+                matchName: fx.matchName,
+                index: fx.propertyIndex,
+                enabled: !!fx.enabled,
+                previousIndex: previousIndex,
+                previousName: previousName,
+                previousEnabled: previousEnabled
+            };
+        });
     }
 
     function removeEffect(params) {
@@ -287,6 +431,10 @@
     h.setEffectProperty = setEffectProperty;
     h.ae_list_layer_effects = listLayerEffects;
     h.listLayerEffects = listLayerEffects;
+    h.ae_apply_preset = applyPreset;
+    h.applyPreset = applyPreset;
+    h.ae_update_effect = updateEffect;
+    h.updateEffect = updateEffect;
     h.ae_remove_effect = removeEffect;
     h.removeEffect = removeEffect;
 })();
