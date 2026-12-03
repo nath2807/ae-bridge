@@ -236,7 +236,7 @@
     }
 
     function replaceFootage(params) {
-        return withUndo("Replace Footage", function () {
+        return withUndo("AE Bridge: ae_replace_footage", function () {
             if (!params || params.itemId === undefined) {
                 throw new Error("itemId is required for replaceFootage.");
             }
@@ -254,7 +254,14 @@
                 throw new Error("Replacement file does not exist: '" + clean + "'.");
             }
 
-            item.replace(f);
+            var isSequence = !!params.sequence;
+            var forceAlphabetical = !!params.forceAlphabetical;
+
+            if (isSequence) {
+                item.replaceWithSequence(f, forceAlphabetical);
+            } else {
+                item.replace(f);
+            }
 
             return {
                 id: item.id,
@@ -263,7 +270,82 @@
                 width: item.width,
                 height: item.height,
                 duration: item.duration,
-                frameRate: item.frameRate
+                frameRate: item.frameRate,
+                sequence: isSequence,
+                forceAlphabetical: isSequence ? forceAlphabetical : false
+            };
+        });
+    }
+
+    function setProxy(params) {
+        return withUndo("AE Bridge: ae_set_proxy", function () {
+            if (!params || !params.action) {
+                throw new Error("action is required for ae_set_proxy ('set', 'toggle', or 'clear').");
+            }
+            var action = String(params.action);
+            if (action !== "set" && action !== "toggle" && action !== "clear") {
+                throw new Error("Invalid proxy action: '" + action + "'. Expected 'set', 'toggle', or 'clear'.");
+            }
+
+            var item = findItem({ itemId: params.itemId, itemName: params.itemName });
+            if (!(item instanceof AVItem)) {
+                throw new Error("Item '" + item.name + "' (ID " + item.id + ") is not an AVItem (FootageItem or CompItem) and cannot use a proxy.");
+            }
+
+            var isSequence = false;
+            var forceAlphabetical = false;
+
+            if (action === "set") {
+                if (!params.proxyPath) {
+                    throw new Error("proxyPath is required when action is 'set'.");
+                }
+                var cleanProxy = cleanPath(params.proxyPath);
+                var proxyFile = new File(cleanProxy);
+                if (!proxyFile.exists) {
+                    throw new Error("Proxy file does not exist: '" + cleanProxy + "'.");
+                }
+
+                isSequence = !!params.sequence;
+                forceAlphabetical = !!params.forceAlphabetical;
+
+                if (isSequence) {
+                    item.setProxyWithSequence(proxyFile, forceAlphabetical);
+                } else {
+                    item.setProxy(proxyFile);
+                }
+
+                if (typeof params.useProxy === "boolean") {
+                    item.useProxy = params.useProxy;
+                }
+            } else if (action === "toggle") {
+                if (typeof params.useProxy !== "boolean") {
+                    throw new Error("useProxy (boolean) is required when action is 'toggle'.");
+                }
+                if (!item.proxySource) {
+                    throw new Error("Item '" + item.name + "' (ID " + item.id + ") has no proxy attached. Attach one first using action='set'.");
+                }
+                item.useProxy = params.useProxy;
+            } else {
+                // action === "clear"
+                item.setProxyToNone();
+            }
+
+            var resolvedProxyFile = null;
+            try {
+                if (item.proxySource && item.proxySource.file && item.proxySource.file.fsName) {
+                    resolvedProxyFile = cleanPath(item.proxySource.file.fsName);
+                }
+            } catch (eProxyFile) {}
+
+            return {
+                action: action,
+                id: item.id,
+                name: item.name,
+                hasProxy: !!item.proxySource,
+                useProxy: !!item.useProxy,
+                sequence: isSequence,
+                forceAlphabetical: isSequence ? forceAlphabetical : false,
+                proxyFile: resolvedProxyFile
             };
         });
     }
@@ -359,6 +441,8 @@
     h.interpretFootage = interpretFootage;
     h.ae_replace_footage = replaceFootage;
     h.replaceFootage = replaceFootage;
+    h.ae_set_proxy = setProxy;
+    h.setProxy = setProxy;
     h.ae_create_comp_from_footage = createCompFromFootage;
     h.createCompFromFootage = createCompFromFootage;
 })();

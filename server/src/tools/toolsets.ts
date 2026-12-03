@@ -175,7 +175,7 @@ export const TOOL_METADATA: Record<string, ToolMetadata> = {
   list_toolsets: meta("core", true),
   ae_undo: meta("core", false),
 
-  // ---- project (40 tools) ----
+  // ---- project (47 tools) ----
   ae_save_project: meta("project", false),
   ae_open_project: meta("project", false, true),
   ae_new_project: meta("project", false, true),
@@ -186,11 +186,18 @@ export const TOOL_METADATA: Record<string, ToolMetadata> = {
   ae_checkpoint: meta("project", false),
   ae_list_checkpoints: meta("project", true),
   ae_restore_checkpoint: meta("project", false, true),
+  ae_cleanup_project: meta("project", false, true),
+  ae_get_project_color_settings: meta("project", true),
+  ae_set_project_color_settings: meta("project", false),
+  ae_audit_missing_assets: meta("project", true),
+  ae_manage_project_item: meta("project", false),
+  ae_close_project: meta("project", false, true),
   ae_import_files: meta("project", false),
   ae_import_folder: meta("project", false),
   ae_list_footage: meta("project", true),
   ae_interpret_footage: meta("project", false),
   ae_replace_footage: meta("project", false),
+  ae_set_proxy: meta("project", false),
   ae_create_comp_from_footage: meta("project", false),
   ae_analyze_assets: meta("project", true),
   ae_create_comp: meta("project", false),

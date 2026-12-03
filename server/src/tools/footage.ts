@@ -2,6 +2,7 @@ import { z } from "zod";
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { callAE } from "../bridge.js";
 import { toolSuccess, toolError } from "./schemas.js";
+import { validateAllowedPath } from "../utils/toolSafety.js";
 
 export function registerFootageTools(server: McpServer): void {
   // 1. ae_import_files
@@ -82,14 +83,30 @@ export function registerFootageTools(server: McpServer): void {
   // 5. ae_replace_footage
   server.tool(
     "ae_replace_footage",
-    "Replace a footage item's source file with a new file path while preserving all timeline uses and layer edits.",
+    "Replace a footage item's source file (or numbered image sequence when sequence=true) with a new path while preserving all timeline uses and layer edits. Enforces AE_BRIDGE_ALLOWED_DIRS when configured.",
     {
       itemId: z.number().int().describe("Project item ID of the footage to replace"),
-      newPath: z.string().describe("Absolute path to the replacement file")
+      newPath: z.string().min(1).describe("Path to the replacement file (or first frame of an image sequence when sequence=true)"),
+      sequence: z
+        .boolean()
+        .optional()
+        .default(false)
+        .describe("When true, replaces footage with an image sequence via replaceWithSequence()"),
+      forceAlphabetical: z
+        .boolean()
+        .optional()
+        .default(false)
+        .describe("When true with sequence=true, forces alphabetical frame ordering")
     },
     async (params) => {
       try {
-        const result = await callAE("ae_replace_footage", params);
+        const validatedPath = validateAllowedPath(params.newPath).replace(/\\/g, "/");
+        const result = await callAE("ae_replace_footage", {
+          itemId: params.itemId,
+          newPath: validatedPath,
+          sequence: params.sequence,
+          forceAlphabetical: params.forceAlphabetical
+        });
         return toolSuccess(result);
       } catch (err) {
         return toolError(err);
@@ -97,7 +114,80 @@ export function registerFootageTools(server: McpServer): void {
     }
   );
 
-  // 6. ae_create_comp_from_footage
+  // 6. ae_set_proxy
+  server.tool(
+    "ae_set_proxy",
+    "Attach, toggle, or clear a proxy on an AVItem (FootageItem or CompItem) using setProxy, setProxyWithSequence, useProxy, or setProxyToNone. Validates proxyPath against AE_BRIDGE_ALLOWED_DIRS.",
+    {
+      action: z
+        .enum(["set", "toggle", "clear"])
+        .describe("Proxy action: 'set' attaches a proxy file/sequence, 'toggle' sets useProxy on an attached proxy, 'clear' removes the proxy"),
+      itemId: z
+        .number()
+        .int()
+        .positive()
+        .optional()
+        .describe("Project item ID of the AVItem (footage or comp)"),
+      itemName: z
+        .string()
+        .min(1)
+        .optional()
+        .describe("Project item name of the AVItem when itemId is omitted"),
+      proxyPath: z
+        .string()
+        .min(1)
+        .optional()
+        .describe("Path to proxy media file or first frame of sequence (required for action='set'; validated against AE_BRIDGE_ALLOWED_DIRS)"),
+      sequence: z
+        .boolean()
+        .optional()
+        .default(false)
+        .describe("When true with action='set', attaches proxy as an image sequence via setProxyWithSequence()"),
+      forceAlphabetical: z
+        .boolean()
+        .optional()
+        .default(false)
+        .describe("When true with sequence=true, forces alphabetical sequence ordering"),
+      useProxy: z
+        .boolean()
+        .optional()
+        .describe("Enable or disable proxy usage (required for action='toggle'; optional override after action='set')")
+    },
+    async (params) => {
+      try {
+        if (params.itemId === undefined && !params.itemName) {
+          throw new Error("itemId or itemName is required for ae_set_proxy.");
+        }
+
+        let validatedProxyPath: string | undefined;
+        if (params.action === "set") {
+          if (!params.proxyPath) {
+            throw new Error("proxyPath is required when action is 'set'.");
+          }
+          validatedProxyPath = validateAllowedPath(params.proxyPath).replace(/\\/g, "/");
+        } else if (params.action === "toggle") {
+          if (typeof params.useProxy !== "boolean") {
+            throw new Error("useProxy (boolean) is required when action is 'toggle'.");
+          }
+        }
+
+        const result = await callAE("ae_set_proxy", {
+          action: params.action,
+          ...(params.itemId !== undefined ? { itemId: params.itemId } : {}),
+          ...(params.itemName !== undefined ? { itemName: params.itemName } : {}),
+          ...(validatedProxyPath !== undefined ? { proxyPath: validatedProxyPath } : {}),
+          sequence: params.sequence,
+          forceAlphabetical: params.forceAlphabetical,
+          ...(params.useProxy !== undefined ? { useProxy: params.useProxy } : {})
+        });
+        return toolSuccess(result);
+      } catch (err) {
+        return toolError(err);
+      }
+    }
+  );
+
+  // 7. ae_create_comp_from_footage
   server.tool(
     "ae_create_comp_from_footage",
     "Create a new composition from one or multiple footage items, optionally sequencing them sequentially.",
