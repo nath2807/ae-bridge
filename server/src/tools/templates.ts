@@ -5,6 +5,58 @@ import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { callAE } from "../bridge.js";
 import { compRefSchema, layerRefSchema, propertyPathSchema, colorSchema, toolSuccess, toolError } from "./schemas.js";
 import { getDefaultRenderDir, RENDER_PRESETS } from "./render.js";
+import { validateAllowedPath } from "../utils/toolSafety.js";
+
+const alternateSourceSchema = z
+  .object({
+    itemId: z.number().int().optional().describe("Project item ID of the replacement FootageItem or CompItem"),
+    itemName: z.string().min(1).optional().describe("Project item name of the replacement FootageItem or CompItem")
+  })
+  .describe("Project FootageItem or CompItem reference to assign via setAlternateSource (AE 22.0+)");
+
+async function resolveValidatedMogrtPath(params: {
+  compRef?: { compId?: number; compName?: string };
+  outputPath?: string;
+}): Promise<string> {
+  if (params.outputPath && params.outputPath.trim().length > 0) {
+    return validateAllowedPath(params.outputPath).replace(/\\/g, "/");
+  }
+
+  const comp = (await callAE("getComp", { compRef: params.compRef })) as { name: string };
+  const safeName = comp.name.replace(/[<>:"/\\|?*]/g, "_");
+  const defaultDir = getDefaultRenderDir();
+  const defaultTarget = path.join(defaultDir, `${safeName}.mogrt`);
+  return validateAllowedPath(defaultTarget).replace(/\\/g, "/");
+}
+
+async function resolveCsvContent(csvData: string): Promise<string> {
+  // Multiline strings are always inline CSV data, never file paths
+  if (csvData.includes("\n") || csvData.includes("\r")) {
+    return csvData;
+  }
+
+  const trimmed = csvData.trim();
+  const looksLikePath =
+    path.isAbsolute(trimmed) ||
+    /[\\/]/.test(trimmed) ||
+    /^\.\.?$/.test(trimmed) ||
+    /\.csv$/i.test(trimmed);
+
+  if (looksLikePath) {
+    const validatedPath = validateAllowedPath(trimmed);
+    if (fs.existsSync(validatedPath)) {
+      return fs.promises.readFile(validatedPath, "utf-8");
+    }
+    return csvData;
+  }
+
+  if (trimmed.length > 0 && fs.existsSync(trimmed)) {
+    const validatedPath = validateAllowedPath(trimmed);
+    return fs.promises.readFile(validatedPath, "utf-8");
+  }
+
+  return csvData;
+}
 
 export function parseCsvData(
   csvContent: string,
@@ -49,16 +101,115 @@ export function registerTemplateTools(server: McpServer): void {
   // 1. ae_add_to_essential_graphics
   server.tool(
     "ae_add_to_essential_graphics",
-    "Add a property (source text, color, slider, position, scale, opacity) from a layer into the composition's Essential Graphics panel for template packaging.",
+    "Add a layer property (source text, color, slider, position, scale, opacity) or an AVLayer Media Replacement dropzone (AE 18.0+, by omitting path or setting mediaReplacement: true) into the composition's Essential Graphics panel, and optionally set comp.motionGraphicsTemplateName (AE 15.0+).",
     {
       compRef: compRefSchema.optional(),
-      layerRef: layerRefSchema.describe("Target layer containing the property"),
-      path: propertyPathSchema.describe("Path to animatable property (e.g. ['Text', 'Source Text'] or 'opacity')"),
-      label: z.string().optional().describe("Display label in Essential Graphics panel (defaults to property name)")
+      layerRef: layerRefSchema.describe("Target layer containing the property, or AVLayer to expose as a Media Replacement dropzone"),
+      path: propertyPathSchema
+        .optional()
+        .describe("Path to animatable property (e.g. ['Text', 'Source Text'] or 'opacity'). Omit (or set mediaReplacement: true) to add the AVLayer as an Essential Graphics Media Replacement dropzone (AE 18.0+)."),
+      mediaReplacement: z
+        .boolean()
+        .optional()
+        .describe("When true (or when path is omitted), adds the target AVLayer as an Essential Graphics Media Replacement dropzone (AE 18.0+)."),
+      label: z.string().optional().describe("Display label in Essential Graphics panel (defaults to property name or layer name for media replacement)"),
+      templateName: z
+        .string()
+        .min(1)
+        .optional()
+        .describe("Optional template name to assign to comp.motionGraphicsTemplateName (AE 15.0+).")
     },
     async (params) => {
       try {
+        const hasPath =
+          params.path !== undefined &&
+          !(typeof params.path === "string" && params.path === "") &&
+          !(Array.isArray(params.path) && params.path.length === 0);
+
+        if (params.mediaReplacement === false && !hasPath) {
+          throw new Error("Property path is required for ae_add_to_essential_graphics when mediaReplacement is false.");
+        }
+
         const result = await callAE("ae_add_to_essential_graphics", params);
+        return toolSuccess(result);
+      } catch (err) {
+        return toolError(err);
+      }
+    }
+  );
+
+  // 1b. ae_list_essential_properties
+  server.tool(
+    "ae_list_essential_properties",
+    "Inspect Essential Properties (ADBE Layer Overrides) on a precomp AVLayer, returning structured index, name, matchName, value, valueType, isModified, canSetAlternateSource, and AE 22.0+ sourceLayerName/sourcePropertyName.",
+    {
+      compRef: compRefSchema.optional(),
+      layerRef: layerRefSchema.describe("Target precomp AVLayer whose Essential Properties should be listed")
+    },
+    async (params) => {
+      try {
+        const result = await callAE("ae_list_essential_properties", params);
+        return toolSuccess(result);
+      } catch (err) {
+        return toolError(err);
+      }
+    }
+  );
+
+  // 1c. ae_set_essential_property
+  server.tool(
+    "ae_set_essential_property",
+    "Override an Essential Property inside a precomp AVLayer's ADBE Layer Overrides by index or name: set a value, expression, expressionEnabled flag, or alternate footage/comp media source (AE 22.0+ setAlternateSource).",
+    {
+      compRef: compRefSchema.optional(),
+      layerRef: layerRefSchema.describe("Target precomp AVLayer containing Essential Properties"),
+      propertyIndex: z
+        .number()
+        .int()
+        .min(1)
+        .optional()
+        .describe("1-based index of the Essential Property inside ADBE Layer Overrides (provide propertyIndex or propertyName)"),
+      propertyName: z
+        .string()
+        .min(1)
+        .optional()
+        .describe("Display name or matchName of the Essential Property inside ADBE Layer Overrides (provide propertyIndex or propertyName)"),
+      value: z
+        .union([z.number(), z.string(), z.boolean(), z.array(z.number())])
+        .optional()
+        .describe("Static override value to set on the Essential Property (numbers, arrays, hex/RGB colors, booleans, or text strings)"),
+      expression: z
+        .string()
+        .optional()
+        .describe("Expression string to assign to the Essential Property (pass empty string '' to clear)"),
+      expressionEnabled: z
+        .boolean()
+        .optional()
+        .describe("Optional flag to enable or disable the expression on the Essential Property"),
+      alternateSource: alternateSourceSchema.optional()
+    },
+    async (params) => {
+      try {
+        if (params.propertyIndex === undefined && !params.propertyName) {
+          throw new Error("Must specify either propertyIndex or propertyName for ae_set_essential_property.");
+        }
+        if (
+          params.value === undefined &&
+          params.expression === undefined &&
+          params.expressionEnabled === undefined &&
+          params.alternateSource === undefined
+        ) {
+          throw new Error("Must specify at least one of value, expression, expressionEnabled, or alternateSource.");
+        }
+        if (
+          params.alternateSource !== undefined &&
+          params.alternateSource.itemId === undefined &&
+          !params.alternateSource.itemName
+        ) {
+          throw new Error("alternateSource must specify itemId or itemName.");
+        }
+
+        const result = await callAE("ae_set_essential_property", params);
         return toolSuccess(result);
       } catch (err) {
         return toolError(err);
@@ -76,13 +227,7 @@ export function registerTemplateTools(server: McpServer): void {
     },
     async (params) => {
       try {
-        const comp = (await callAE("getComp", { compRef: params.compRef })) as { name: string };
-        const safeName = comp.name.replace(/[<>:"/\\|?*]/g, "_");
-        const defaultDir = getDefaultRenderDir();
-        const targetPath = params.outputPath
-          ? path.resolve(params.outputPath).replace(/\\/g, "/")
-          : path.join(defaultDir, `${safeName}.mogrt`).replace(/\\/g, "/");
-
+        const targetPath = await resolveValidatedMogrtPath(params);
         const result = await callAE("ae_export_mogrt", {
           compRef: params.compRef,
           outputPath: targetPath
@@ -152,7 +297,9 @@ export function registerTemplateTools(server: McpServer): void {
           const renderDir = getDefaultRenderDir();
           const queuedItems = [];
           for (const v of result.versions) {
-            const outPath = path.join(renderDir, `${v.compName}_${params.render.preset}.mov`).replace(/\\/g, "/");
+            const outPath = validateAllowedPath(
+              path.join(renderDir, `${v.compName}_${params.render.preset}.mov`)
+            ).replace(/\\/g, "/");
             const rRes = await callAE("ae_render", {
               compRef: { compId: v.compId },
               preset: params.render.preset,
@@ -182,20 +329,14 @@ export function registerTemplateTools(server: McpServer): void {
   // 5. ae_render_mogrt
   server.tool(
     "ae_render_mogrt",
-    "Package and export a composition containing Essential Graphics controls into a Motion Graphics Template (.mogrt) file for Premiere Pro.",
+    "Package and export a composition containing Essential Graphics controls into a Motion Graphics Template (.mogrt) file for Premiere Pro (backwards-compatible alias of ae_export_mogrt).",
     {
       compRef: compRefSchema.optional(),
       outputPath: z.string().optional().describe("Destination .mogrt file path. Defaults to <Videos>/ae-bridge-renders/<compName>.mogrt")
     },
     async (params) => {
       try {
-        const comp = (await callAE("getComp", { compRef: params.compRef })) as { name: string };
-        const safeName = comp.name.replace(/[<>:"/\\|?*]/g, "_");
-        const defaultDir = getDefaultRenderDir();
-        const targetPath = params.outputPath
-          ? path.resolve(params.outputPath).replace(/\\/g, "/")
-          : path.join(defaultDir, `${safeName}.mogrt`).replace(/\\/g, "/");
-
+        const targetPath = await resolveValidatedMogrtPath(params);
         const result = await callAE("ae_export_mogrt", {
           compRef: params.compRef,
           outputPath: targetPath
@@ -221,14 +362,16 @@ export function registerTemplateTools(server: McpServer): void {
     },
     async (params) => {
       try {
-        let content = params.csvData;
-        if (fs.existsSync(params.csvData)) {
-          content = await fs.promises.readFile(params.csvData, "utf-8");
-        }
+        const content = await resolveCsvContent(params.csvData);
 
         const rows = parseCsvData(content, params.suffixColumn || "id");
         if (rows.length === 0) {
           throw new Error("No data rows found in CSV data.");
+        }
+
+        if (params.render && params.render.preset) {
+          // Validate render output directory before mutating AE project
+          validateAllowedPath(getDefaultRenderDir());
         }
 
         const result = (await callAE("ae_generate_versions", {
@@ -246,7 +389,9 @@ export function registerTemplateTools(server: McpServer): void {
           const renderDir = getDefaultRenderDir();
           const queuedItems = [];
           for (const v of result.versions) {
-            const outPath = path.join(renderDir, `${v.compName}_${params.render.preset}.mov`).replace(/\\/g, "/");
+            const outPath = validateAllowedPath(
+              path.join(renderDir, `${v.compName}_${params.render.preset}.mov`)
+            ).replace(/\\/g, "/");
             const rRes = await callAE("ae_render", {
               compRef: { compId: v.compId },
               preset: params.render.preset,

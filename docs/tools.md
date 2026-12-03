@@ -4,8 +4,8 @@
 > Do not edit manually — run `npm --prefix server run docs:tools` (or `npm --prefix server run docs`) to regenerate.
 
 Complete reference for all **188 MCP tools** organized across **12 domain toolsets**:
-- **Read-Only**: 53 tools
-- **Mutating**: 121 tools
+- **Read-Only**: 52 tools
+- **Mutating**: 122 tools
 - **Mutating (Destructive)**: 14 tools
 
 ## Toolset Selection (`AE_BRIDGE_TOOLSETS`)
@@ -30,9 +30,9 @@ Control which toolsets are exposed to MCP clients via the `AE_BRIDGE_TOOLSETS` e
 | [`effects`](#toolset-effects) | Yes | 17 | 4 | 11 | 2 | Native effects, Lumetri color grading, LUTs, cinematic look stacks, distortions, optical light effects, particle systems, procedural backgrounds, and compositing finish passes. |
 | [`animation`](#toolset-animation) | Yes | 22 | 5 | 16 | 1 | Property introspection, keyframes, expressions, motion presets, easing curves, layer staggering, expression controls/rigs, transitions, and time remapping/speed ramping. |
 | [`3D`](#toolset-3d) | Opt-in | 20 | 1 | 19 | 0 | 3D renderers, layer extrusion, PBR materials, 3D model import, 3D primitives, cameras/rigs/DoF, lighting rigs, environment lights, and preset 3D scenes. |
-| [`render`](#toolset-render) | Yes | 17 | 4 | 12 | 1 | AME/Render Queue rendering, non-blocking headless aerender jobs, frame/GIF export, draft/final quality presets, Essential Graphics, MOGRTs, and CSV batch versioning. |
+| [`render`](#toolset-render) | Yes | 19 | 5 | 13 | 1 | AME/Render Queue rendering, non-blocking headless aerender jobs, frame/GIF export, draft/final quality presets, Essential Graphics, MOGRTs, and CSV batch versioning. |
 | [`audio`](#toolset-audio) | Opt-in | 8 | 0 | 8 | 0 | Audio gain, fades, dialogue ducking, audio-to-keyframes, composition/layer markers, beat detection, and audio-reactive visualizers. |
-| [`qa`](#toolset-qa) | Yes | 15 | 13 | 2 | 0 | Automated QA diagnostics, bounding boxes, timeline summaries, preview frames/contact sheets, computer vision optical metrics, and reference palette matching. |
+| [`qa`](#toolset-qa) | Yes | 13 | 11 | 2 | 0 | Automated QA diagnostics, bounding boxes, timeline summaries, preview frames/contact sheets, computer vision optical metrics, and reference palette matching. |
 | [`blender`](#toolset-blender) | Opt-in | 17 | 5 | 11 | 1 | Headless Blender photoreal 3D rendering, SceneSpec validation, Poly Haven HDRIs, and Blender-to-AE depth/camera synchronization. |
 
 ---
@@ -1888,7 +1888,7 @@ List all available high-level 3D motion graphics scene presets with their design
 
 **Render, Export & Templates** — AME/Render Queue rendering, non-blocking headless aerender jobs, frame/GIF export, draft/final quality presets, Essential Graphics, MOGRTs, and CSV batch versioning.
 
-**Default Enabled**: Yes · **Tools**: 17
+**Default Enabled**: Yes · **Tools**: 19
 
 | Tool | Classification | Description |
 |---|---|---|
@@ -1902,11 +1902,13 @@ List all available high-level 3D motion graphics scene presets with their design
 | [`ae_render_job_list`](#ae_render_job_list) | Read-Only | List all tracked background aerender jobs with their status, progress, and output paths. |
 | [`ae_export_frame`](#ae_export_frame) | Mutating | Export a high-resolution still frame as PNG or JPG to disk and return as MCP image. |
 | [`ae_export_gif`](#ae_export_gif) | Mutating | Export a sequence of frames from a composition and compile an animated GIF (or PNG sequence with instructions if animated GIF encoding is unsupported). |
-| [`ae_add_to_essential_graphics`](#ae_add_to_essential_graphics) | Mutating | Add a property (source text, color, slider, position, scale, opacity) from a layer into the composition's Essential Graphics panel for template packaging. |
+| [`ae_add_to_essential_graphics`](#ae_add_to_essential_graphics) | Mutating | Add a layer property (source text, color, slider, position, scale, opacity) or an AVLayer Media Replacement dropzone (AE 18.0+, by omitting path or setting mediaReplacement: true) into the composition's Essential Graphics panel, and optionally set comp.motionGraphicsTemplateName (AE 15.0+). |
+| [`ae_list_essential_properties`](#ae_list_essential_properties) | Read-Only | Inspect Essential Properties (ADBE Layer Overrides) on a precomp AVLayer, returning structured index, name, matchName, value, valueType, isModified, canSetAlternateSource, and AE 22.0+ sourceLayerName/sourcePropertyName. |
+| [`ae_set_essential_property`](#ae_set_essential_property) | Mutating | Override an Essential Property inside a precomp AVLayer's ADBE Layer Overrides by index or name: set a value, expression, expressionEnabled flag, or alternate footage/comp media source (AE 22.0+ setAlternateSource). |
 | [`ae_export_mogrt`](#ae_export_mogrt) | Mutating | Export a composition packaged with Essential Graphics controls as a Motion Graphics Template (.mogrt) for Premiere Pro. |
 | [`ae_replace_text_batch`](#ae_replace_text_batch) | Mutating | Perform atomic batch text replacement across multiple text layers within a composition in a single operation. |
 | [`ae_generate_versions`](#ae_generate_versions) | Mutating | Data-driven versioning: duplicate a master composition per row, apply text and color overrides, organize into a 'Versions' folder, and optionally queue all versions for rendering. |
-| [`ae_render_mogrt`](#ae_render_mogrt) | Mutating | Package and export a composition containing Essential Graphics controls into a Motion Graphics Template (.mogrt) file for Premiere Pro. |
+| [`ae_render_mogrt`](#ae_render_mogrt) | Mutating | Package and export a composition containing Essential Graphics controls into a Motion Graphics Template (.mogrt) file for Premiere Pro (backwards-compatible alias of ae_export_mogrt). |
 | [`ae_batch_csv_replace`](#ae_batch_csv_replace) | Mutating | Data-driven video generation: parse a CSV table (string or file path), duplicate a master composition per row with text and color overrides, and optionally queue all variants for rendering. |
 | [`ae_set_quality_mode`](#ae_set_quality_mode) | Mutating | Switch After Effects render quality mode between 'draft' (8bpc, 1/2 resolution factor, motion blur disabled for fast responsive scrubbing) and 'final' (32bpc or 16bpc deep color, linear blending enabled, motion blur enabled for comp + animated layers, 180 shutter angle, -90 shutter phase, 16 samples per frame, full resolution, Advanced 3D renderer). |
 
@@ -2033,14 +2035,44 @@ Export a sequence of frames from a composition and compile an animated GIF (or P
 
 **Toolset**: `render` · **Classification**: Mutating · **Category**: Essential Graphics & Templates
 
-Add a property (source text, color, slider, position, scale, opacity) from a layer into the composition's Essential Graphics panel for template packaging.
+Add a layer property (source text, color, slider, position, scale, opacity) or an AVLayer Media Replacement dropzone (AE 18.0+, by omitting path or setting mediaReplacement: true) into the composition's Essential Graphics panel, and optionally set comp.motionGraphicsTemplateName (AE 15.0+).
 
 | Parameter | Type | Required | Description | Default |
 |---|---|---|---|---|
 | `compRef` | `object` | No | Reference to a composition (by ID or name). If omitted, the active composition is used. | - |
-| `layerRef` | `object` | **Yes** | Target layer containing the property | - |
-| `path` | `string \| array` | **Yes** | Path to animatable property (e.g. ['Text', 'Source Text'] or 'opacity') | - |
-| `label` | `string` | No | Display label in Essential Graphics panel (defaults to property name) | - |
+| `layerRef` | `object` | **Yes** | Target layer containing the property, or AVLayer to expose as a Media Replacement dropzone | - |
+| `path` | `string \| array` | No | Path to animatable property (e.g. ['Text', 'Source Text'] or 'opacity'). Omit (or set mediaReplacement: true) to add the AVLayer as an Essential Graphics Media Replacement dropzone (AE 18.0+). | - |
+| `mediaReplacement` | `boolean` | No | When true (or when path is omitted), adds the target AVLayer as an Essential Graphics Media Replacement dropzone (AE 18.0+). | - |
+| `label` | `string` | No | Display label in Essential Graphics panel (defaults to property name or layer name for media replacement) | - |
+| `templateName` | `string` | No | Optional template name to assign to comp.motionGraphicsTemplateName (AE 15.0+). | - |
+
+### `ae_list_essential_properties`
+
+**Toolset**: `render` · **Classification**: Read-Only · **Category**: Essential Graphics & Templates
+
+Inspect Essential Properties (ADBE Layer Overrides) on a precomp AVLayer, returning structured index, name, matchName, value, valueType, isModified, canSetAlternateSource, and AE 22.0+ sourceLayerName/sourcePropertyName.
+
+| Parameter | Type | Required | Description | Default |
+|---|---|---|---|---|
+| `compRef` | `object` | No | Reference to a composition (by ID or name). If omitted, the active composition is used. | - |
+| `layerRef` | `object` | **Yes** | Target precomp AVLayer whose Essential Properties should be listed | - |
+
+### `ae_set_essential_property`
+
+**Toolset**: `render` · **Classification**: Mutating · **Category**: Essential Graphics & Templates
+
+Override an Essential Property inside a precomp AVLayer's ADBE Layer Overrides by index or name: set a value, expression, expressionEnabled flag, or alternate footage/comp media source (AE 22.0+ setAlternateSource).
+
+| Parameter | Type | Required | Description | Default |
+|---|---|---|---|---|
+| `compRef` | `object` | No | Reference to a composition (by ID or name). If omitted, the active composition is used. | - |
+| `layerRef` | `object` | **Yes** | Target precomp AVLayer containing Essential Properties | - |
+| `propertyIndex` | `integer` | No | 1-based index of the Essential Property inside ADBE Layer Overrides (provide propertyIndex or propertyName) | - |
+| `propertyName` | `string` | No | Display name or matchName of the Essential Property inside ADBE Layer Overrides (provide propertyIndex or propertyName) | - |
+| `value` | `number \| string \| boolean \| array` | No | Static override value to set on the Essential Property (numbers, arrays, hex/RGB colors, booleans, or text strings) | - |
+| `expression` | `string` | No | Expression string to assign to the Essential Property (pass empty string '' to clear) | - |
+| `expressionEnabled` | `boolean` | No | Optional flag to enable or disable the expression on the Essential Property | - |
+| `alternateSource` | `object` | No | Project FootageItem or CompItem reference to assign via setAlternateSource (AE 22.0+) | - |
 
 ### `ae_export_mogrt`
 
@@ -2080,7 +2112,7 @@ Data-driven versioning: duplicate a master composition per row, apply text and c
 
 **Toolset**: `render` · **Classification**: Mutating · **Category**: Essential Graphics & Templates
 
-Package and export a composition containing Essential Graphics controls into a Motion Graphics Template (.mogrt) file for Premiere Pro.
+Package and export a composition containing Essential Graphics controls into a Motion Graphics Template (.mogrt) file for Premiere Pro (backwards-compatible alias of ae_export_mogrt).
 
 | Parameter | Type | Required | Description | Default |
 |---|---|---|---|---|
@@ -2236,7 +2268,7 @@ Perform volume peak detection and rhythmic beat analysis on an audio track. Esti
 
 **QA, Preview & Vision** — Automated QA diagnostics, bounding boxes, timeline summaries, preview frames/contact sheets, computer vision optical metrics, and reference palette matching.
 
-**Default Enabled**: Yes · **Tools**: 15
+**Default Enabled**: Yes · **Tools**: 13
 
 | Tool | Classification | Description |
 |---|---|---|
@@ -2245,10 +2277,8 @@ Perform volume peak detection and rhythmic beat analysis on an audio track. Esti
 | [`ae_preview_layer_isolated`](#ae_preview_layer_isolated) | Read-Only | Temporarily solo a single layer, render a preview frame, and cleanly restore all layer solo switches. Useful for inspecting titles, masks, shapes or particle elements in isolation. |
 | [`ae_set_preview_time`](#ae_set_preview_time) | Mutating | Move the After Effects composition timeline playhead (current time) to a specific time in seconds. |
 | [`ae_get_layer_bounds`](#ae_get_layer_bounds) | Read-Only | Calculate composition-space 2D bounding boxes (left, top, right, bottom, width, height) and opacity for all visible/active layers at a specific time (or current playhead). 3D layers are flagged with approximate bounding box. |
-| [`ae_qa_check`](#ae_qa_check) | Read-Only | Run an automated quality assurance inspection across a composition: checks action-safe (90% / 5% inset) and title-safe (80% / 10% inset) margins, off-screen or clipped typography, overlapping text layers, broken expressions, missing footage assets, AE 24.0+ missing/substituted fonts, comp delivery specs (pixelAspect, resolutionFactor, optional expectedFps/expectedResolution), disabled effects, wasted 0-opacity layers, out-of-bounds keyframes, rapid flicker (<4 frames), tiny text (<24px at 1080p), low contrast (<3:1), and static openings. Returns a structured report with severity, category, and actionable suggested fixes. |
+| [`ae_qa_check`](#ae_qa_check) | Read-Only | Run an automated quality assurance inspection across a composition: checks for title-safe violations (10% margins), off-screen or clipped typography, overlapping text layers, broken expressions, missing footage assets, disabled effects, wasted 0-opacity layers, out-of-bounds keyframes, rapid flicker (<4 frames), tiny text (<24px at 1080p), low contrast (<3:1), and static openings. Returns a structured report with severity, category, and actionable suggested fixes. |
 | [`ae_timeline_summary`](#ae_timeline_summary) | Read-Only | Generate a structured, human-readable timeline summary of the composition: layers in stacking order with their in/out times, layer types, 3D status, keyframed properties and ranges, active effects, and expressions. Provides a quick mental model of the entire composition. |
-| [`ae_lint_expressions`](#ae_lint_expressions) | Read-Only | Recursively walk all layer properties across a single composition or the entire project (read-only, no undo group or mutation) to audit expressions and report expression errors, enabled/disabled counts, property paths, matchNames, and expression snippets. |
-| [`ae_compare_frames`](#ae_compare_frames) | Read-Only | Compare two rendered frames pixel-by-pixel using sharp optical diff metrics (meanAbsDiff, rmse, psnr, changedPixelPercent, brightnessDelta, contrastDelta, dimensionMismatch). Compare two timestamps (timeA/timeB) of a comp, two comps (compRefA/compRefB), or two local image files (imagePathA/imagePathB validated against AE_BRIDGE_ALLOWED_DIRS). Optionally returns a diff heatmap or side-by-side image. |
 | [`ae_preview_clip`](#ae_preview_clip) | Read-Only | Sample a specific footage item or video asset across its full duration, producing a multi-frame contact sheet grid labeled with timestamps. |
 | [`ae_analyze_reference`](#ae_analyze_reference) | Read-Only | Analyze a reference image: extracts dominant 6-color palette via k-means clustering, computes average luminance, contrast, saturation, and warm/cool bias, recommends the closest matching built-in style, and generates a ready-to-use custom style JSON. |
 | [`ae_compare_to_reference`](#ae_compare_to_reference) | Read-Only | Create a side-by-side composite comparison between a reference image and the current composition render at a given timestamp. Returns visual comparison file for agent review. |
@@ -2321,14 +2351,12 @@ Calculate composition-space 2D bounding boxes (left, top, right, bottom, width, 
 
 **Toolset**: `qa` · **Classification**: Read-Only · **Category**: Quality Assurance (QA)
 
-Run an automated quality assurance inspection across a composition: checks action-safe (90% / 5% inset) and title-safe (80% / 10% inset) margins, off-screen or clipped typography, overlapping text layers, broken expressions, missing footage assets, AE 24.0+ missing/substituted fonts, comp delivery specs (pixelAspect, resolutionFactor, optional expectedFps/expectedResolution), disabled effects, wasted 0-opacity layers, out-of-bounds keyframes, rapid flicker (<4 frames), tiny text (<24px at 1080p), low contrast (<3:1), and static openings. Returns a structured report with severity, category, and actionable suggested fixes.
+Run an automated quality assurance inspection across a composition: checks for title-safe violations (10% margins), off-screen or clipped typography, overlapping text layers, broken expressions, missing footage assets, disabled effects, wasted 0-opacity layers, out-of-bounds keyframes, rapid flicker (<4 frames), tiny text (<24px at 1080p), low contrast (<3:1), and static openings. Returns a structured report with severity, category, and actionable suggested fixes.
 
 | Parameter | Type | Required | Description | Default |
 |---|---|---|---|---|
 | `compRef` | `object` | No | Reference to a composition (by ID or name). If omitted, the active composition is used. | - |
 | `checkTimes` | `integer \| array` | No | Sample times for layout and collision checks (defaults to 5 evenly spaced sample points) | - |
-| `expectedFps` | `number` | No | Optional expected delivery frame rate in fps (e.g. 24, 29.97, 30, 60). Flags an error if composition frameRate does not match | - |
-| `expectedResolution` | `array` | No | Optional expected delivery resolution [width, height] in pixels (e.g. [1920, 1080]). Flags an error if composition dimensions do not match | - |
 | `includePreview` | `boolean` | No | If true, captures a rendered preview frame of the composition and includes it as an MCP image payload alongside the QA report | - |
 
 ### `ae_timeline_summary`
@@ -2340,39 +2368,6 @@ Generate a structured, human-readable timeline summary of the composition: layer
 | Parameter | Type | Required | Description | Default |
 |---|---|---|---|---|
 | `compRef` | `object` | No | Reference to a composition (by ID or name). If omitted, the active composition is used. | - |
-
-### `ae_lint_expressions`
-
-**Toolset**: `qa` · **Classification**: Read-Only · **Category**: Quality Assurance (QA)
-
-Recursively walk all layer properties across a single composition or the entire project (read-only, no undo group or mutation) to audit expressions and report expression errors, enabled/disabled counts, property paths, matchNames, and expression snippets.
-
-| Parameter | Type | Required | Description | Default |
-|---|---|---|---|---|
-| `compRef` | `object` | No | Reference to a composition (by ID or name). If omitted, the active composition is used. | - |
-| `scope` | `"comp" \| "project"` | No | Scan scope: 'comp' (single composition) or 'project' (all compositions in project). Defaults to 'comp' when compRef is provided, otherwise 'project' | - |
-| `includeDisabled` | `boolean` | No | If true, includes a 'disabled' array of all disabled expressions (expressionEnabled === false). Expressions with non-empty expressionError are always reported in 'errors' | - |
-| `includeAll` | `boolean` | No | If true, includes an 'expressions' array listing all inspected expressions across the scanned scope (pass includeDisabled: false to limit to enabled expressions) | - |
-
-### `ae_compare_frames`
-
-**Toolset**: `qa` · **Classification**: Read-Only · **Category**: Quality Assurance (QA)
-
-Compare two rendered frames pixel-by-pixel using sharp optical diff metrics (meanAbsDiff, rmse, psnr, changedPixelPercent, brightnessDelta, contrastDelta, dimensionMismatch). Compare two timestamps (timeA/timeB) of a comp, two comps (compRefA/compRefB), or two local image files (imagePathA/imagePathB validated against AE_BRIDGE_ALLOWED_DIRS). Optionally returns a diff heatmap or side-by-side image.
-
-| Parameter | Type | Required | Description | Default |
-|---|---|---|---|---|
-| `compRef` | `object` | No | Shared composition reference when comparing two timestamps (timeA vs timeB). Uses active composition if omitted | - |
-| `compRefA` | `any` | No | First composition reference for two-comp comparison (overrides compRef for frame A) | - |
-| `compRefB` | `any` | No | Second composition reference for two-comp comparison (overrides compRef for frame B) | - |
-| `timeA` | `number` | No | Timestamp in seconds for frame A when capturing from After Effects | - |
-| `timeB` | `number` | No | Timestamp in seconds for frame B when capturing from After Effects | - |
-| `imagePathA` | `string` | No | File path to image A on disk (validated against AE_BRIDGE_ALLOWED_DIRS) | - |
-| `imagePathB` | `string` | No | File path to image B on disk (validated against AE_BRIDGE_ALLOWED_DIRS) | - |
-| `pixelThreshold` | `number` | No | Per-pixel mean RGB absolute difference threshold (0-255) above which a pixel counts as changed (default 5) | `5` |
-| `includeDiffImage` | `boolean` | No | If true, attaches a PNG diff heatmap or side-by-side composite image alongside the JSON metrics | `false` |
-| `diffImageMode` | `"diff" \| "sideBySide"` | No | Visual output mode when includeDiffImage is true: 'diff' (amplified heatmap) or 'sideBySide' (Frame A \| Frame B) | `diff` |
-| `maxWidth` | `integer` | No | Maximum width in pixels for the optional diff/side-by-side output image (default 1280) | `1280` |
 
 ### `ae_preview_clip`
 
