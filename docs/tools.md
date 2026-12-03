@@ -3,9 +3,9 @@
 > Auto-generated directly from the `ae-bridge` tool registry (`server/src/tools/registry.ts` + `server/src/tools/toolsets.ts`).
 > Do not edit manually — run `npm --prefix server run docs:tools` (or `npm --prefix server run docs`) to regenerate.
 
-Complete reference for all **186 MCP tools** organized across **12 domain toolsets**:
+Complete reference for all **188 MCP tools** organized across **12 domain toolsets**:
 - **Read-Only**: 51 tools
-- **Mutating**: 121 tools
+- **Mutating**: 123 tools
 - **Mutating (Destructive)**: 14 tools
 
 ## Toolset Selection (`AE_BRIDGE_TOOLSETS`)
@@ -27,7 +27,7 @@ Control which toolsets are exposed to MCP clients via the `AE_BRIDGE_TOOLSETS` e
 | [`layers`](#toolset-layers) | Yes | 15 | 1 | 12 | 2 | Solid/null layer creation, layer switches, transforms, stacking order, and timeline editing (trim, split, sequence, ripple delete, fit, EDL assembly). |
 | [`text`](#toolset-text) | Yes | 7 | 1 | 6 | 0 | Text layers, title cards, lower thirds, text animators, audio transcription, and kinetic captions. |
 | [`shapes`](#toolset-shapes) | Yes | 1 | 0 | 1 | 0 | Vector shape layers, parametric primitives, Bezier paths, shape operators, and layer masks. |
-| [`effects`](#toolset-effects) | Yes | 17 | 4 | 11 | 2 | Native effects, Lumetri color grading, LUTs, cinematic look stacks, distortions, optical light effects, particle systems, procedural backgrounds, and compositing finish passes. |
+| [`effects`](#toolset-effects) | Yes | 19 | 4 | 13 | 2 | Native effects, Lumetri color grading, LUTs, cinematic look stacks, distortions, optical light effects, particle systems, procedural backgrounds, and compositing finish passes. |
 | [`animation`](#toolset-animation) | Yes | 22 | 5 | 16 | 1 | Property introspection, keyframes, expressions, motion presets, easing curves, layer staggering, expression controls/rigs, transitions, and time remapping/speed ramping. |
 | [`3D`](#toolset-3d) | Opt-in | 20 | 1 | 19 | 0 | 3D renderers, layer extrusion, PBR materials, 3D model import, 3D primitives, cameras/rigs/DoF, lighting rigs, environment lights, and preset 3D scenes. |
 | [`render`](#toolset-render) | Yes | 17 | 4 | 12 | 1 | AME/Render Queue rendering, non-blocking headless aerender jobs, frame/GIF export, draft/final quality presets, Essential Graphics, MOGRTs, and CSV batch versioning. |
@@ -1030,14 +1030,16 @@ Add a parametric shape layer (rectangle, ellipse, star, or polygon) with optiona
 
 **Effects, Color & Finishing** — Native effects, Lumetri color grading, LUTs, cinematic look stacks, distortions, optical light effects, particle systems, procedural backgrounds, and compositing finish passes.
 
-**Default Enabled**: Yes · **Tools**: 17
+**Default Enabled**: Yes · **Tools**: 19
 
 | Tool | Classification | Description |
 |---|---|---|
 | [`ae_list_installed_effects`](#ae_list_installed_effects) | Read-Only | List all installed After Effects plugins and effects with display names, matchNames, and categories. |
 | [`ae_add_effect`](#ae_add_effect) | Mutating | Add an effect to a layer in After Effects and optionally initialize its property values. |
-| [`ae_set_effect_property`](#ae_set_effect_property) | Mutating | Set the value of an effect parameter on a layer (supports numbers, arrays, booleans, and colors). |
-| [`ae_list_layer_effects`](#ae_list_layer_effects) | Read-Only | List all effects applied to a layer including their enabled state and current parameter values. |
+| [`ae_set_effect_property`](#ae_set_effect_property) | Mutating | Set the value of an effect parameter on a layer (supports numbers, arrays, booleans, hex colors, LAYER_INDEX, and MASK_INDEX; returns a clear error on CUSTOM_VALUE/NO_VALUE properties). |
+| [`ae_list_layer_effects`](#ae_list_layer_effects) | Read-Only | List all effects applied to a layer including their enabled state, parameter values, and PropertyValueType safety metadata (unreadable CUSTOM_VALUE/NO_VALUE properties never throw). |
+| [`ae_apply_preset`](#ae_apply_preset) | Mutating | Apply an After Effects .ffx Animation Preset file to a target layer via layer.applyPreset() (unlocks Layer Styles presets, complex Curves/Levels setups, and reusable effect stacks). |
+| [`ae_update_effect`](#ae_update_effect) | Mutating | Update an existing effect inside a layer's Effect Parade: toggle enabled state, rename the effect, or reorder its stack index via effect.moveTo(newIndex). |
 | [`ae_remove_effect`](#ae_remove_effect) | Mutating (Destructive) | Remove an effect from a layer by name or 1-based index. |
 | [`ae_color_grade`](#ae_color_grade) | Mutating | Apply cinematic Lumetri color grading parameters (exposure, contrast, highlights, shadows, saturation, temperature, tint, vibrance) to any clip or adjustment layer. |
 | [`ae_apply_lut`](#ae_apply_lut) | Mutating | Load and apply a 3D LUT (.cube, .3dl, .look) file to a layer using After Effects' native Apply Color LUT effect. |
@@ -1079,7 +1081,7 @@ Add an effect to a layer in After Effects and optionally initialize its property
 
 **Toolset**: `effects` · **Classification**: Mutating · **Category**: Effects
 
-Set the value of an effect parameter on a layer (supports numbers, arrays, booleans, and colors).
+Set the value of an effect parameter on a layer (supports numbers, arrays, booleans, hex colors, LAYER_INDEX, and MASK_INDEX; returns a clear error on CUSTOM_VALUE/NO_VALUE properties).
 
 | Parameter | Type | Required | Description | Default |
 |---|---|---|---|---|
@@ -1087,18 +1089,45 @@ Set the value of an effect parameter on a layer (supports numbers, arrays, boole
 | `layerRef` | `object` | **Yes** | Target layer | - |
 | `effect` | `string \| number` | **Yes** | Effect display name, matchName, or 1-based index | - |
 | `property` | `string` | **Yes** | Property name on the effect (e.g. 'Blurriness' or 'Color') | - |
-| `value` | `number \| string \| boolean \| array` | **Yes** | Value to assign (scalar, array, or hex color) | - |
+| `value` | `number \| string \| boolean \| array` | **Yes** | Value to assign (scalar, array, hex color, or 0/1-based integer for LAYER_INDEX/MASK_INDEX) | - |
 
 ### `ae_list_layer_effects`
 
 **Toolset**: `effects` · **Classification**: Read-Only · **Category**: Effects
 
-List all effects applied to a layer including their enabled state and current parameter values.
+List all effects applied to a layer including their enabled state, parameter values, and PropertyValueType safety metadata (unreadable CUSTOM_VALUE/NO_VALUE properties never throw).
 
 | Parameter | Type | Required | Description | Default |
 |---|---|---|---|---|
 | `compRef` | `object` | No | Reference to a composition (by ID or name). If omitted, the active composition is used. | - |
 | `layerRef` | `object` | **Yes** | Target layer | - |
+
+### `ae_apply_preset`
+
+**Toolset**: `effects` · **Classification**: Mutating · **Category**: Effects
+
+Apply an After Effects .ffx Animation Preset file to a target layer via layer.applyPreset() (unlocks Layer Styles presets, complex Curves/Levels setups, and reusable effect stacks).
+
+| Parameter | Type | Required | Description | Default |
+|---|---|---|---|---|
+| `compRef` | `object` | No | Reference to a composition (by ID or name). If omitted, the active composition is used. | - |
+| `layerRef` | `object` | **Yes** | Target layer to apply the .ffx preset to | - |
+| `presetPath` | `string` | **Yes** | Path to an After Effects .ffx Animation Preset file | - |
+
+### `ae_update_effect`
+
+**Toolset**: `effects` · **Classification**: Mutating · **Category**: Effects
+
+Update an existing effect inside a layer's Effect Parade: toggle enabled state, rename the effect, or reorder its stack index via effect.moveTo(newIndex).
+
+| Parameter | Type | Required | Description | Default |
+|---|---|---|---|---|
+| `compRef` | `object` | No | Reference to a composition (by ID or name). If omitted, the active composition is used. | - |
+| `layerRef` | `object` | **Yes** | Target layer | - |
+| `effect` | `string \| integer` | **Yes** | Effect display name, matchName, or 1-based index | - |
+| `enabled` | `boolean` | No | Enable (true) or disable/bypass (false) the effect | - |
+| `name` | `string` | No | New display name for the effect | - |
+| `newIndex` | `integer` | No | New 1-based stacking index in the layer's Effect Parade (uses effect.moveTo) | - |
 
 ### `ae_remove_effect`
 

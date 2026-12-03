@@ -6,23 +6,7 @@
     }
 
     function extractSimpleValue(prop) {
-        if (!prop || prop.propertyType !== PropertyType.PROPERTY) return null;
-        try {
-            var val = prop.value;
-            if (typeof val === "number" || typeof val === "string" || typeof val === "boolean") {
-                return val;
-            }
-            if (val instanceof Array) {
-                var arr = [];
-                for (var i = 0; i < val.length; i++) {
-                    arr.push(typeof val[i] === "number" ? Math.round(val[i] * 1000) / 1000 : val[i]);
-                }
-                return arr;
-            }
-            return null;
-        } catch (e) {
-            return null;
-        }
+        return readPropertyValueSafe(prop).value;
     }
 
     function buildPropertyTree(item, depth) {
@@ -36,7 +20,10 @@
             canSetExpression: isProp ? !!item.canSetExpression : false
         };
         if (isProp) {
-            node.value = extractSimpleValue(item);
+            var readInfo = readPropertyValueSafe(item);
+            node.value = readInfo.value;
+            node.unreadable = readInfo.unreadable;
+            node.valueType = readInfo.valueType;
         }
         if (!isProp && depth > 0 && item.numProperties !== undefined) {
             node.children = [];
@@ -88,10 +75,11 @@
                 }
                 node.isModified = !!propGroup.isModified;
                 node.canVaryOverTime = !!propGroup.canVaryOverTime;
-                node.value = extractSimpleValue(propGroup);
-                try {
-                    node.propertyValueType = String(propGroup.propertyValueType);
-                } catch (e) {}
+                var treeReadInfo = readPropertyValueSafe(propGroup);
+                node.value = treeReadInfo.value;
+                node.unreadable = treeReadInfo.unreadable;
+                node.valueType = treeReadInfo.valueType;
+                node.propertyValueType = treeReadInfo.valueType;
             } else if (propGroup.numProperties !== undefined) {
                 node.children = [];
                 for (var i = 1; i <= propGroup.numProperties; i++) {
@@ -133,18 +121,26 @@
         var prop = resolveProperty(layer, params.path);
 
         var isProp = (prop.propertyType === PropertyType.PROPERTY);
+        var readInfo = isProp
+            ? readPropertyValueSafe(prop)
+            : { value: null, unreadable: true, valueType: "NO_VALUE" };
         var keyframes = [];
 
-        if (isProp && prop.numKeys > 0) {
+        if (isProp && !readInfo.unreadable && prop.numKeys > 0) {
             for (var k = 1; k <= prop.numKeys; k++) {
                 var kTime = prop.keyTime(k);
-                var kVal = prop.keyValue(k);
-                if (kVal instanceof Array) {
-                    var cleanedVal = [];
-                    for (var j = 0; j < kVal.length; j++) {
-                        cleanedVal.push(typeof kVal[j] === "number" ? Math.round(kVal[j] * 1000) / 1000 : kVal[j]);
+                var kVal = null;
+                try {
+                    kVal = prop.keyValue(k);
+                    if (kVal instanceof Array) {
+                        var cleanedVal = [];
+                        for (var j = 0; j < kVal.length; j++) {
+                            cleanedVal.push(typeof kVal[j] === "number" ? Math.round(kVal[j] * 1000) / 1000 : kVal[j]);
+                        }
+                        kVal = cleanedVal;
                     }
-                    kVal = cleanedVal;
+                } catch (e) {
+                    kVal = null;
                 }
                 keyframes.push({
                     index: k,
@@ -160,7 +156,9 @@
             name: prop.name,
             matchName: prop.matchName,
             type: isProp ? "property" : "group",
-            value: isProp ? extractSimpleValue(prop) : null,
+            value: readInfo.value,
+            unreadable: readInfo.unreadable,
+            valueType: readInfo.valueType,
             numKeys: isProp ? prop.numKeys : 0,
             keyframes: keyframes,
             canSetExpression: isProp ? !!prop.canSetExpression : false,
@@ -186,18 +184,15 @@
                 throw new Error("Cannot set value on '" + prop.name + "': target is a group, not a property.");
             }
 
-            var val = params.value;
-            if (typeof val === "string" && val.charAt(0) === "#") {
-                val = toColor(val);
-            } else if (prop.propertyValueType === PropertyValueType.COLOR && !(typeof val === "number")) {
-                val = toColor(val);
-            }
+            var val = coerceAndValidatePropertyValue(prop, params.value, comp, layer);
 
             prop.setValue(val);
+            var readInfo = readPropertyValueSafe(prop);
             return {
                 name: prop.name,
                 matchName: prop.matchName,
-                value: extractSimpleValue(prop)
+                value: readInfo.value,
+                valueType: readInfo.valueType
             };
         });
     }
@@ -206,12 +201,10 @@
         if (prop.isSpatial) {
             return 1;
         }
-        try {
-            var v = prop.value;
-            if (v instanceof Array && v.length > 1) {
-                return v.length;
-            }
-        } catch (e) {}
+        var readInfo = readPropertyValueSafe(prop);
+        if (!readInfo.unreadable && readInfo.value instanceof Array && readInfo.value.length > 1) {
+            return readInfo.value.length;
+        }
         return 1;
     }
 
@@ -270,13 +263,7 @@
             for (var i = 0; i < params.keyframes.length; i++) {
                 var kf = params.keyframes[i];
                 var t = Number(kf.time);
-                var v = kf.value;
-
-                if (typeof v === "string" && v.charAt(0) === "#") {
-                    v = toColor(v);
-                } else if (prop.propertyValueType === PropertyValueType.COLOR && !(typeof v === "number")) {
-                    v = toColor(v);
-                }
+                var v = coerceAndValidatePropertyValue(prop, kf.value, comp, layer);
 
                 prop.setValueAtTime(t, v);
                 var keyIdx = prop.nearestKeyIndex(t);
