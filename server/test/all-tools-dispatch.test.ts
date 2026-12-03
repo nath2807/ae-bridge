@@ -172,6 +172,7 @@ describe("Exhaustive Mocked Dispatcher Suite for Every Registered MCP Tool", () 
   let samplePngBuffer: Buffer;
   let sampleRefImagePath: string;
   let sampleModelPath: string;
+  let samplePresetPath: string;
   let blenderRenderDir: string;
 
   let server: McpServer;
@@ -223,6 +224,9 @@ describe("Exhaustive Mocked Dispatcher Suite for Every Registered MCP Tool", () 
 
     sampleModelPath = path.join(tmpRoot, "asset.glb");
     fs.writeFileSync(sampleModelPath, "glTF-mock-binary", "utf-8");
+
+    samplePresetPath = path.join(tmpRoot, "sample_preset.ffx");
+    fs.writeFileSync(samplePresetPath, "MOCK_FFX_PRESET", "utf-8");
 
     // Prepare mock Blender directories & artifacts
     blenderRenderDir = path.join(tmpRoot, "blender-render");
@@ -494,6 +498,88 @@ describe("Exhaustive Mocked Dispatcher Suite for Every Registered MCP Tool", () 
       },
       ae_execute_extendscript: {
         code: "1 + 1"
+      },
+      ae_set_layer_style: {
+        layerRef: { index: 1 },
+        style: "dropShadow",
+        enabled: true
+      },
+      ae_apply_preset: {
+        layerRef: { index: 1 },
+        presetPath: samplePresetPath
+      },
+      ae_update_effect: {
+        layerRef: { index: 1 },
+        effect: 1,
+        enabled: true
+      },
+      ae_set_spatial_keyframe: {
+        layerRef: { index: 1 },
+        path: "position",
+        keyIndex: 1,
+        autoBezier: true
+      },
+      ae_set_expression: {
+        layerRef: { index: 1 },
+        path: "opacity",
+        expression: "100"
+      },
+      ae_set_dropdown_items: {
+        layerRef: { index: 1 },
+        control: "Dropdown Control",
+        items: ["Option A", "Option B"]
+      },
+      ae_set_3d_geometry: {
+        layerRef: { index: 1 },
+        extrusionDepth: 20
+      },
+      ae_set_audio_level: {
+        layerRef: { index: 1 },
+        levelDb: -6
+      },
+      ae_remove_markers: {
+        all: true,
+        confirm: true
+      },
+      ae_set_project_color_settings: {
+        bitsPerChannel: 16
+      },
+      ae_manage_project_item: {
+        action: "createFolder",
+        name: "MockFolder"
+      },
+      ae_set_proxy: {
+        itemId: 1,
+        action: "clear"
+      },
+      ae_manage_render_queue: {
+        action: "setQueued",
+        itemIndex: 1,
+        queued: true
+      },
+      ae_add_to_essential_graphics: {
+        layerRef: { index: 1 },
+        path: "opacity"
+      },
+      ae_set_essential_property: {
+        layerRef: { index: 1 },
+        propertyIndex: 1,
+        value: 50
+      },
+      ae_remove_mask: {
+        layerRef: { index: 1 },
+        maskRef: 1,
+        confirm: true
+      },
+      ae_cleanup_project: {
+        action: "consolidate"
+      },
+      ae_close_project: {
+        saveMode: "save"
+      },
+      ae_compare_frames: {
+        timeA: 0,
+        timeB: 0.5
       }
     };
 

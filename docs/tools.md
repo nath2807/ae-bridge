@@ -3,10 +3,10 @@
 > Auto-generated directly from the `ae-bridge` tool registry (`server/src/tools/registry.ts` + `server/src/tools/toolsets.ts`).
 > Do not edit manually — run `npm --prefix server run docs:tools` (or `npm --prefix server run docs`) to regenerate.
 
-Complete reference for all **188 MCP tools** organized across **12 domain toolsets**:
-- **Read-Only**: 52 tools
-- **Mutating**: 122 tools
-- **Mutating (Destructive)**: 14 tools
+Complete reference for all **225 MCP tools** organized across **12 domain toolsets**:
+- **Read-Only**: 64 tools
+- **Mutating**: 142 tools
+- **Mutating (Destructive)**: 19 tools
 
 ## Toolset Selection (`AE_BRIDGE_TOOLSETS`)
 
@@ -23,16 +23,16 @@ Control which toolsets are exposed to MCP clients via the `AE_BRIDGE_TOOLSETS` e
 | Toolset | Default | Tools | Read-Only | Mutating | Destructive | Description |
 |---|:---:|---:|---:|---:|---:|---|
 | [`core`](#toolset-core) | Yes | 9 | 6 | 1 | 2 | Bridge connectivity diagnostics, tool discovery (list_toolsets, ae_search_tools, ae_list_profiles), batching, undo, and raw ExtendScript fallback. |
-| [`project`](#toolset-project) | Yes | 40 | 13 | 22 | 5 | Project lifecycle, checkpoints, footage/asset management, compositions, social aspect-ratio variants, scene graph import/export, and Director workflows (brand kits, styles, storyboards, recipes). |
-| [`layers`](#toolset-layers) | Yes | 15 | 1 | 12 | 2 | Solid/null layer creation, layer switches, transforms, stacking order, and timeline editing (trim, split, sequence, ripple delete, fit, EDL assembly). |
-| [`text`](#toolset-text) | Yes | 7 | 1 | 6 | 0 | Text layers, title cards, lower thirds, text animators, audio transcription, and kinetic captions. |
-| [`shapes`](#toolset-shapes) | Yes | 1 | 0 | 1 | 0 | Vector shape layers, parametric primitives, Bezier paths, shape operators, and layer masks. |
-| [`effects`](#toolset-effects) | Yes | 17 | 4 | 11 | 2 | Native effects, Lumetri color grading, LUTs, cinematic look stacks, distortions, optical light effects, particle systems, procedural backgrounds, and compositing finish passes. |
-| [`animation`](#toolset-animation) | Yes | 22 | 5 | 16 | 1 | Property introspection, keyframes, expressions, motion presets, easing curves, layer staggering, expression controls/rigs, transitions, and time remapping/speed ramping. |
-| [`3D`](#toolset-3d) | Opt-in | 20 | 1 | 19 | 0 | 3D renderers, layer extrusion, PBR materials, 3D model import, 3D primitives, cameras/rigs/DoF, lighting rigs, environment lights, and preset 3D scenes. |
-| [`render`](#toolset-render) | Yes | 19 | 5 | 13 | 1 | AME/Render Queue rendering, non-blocking headless aerender jobs, frame/GIF export, draft/final quality presets, Essential Graphics, MOGRTs, and CSV batch versioning. |
-| [`audio`](#toolset-audio) | Opt-in | 8 | 0 | 8 | 0 | Audio gain, fades, dialogue ducking, audio-to-keyframes, composition/layer markers, beat detection, and audio-reactive visualizers. |
-| [`qa`](#toolset-qa) | Yes | 13 | 11 | 2 | 0 | Automated QA diagnostics, bounding boxes, timeline summaries, preview frames/contact sheets, computer vision optical metrics, and reference palette matching. |
+| [`project`](#toolset-project) | Yes | 47 | 15 | 25 | 7 | Project lifecycle, checkpoints, footage/asset management, compositions, social aspect-ratio variants, scene graph import/export, and Director workflows (brand kits, styles, storyboards, recipes). |
+| [`layers`](#toolset-layers) | Yes | 18 | 2 | 14 | 2 | Solid/null layer creation, layer switches, transforms, stacking order, and timeline editing (trim, split, sequence, ripple delete, fit, EDL assembly). |
+| [`text`](#toolset-text) | Yes | 12 | 3 | 9 | 0 | Text layers, title cards, lower thirds, text animators, audio transcription, and kinetic captions. |
+| [`shapes`](#toolset-shapes) | Yes | 7 | 1 | 5 | 1 | Vector shape layers, parametric primitives, Bezier paths, shape operators, and layer masks. |
+| [`effects`](#toolset-effects) | Yes | 19 | 4 | 13 | 2 | Native effects, Lumetri color grading, LUTs, cinematic look stacks, distortions, optical light effects, particle systems, procedural backgrounds, and compositing finish passes. |
+| [`animation`](#toolset-animation) | Yes | 25 | 5 | 19 | 1 | Property introspection, keyframes, expressions, motion presets, easing curves, layer staggering, expression controls/rigs, transitions, and time remapping/speed ramping. |
+| [`3D`](#toolset-3d) | Opt-in | 23 | 2 | 21 | 0 | 3D renderers, layer extrusion, PBR materials, 3D model import, 3D primitives, cameras/rigs/DoF, lighting rigs, environment lights, and preset 3D scenes. |
+| [`render`](#toolset-render) | Yes | 22 | 6 | 14 | 2 | AME/Render Queue rendering, non-blocking headless aerender jobs, frame/GIF export, draft/final quality presets, Essential Graphics, MOGRTs, and CSV batch versioning. |
+| [`audio`](#toolset-audio) | Opt-in | 11 | 2 | 8 | 1 | Audio gain, fades, dialogue ducking, audio-to-keyframes, composition/layer markers, beat detection, and audio-reactive visualizers. |
+| [`qa`](#toolset-qa) | Yes | 15 | 13 | 2 | 0 | Automated QA diagnostics, bounding boxes, timeline summaries, preview frames/contact sheets, computer vision optical metrics, and reference palette matching. |
 | [`blender`](#toolset-blender) | Opt-in | 17 | 5 | 11 | 1 | Headless Blender photoreal 3D rendering, SceneSpec validation, Poly Haven HDRIs, and Blender-to-AE depth/camera synchronization. |
 
 ---
@@ -144,23 +144,24 @@ Undo the last action (or multiple actions) in After Effects.
 
 **Project, Comps & Media** — Project lifecycle, checkpoints, footage/asset management, compositions, social aspect-ratio variants, scene graph import/export, and Director workflows (brand kits, styles, storyboards, recipes).
 
-**Default Enabled**: Yes · **Tools**: 40
+**Default Enabled**: Yes · **Tools**: 47
 
 | Tool | Classification | Description |
 |---|---|---|
 | [`ae_create_comp`](#ae_create_comp) | Mutating | Create a new composition in After Effects with custom dimensions, duration, and frame rate. |
 | [`ae_list_comps`](#ae_list_comps) | Read-Only | List all compositions in the current After Effects project with their dimensions and layer counts. |
-| [`ae_get_comp`](#ae_get_comp) | Read-Only | Get detailed composition settings, dimensions, frame rate, and summaries of all layers. |
-| [`ae_update_comp`](#ae_update_comp) | Mutating | Update settings of an existing composition such as dimensions, duration, frame rate, or work area. |
+| [`ae_get_comp`](#ae_get_comp) | Read-Only | Get detailed composition settings (dimensions, frame rate, render/display switches, resolutionFactor) and summaries of all layers. |
+| [`ae_update_comp`](#ae_update_comp) | Mutating | Update settings of an existing composition including dimensions, duration, frame rate, work area, display/render switches (hideShyLayers, motionBlur, frameBlending, draft3d), and resolutionFactor. |
 | [`ae_open_comp`](#ae_open_comp) | Mutating | Open a composition in the active After Effects viewer panel. |
-| [`ae_precompose`](#ae_precompose) | Mutating | Precompose selected layers into a new nested composition within After Effects. |
+| [`ae_precompose`](#ae_precompose) | Mutating | Precompose selected layers into a new nested composition within After Effects. Note: moveAllAttributes=false is only valid for a single layer. |
 | [`ae_duplicate_comp`](#ae_duplicate_comp) | Mutating | Duplicate an existing composition in the project with an optional new name. |
 | [`ae_delete_item`](#ae_delete_item) | Mutating (Destructive) | Delete a project item (composition, footage, or folder) from After Effects by its item ID. |
 | [`ae_import_files`](#ae_import_files) | Mutating | Import one or more media files (video, audio, image, image sequence) into the After Effects project. |
 | [`ae_import_folder`](#ae_import_folder) | Mutating | Import all supported media files from a local directory into a dedicated After Effects project bin folder. |
 | [`ae_list_footage`](#ae_list_footage) | Read-Only | List all footage, media assets, and solids currently in the After Effects project with resolution, duration, and file paths. |
 | [`ae_interpret_footage`](#ae_interpret_footage) | Mutating | Modify footage interpretation settings including frame rate conforming, alpha mode, and looping. |
-| [`ae_replace_footage`](#ae_replace_footage) | Mutating | Replace a footage item's source file with a new file path while preserving all timeline uses and layer edits. |
+| [`ae_replace_footage`](#ae_replace_footage) | Mutating | Replace a footage item's source file (or numbered image sequence when sequence=true) with a new path while preserving all timeline uses and layer edits. Enforces AE_BRIDGE_ALLOWED_DIRS when configured. |
+| [`ae_set_proxy`](#ae_set_proxy) | Mutating | Attach, toggle, or clear a proxy on an AVItem (FootageItem or CompItem) using setProxy, setProxyWithSequence, useProxy, or setProxyToNone. Validates proxyPath against AE_BRIDGE_ALLOWED_DIRS. |
 | [`ae_create_comp_from_footage`](#ae_create_comp_from_footage) | Mutating | Create a new composition from one or multiple footage items, optionally sequencing them sequentially. |
 | [`ae_save_project`](#ae_save_project) | Mutating | Save the current After Effects project to disk (or Save As if path is specified or project is untitled). Defaults to Documents/ae-bridge-projects/<name>.aep. |
 | [`ae_open_project`](#ae_open_project) | Mutating (Destructive) | Open an existing After Effects project file (.aep) from disk. Warns if the current project has unsaved modifications unless force=true. |
@@ -172,6 +173,12 @@ Undo the last action (or multiple actions) in After Effects.
 | [`ae_checkpoint`](#ae_checkpoint) | Mutating | Create a timestamped project backup copy in <project>_checkpoints/<timestamp>_<label>.aep before making destructive changes. The active project remains the original file. |
 | [`ae_list_checkpoints`](#ae_list_checkpoints) | Read-Only | List all available project checkpoint backups in the project's checkpoints directory sorted newest first. |
 | [`ae_restore_checkpoint`](#ae_restore_checkpoint) | Mutating (Destructive) | Open and restore a previously saved project checkpoint file (.aep). Warns if the current project has unsaved modifications unless force=true. |
+| [`ae_cleanup_project`](#ae_cleanup_project) | Mutating (Destructive) | Clean up the project by removing unused footage (app.project.removeUnusedFootage) and/or consolidating duplicate footage items (app.project.consolidateFootage). Destructive actions ('removeUnused' or 'all') require confirm=true. |
+| [`ae_get_project_color_settings`](#ae_get_project_color_settings) | Read-Only | Read project color depth (bitsPerChannel: 8, 16, or 32), working color space, linear blending/gamma flags, and available color profiles from app.project.listColorProfiles(). |
+| [`ae_set_project_color_settings`](#ae_set_project_color_settings) | Mutating | Update project color settings including color depth (bitsPerChannel: 8, 16, or 32), workingSpace color profile (or '' for None), workingGamma, linearizeWorkingSpace, and linearBlending. |
+| [`ae_audit_missing_assets`](#ae_audit_missing_assets) | Read-Only | Audit the project for missing footage items (AVItem.footageMissing & FileSource.missingFootagePath) and missing/substituted fonts (app.fonts.missingOrSubstitutedFonts, gated by AE 24.0+ feature detection). |
+| [`ae_manage_project_item`](#ae_manage_project_item) | Mutating | Manage project panel items and bins: create folders (addFolder), move items between folders (parentFolder), rename items, or set item label colors (0-16). |
+| [`ae_close_project`](#ae_close_project) | Mutating (Destructive) | Close the active After Effects project using CloseOptions (save, dontSave, or prompt). Using saveMode='dontSave' is destructive and requires confirm=true. |
 | [`ae_create_format_variant`](#ae_create_format_variant) | Mutating | Create an aspect ratio or format variation of a composition ('16:9', '9:16', '1:1', '4:5', '4:3', '21:9') using 'smartReframe' (duplicate + scale/reposition layers into title-safe boundaries), 'fit', 'fill', or 'fitBlurBackground' (with blurred backdrop). |
 | [`ae_create_all_social_variants`](#ae_create_all_social_variants) | Mutating | Batch-generate all channel-ready social media formats (YouTube, Shorts, Reels, TikTok, Instagram Feed/Portrait, X, LinkedIn) from a master composition and file them in a 'Social Variants' folder. |
 | [`ae_analyze_assets`](#ae_analyze_assets) | Read-Only | Inspect footage, audio, and visual assets in the After Effects project. Returns detailed metadata (durations, resolutions, audio channels) and a composited contact sheet grid displaying the middle frame of all visual assets with labels. |
@@ -217,7 +224,7 @@ List all compositions in the current After Effects project with their dimensions
 
 **Toolset**: `project` · **Classification**: Read-Only · **Category**: Compositions
 
-Get detailed composition settings, dimensions, frame rate, and summaries of all layers.
+Get detailed composition settings (dimensions, frame rate, render/display switches, resolutionFactor) and summaries of all layers.
 
 | Parameter | Type | Required | Description | Default |
 |---|---|---|---|---|
@@ -227,7 +234,7 @@ Get detailed composition settings, dimensions, frame rate, and summaries of all 
 
 **Toolset**: `project` · **Classification**: Mutating · **Category**: Compositions
 
-Update settings of an existing composition such as dimensions, duration, frame rate, or work area.
+Update settings of an existing composition including dimensions, duration, frame rate, work area, display/render switches (hideShyLayers, motionBlur, frameBlending, draft3d), and resolutionFactor.
 
 | Parameter | Type | Required | Description | Default |
 |---|---|---|---|---|
@@ -241,6 +248,11 @@ Update settings of an existing composition such as dimensions, duration, frame r
 | `bgColor` | `array \| string` | No | New background color | - |
 | `workAreaStart` | `number` | No | Work area start time in seconds | - |
 | `workAreaDuration` | `number` | No | Work area duration in seconds | - |
+| `hideShyLayers` | `boolean` | No | Hide shy layers in the composition timeline | - |
+| `motionBlur` | `boolean` | No | Enable composition-level motion blur switch | - |
+| `frameBlending` | `boolean` | No | Enable composition-level frame blending switch | - |
+| `draft3d` | `boolean` | No | Enable Draft 3D mode for the composition | - |
+| `resolutionFactor` | `array` | No | Downsample resolution factor [horizontal, vertical] (e.g., [1, 1] full, [2, 2] half, [4, 4] quarter) | - |
 
 ### `ae_open_comp`
 
@@ -256,14 +268,14 @@ Open a composition in the active After Effects viewer panel.
 
 **Toolset**: `project` · **Classification**: Mutating · **Category**: Compositions
 
-Precompose selected layers into a new nested composition within After Effects.
+Precompose selected layers into a new nested composition within After Effects. Note: moveAllAttributes=false is only valid for a single layer.
 
 | Parameter | Type | Required | Description | Default |
 |---|---|---|---|---|
 | `compRef` | `object` | No | Reference to a composition (by ID or name). If omitted, the active composition is used. | - |
 | `layerRefs` | `array` | **Yes** | List of layer references to precompose | - |
 | `name` | `string` | **Yes** | Name of the new precomposition | - |
-| `moveAllAttributes` | `boolean` | No | Move all attributes into new comp (default true) | `true` |
+| `moveAllAttributes` | `boolean` | No | Move all attributes into new comp (default true; false is only allowed when precomposing a single layer) | `true` |
 
 ### `ae_duplicate_comp`
 
@@ -337,12 +349,30 @@ Modify footage interpretation settings including frame rate conforming, alpha mo
 
 **Toolset**: `project` · **Classification**: Mutating · **Category**: Footage & Media
 
-Replace a footage item's source file with a new file path while preserving all timeline uses and layer edits.
+Replace a footage item's source file (or numbered image sequence when sequence=true) with a new path while preserving all timeline uses and layer edits. Enforces AE_BRIDGE_ALLOWED_DIRS when configured.
 
 | Parameter | Type | Required | Description | Default |
 |---|---|---|---|---|
 | `itemId` | `integer` | **Yes** | Project item ID of the footage to replace | - |
-| `newPath` | `string` | **Yes** | Absolute path to the replacement file | - |
+| `newPath` | `string` | **Yes** | Path to the replacement file (or first frame of an image sequence when sequence=true) | - |
+| `sequence` | `boolean` | No | When true, replaces footage with an image sequence via replaceWithSequence() | `false` |
+| `forceAlphabetical` | `boolean` | No | When true with sequence=true, forces alphabetical frame ordering | `false` |
+
+### `ae_set_proxy`
+
+**Toolset**: `project` · **Classification**: Mutating · **Category**: Footage & Media
+
+Attach, toggle, or clear a proxy on an AVItem (FootageItem or CompItem) using setProxy, setProxyWithSequence, useProxy, or setProxyToNone. Validates proxyPath against AE_BRIDGE_ALLOWED_DIRS.
+
+| Parameter | Type | Required | Description | Default |
+|---|---|---|---|---|
+| `action` | `"set" \| "toggle" \| "clear"` | **Yes** | Proxy action: 'set' attaches a proxy file/sequence, 'toggle' sets useProxy on an attached proxy, 'clear' removes the proxy | - |
+| `itemId` | `integer` | No | Project item ID of the AVItem (footage or comp) | - |
+| `itemName` | `string` | No | Project item name of the AVItem when itemId is omitted | - |
+| `proxyPath` | `string` | No | Path to proxy media file or first frame of sequence (required for action='set'; validated against AE_BRIDGE_ALLOWED_DIRS) | - |
+| `sequence` | `boolean` | No | When true with action='set', attaches proxy as an image sequence via setProxyWithSequence() | `false` |
+| `forceAlphabetical` | `boolean` | No | When true with sequence=true, forces alphabetical sequence ordering | `false` |
+| `useProxy` | `boolean` | No | Enable or disable proxy usage (required for action='toggle'; optional override after action='set') | - |
 
 ### `ae_create_comp_from_footage`
 
@@ -450,6 +480,82 @@ Open and restore a previously saved project checkpoint file (.aep). Warns if the
 |---|---|---|---|---|
 | `file` | `string` | **Yes** | Checkpoint file name (e.g. '20261123_212000_v1.aep') or full path | - |
 | `force` | `boolean` | No | Set true to discard unsaved changes in current project | `false` |
+
+### `ae_cleanup_project`
+
+**Toolset**: `project` · **Classification**: Mutating (Destructive) · **Category**: Project & Checkpoints
+
+Clean up the project by removing unused footage (app.project.removeUnusedFootage) and/or consolidating duplicate footage items (app.project.consolidateFootage). Destructive actions ('removeUnused' or 'all') require confirm=true.
+
+| Parameter | Type | Required | Description | Default |
+|---|---|---|---|---|
+| `action` | `"removeUnused" \| "consolidate" \| "all"` | **Yes** | Cleanup operation: 'removeUnused' removes unused footage, 'consolidate' merges duplicate footage, 'all' performs both | - |
+| `confirm` | `boolean` | No | Required (confirm=true) when action is 'removeUnused' or 'all' because unused footage items are deleted from the project | - |
+
+### `ae_get_project_color_settings`
+
+**Toolset**: `project` · **Classification**: Read-Only · **Category**: Project & Checkpoints
+
+Read project color depth (bitsPerChannel: 8, 16, or 32), working color space, linear blending/gamma flags, and available color profiles from app.project.listColorProfiles().
+
+| Parameter | Type | Required | Description | Default |
+|---|---|---|---|---|
+| `includeProfiles` | `boolean` | No | Whether to include the available working space color profiles list (default: true) | `true` |
+| `profileFilter` | `string` | No | Optional case-insensitive substring filter applied to returned colorProfiles | - |
+
+### `ae_set_project_color_settings`
+
+**Toolset**: `project` · **Classification**: Mutating · **Category**: Project & Checkpoints
+
+Update project color settings including color depth (bitsPerChannel: 8, 16, or 32), workingSpace color profile (or '' for None), workingGamma, linearizeWorkingSpace, and linearBlending.
+
+| Parameter | Type | Required | Description | Default |
+|---|---|---|---|---|
+| `bitsPerChannel` | `"8" \| "16" \| "32"` | No | Project color depth in bits per channel: 8, 16, or 32 | - |
+| `workingSpace` | `string` | No | Working color space profile name from app.project.listColorProfiles(), or empty string '' for None | - |
+| `linearizeWorkingSpace` | `boolean` | No | Enable or disable Linearize Working Space | - |
+| `linearBlending` | `boolean` | No | Enable or disable Blend Colors Using 1.0 Gamma | - |
+| `workingGamma` | `"2.2" \| "2.4"` | No | Working gamma value (2.2 or 2.4) | - |
+
+### `ae_audit_missing_assets`
+
+**Toolset**: `project` · **Classification**: Read-Only · **Category**: Project & Checkpoints
+
+Audit the project for missing footage items (AVItem.footageMissing & FileSource.missingFootagePath) and missing/substituted fonts (app.fonts.missingOrSubstitutedFonts, gated by AE 24.0+ feature detection).
+
+| Parameter | Type | Required | Description | Default |
+|---|---|---|---|---|
+| `includeUsedIn` | `boolean` | No | Include the list of compositions referencing each missing footage item (default: true) | `true` |
+
+### `ae_manage_project_item`
+
+**Toolset**: `project` · **Classification**: Mutating · **Category**: Project & Checkpoints
+
+Manage project panel items and bins: create folders (addFolder), move items between folders (parentFolder), rename items, or set item label colors (0-16).
+
+| Parameter | Type | Required | Description | Default |
+|---|---|---|---|---|
+| `action` | `"createFolder" \| "move" \| "rename" \| "setLabel"` | **Yes** | Operation to perform: 'createFolder', 'move', 'rename', or 'setLabel' | - |
+| `itemId` | `integer` | No | Project item ID to modify (for 'move', 'rename', 'setLabel') | - |
+| `itemName` | `string` | No | Project item name to modify when itemId is omitted (for 'move', 'rename', 'setLabel') | - |
+| `name` | `string` | No | New folder name (for 'createFolder') or new item name (for 'rename') | - |
+| `parentFolderId` | `integer` | No | Destination or parent folder item ID (for 'move', or optional parent for 'createFolder') | - |
+| `parentFolderName` | `string` | No | Destination or parent folder name (for 'move', or optional parent for 'createFolder') | - |
+| `toRoot` | `boolean` | No | Move item to the project root folder (for 'move') | `false` |
+| `createParentIfMissing` | `boolean` | No | Create parentFolderName automatically if it does not exist | `false` |
+| `label` | `integer` | No | After Effects label color index from 0 (None) to 16 (required for 'setLabel', optional for 'createFolder') | - |
+
+### `ae_close_project`
+
+**Toolset**: `project` · **Classification**: Mutating (Destructive) · **Category**: Project & Checkpoints
+
+Close the active After Effects project using CloseOptions (save, dontSave, or prompt). Using saveMode='dontSave' is destructive and requires confirm=true.
+
+| Parameter | Type | Required | Description | Default |
+|---|---|---|---|---|
+| `saveMode` | `"save" \| "dontSave" \| "prompt"` | **Yes** | Close behavior: 'save' (SAVE_CHANGES), 'dontSave' (DO_NOT_SAVE_CHANGES, requires confirm=true), or 'prompt' (PROMPT_TO_SAVE_CHANGES) | - |
+| `savePath` | `string` | No | Optional .aep destination path to save an untitled project before closing when saveMode='save' (validated against AE_BRIDGE_ALLOWED_DIRS) | - |
+| `confirm` | `boolean` | No | Required (confirm=true) when saveMode is 'dontSave' because unsaved project changes will be discarded | - |
 
 ### `ae_create_format_variant`
 
@@ -626,18 +732,21 @@ Construct or reconstruct a composition from a portable JSON scene graph schema i
 
 **Layers & Timeline Editing** — Solid/null layer creation, layer switches, transforms, stacking order, and timeline editing (trim, split, sequence, ripple delete, fit, EDL assembly).
 
-**Default Enabled**: Yes · **Tools**: 15
+**Default Enabled**: Yes · **Tools**: 18
 
 | Tool | Classification | Description |
 |---|---|---|
 | [`ae_add_solid`](#ae_add_solid) | Mutating | Add a colored solid or adjustment layer to a composition. |
 | [`ae_add_null`](#ae_add_null) | Mutating | Add a null object layer to a composition for parenting, rigging, and motion control. |
-| [`ae_list_layers`](#ae_list_layers) | Read-Only | List all layers in a composition with summaries of their types, switches, timing, and parent hierarchy. |
-| [`ae_update_layer`](#ae_update_layer) | Mutating | Update layer properties including switches, timing, blend mode, label color, and parent link. |
+| [`ae_list_layers`](#ae_list_layers) | Read-Only | List all layers in a composition with summaries of their types, switches, timing, track matte, and parent hierarchy. |
+| [`ae_update_layer`](#ae_update_layer) | Mutating | Update layer properties including switches (motionBlur, guideLayer, collapseTransformation, adjustmentLayer, audioEnabled), timing, blend mode, label color, and parent link (with optional setParentWithJump). |
 | [`ae_set_transform`](#ae_set_transform) | Mutating | Set static transform values (anchorPoint, position, scale, rotation, opacity) on a layer. |
 | [`ae_duplicate_layer`](#ae_duplicate_layer) | Mutating | Duplicate an existing layer within a composition. |
 | [`ae_delete_layer`](#ae_delete_layer) | Mutating (Destructive) | Delete a layer from a composition. |
 | [`ae_reorder_layer`](#ae_reorder_layer) | Mutating | Change the stacking order index of a layer in a composition. |
+| [`ae_set_track_matte`](#ae_set_track_matte) | Mutating | Set or remove a layer's track matte (ALPHA, ALPHA_INVERTED, LUMA, LUMA_INVERTED, or NONE). Supports arbitrary matte layer selection via setTrackMatte() on AE 23.0+; on AE < 23.0 supports adjacent-layer legacy trackMatteType and returns an explicit unsupported version error for non-adjacent matteLayerRef. |
+| [`ae_get_layer_styles`](#ae_get_layer_styles) | Read-Only | Read already-present Layer Styles and their property values under 'ADBE Layer Styles' on a layer. Note: AE ExtendScript cannot add new Layer Styles via addProperty(); use ae_apply_preset with an .ffx preset to add styles first. |
+| [`ae_set_layer_style`](#ae_set_layer_style) | Mutating | Update properties or enabled state of an ALREADY-PRESENT Layer Style under 'ADBE Layer Styles' (dropShadow, innerShadow, outerGlow, innerGlow, bevelEmboss, satin, colorOverlay, gradientOverlay, stroke). Returns a clear error if the style is not present on the layer because AE ExtendScript cannot call addProperty() on 'ADBE Layer Styles' (apply an .ffx preset via ae_apply_preset first). |
 | [`ae_add_footage_to_comp`](#ae_add_footage_to_comp) | Mutating | Add a footage asset from the project bins into a composition with optional trim, timing, and aspect scaling. |
 | [`ae_trim_layer`](#ae_trim_layer) | Mutating | Trim a layer's in-point and/or out-point without moving its source content or keyframe timing. |
 | [`ae_split_layer`](#ae_split_layer) | Mutating | Split a layer into two at a specific point in time (creates a duplicate with matching in/out cuts). |
@@ -676,7 +785,7 @@ Add a null object layer to a composition for parenting, rigging, and motion cont
 
 **Toolset**: `layers` · **Classification**: Read-Only · **Category**: Layers & Transform
 
-List all layers in a composition with summaries of their types, switches, timing, and parent hierarchy.
+List all layers in a composition with summaries of their types, switches, timing, track matte, and parent hierarchy.
 
 | Parameter | Type | Required | Description | Default |
 |---|---|---|---|---|
@@ -686,7 +795,7 @@ List all layers in a composition with summaries of their types, switches, timing
 
 **Toolset**: `layers` · **Classification**: Mutating · **Category**: Layers & Transform
 
-Update layer properties including switches, timing, blend mode, label color, and parent link.
+Update layer properties including switches (motionBlur, guideLayer, collapseTransformation, adjustmentLayer, audioEnabled), timing, blend mode, label color, and parent link (with optional setParentWithJump).
 
 | Parameter | Type | Required | Description | Default |
 |---|---|---|---|---|
@@ -698,10 +807,17 @@ Update layer properties including switches, timing, blend mode, label color, and
 | `locked` | `boolean` | No | Layer lock switch | - |
 | `shy` | `boolean` | No | Layer shy switch | - |
 | `threeD` | `boolean` | No | Layer 3D switch | - |
+| `motionBlur` | `boolean` | No | Layer motion blur switch (AVLayer only) | - |
+| `guideLayer` | `boolean` | No | Layer guide layer switch (AVLayer only) | - |
+| `collapseTransformation` | `boolean` | No | Collapse transformations / continuously rasterize switch (AVLayer only, requires canSetCollapseTransformation) | - |
+| `adjustmentLayer` | `boolean` | No | Adjustment layer switch (AVLayer only) | - |
+| `audioEnabled` | `boolean` | No | Layer audio enabled switch (AVLayer only) | - |
 | `inPoint` | `number` | No | Layer in-point time in seconds | - |
 | `outPoint` | `number` | No | Layer out-point time in seconds | - |
 | `startTime` | `number` | No | Layer start time in seconds | - |
 | `parent` | `object \| null` | No | Parent layer reference, or null to unparent | - |
+| `parentLayerRef` | `any \| null` | No | Alias for parent: parent layer reference, or null to unparent | - |
+| `parentWithJump` | `boolean` | No | When true and parent/parentLayerRef is specified, calls layer.setParentWithJump(parent) so local transform values are preserved | - |
 | `blendMode` | `string` | No | Layer blending mode ('normal', 'add', 'screen', 'multiply', 'overlay', 'softLight', etc.) | - |
 | `label` | `integer` | No | Label color index (0-16) | - |
 
@@ -758,6 +874,45 @@ Change the stacking order index of a layer in a composition.
 | `compRef` | `object` | No | Reference to a composition (by ID or name). If omitted, the active composition is used. | - |
 | `layerRef` | `object` | **Yes** | Target layer to move | - |
 | `newIndex` | `integer` | **Yes** | Target 1-based index in the layer stack | - |
+
+### `ae_set_track_matte`
+
+**Toolset**: `layers` · **Classification**: Mutating · **Category**: Layers & Transform
+
+Set or remove a layer's track matte (ALPHA, ALPHA_INVERTED, LUMA, LUMA_INVERTED, or NONE). Supports arbitrary matte layer selection via setTrackMatte() on AE 23.0+; on AE < 23.0 supports adjacent-layer legacy trackMatteType and returns an explicit unsupported version error for non-adjacent matteLayerRef.
+
+| Parameter | Type | Required | Description | Default |
+|---|---|---|---|---|
+| `compRef` | `object` | No | Reference to a composition (by ID or name). If omitted, the active composition is used. | - |
+| `layerRef` | `object` | **Yes** | Target AVLayer to apply or remove a track matte on | - |
+| `matteType` | `"ALPHA" \| "ALPHA_INVERTED" \| "LUMA" \| "LUMA_INVERTED" \| "NONE"` | **Yes** | Track matte mode: 'ALPHA', 'ALPHA_INVERTED', 'LUMA', 'LUMA_INVERTED', or 'NONE' to remove | - |
+| `matteLayerRef` | `object` | No | Source matte layer reference (any AVLayer in AE 23.0+; in AE < 23.0 only the layer directly above is supported; omitted defaults to the layer directly above) | - |
+
+### `ae_get_layer_styles`
+
+**Toolset**: `layers` · **Classification**: Read-Only · **Category**: Layers & Transform
+
+Read already-present Layer Styles and their property values under 'ADBE Layer Styles' on a layer. Note: AE ExtendScript cannot add new Layer Styles via addProperty(); use ae_apply_preset with an .ffx preset to add styles first.
+
+| Parameter | Type | Required | Description | Default |
+|---|---|---|---|---|
+| `compRef` | `object` | No | Reference to a composition (by ID or name). If omitted, the active composition is used. | - |
+| `layerRef` | `object` | **Yes** | Target layer to inspect Layer Styles on | - |
+| `style` | `"dropShadow" \| "innerShadow" \| "outerGlow" \| "innerGlow" \| "bevelEmboss" \| "satin" \| "colorOverlay" \| "gradientOverlay" \| "stroke"` | No | Optional specific Layer Style to inspect (returns an error if not present on the layer; omit to list all present styles) | - |
+
+### `ae_set_layer_style`
+
+**Toolset**: `layers` · **Classification**: Mutating · **Category**: Layers & Transform
+
+Update properties or enabled state of an ALREADY-PRESENT Layer Style under 'ADBE Layer Styles' (dropShadow, innerShadow, outerGlow, innerGlow, bevelEmboss, satin, colorOverlay, gradientOverlay, stroke). Returns a clear error if the style is not present on the layer because AE ExtendScript cannot call addProperty() on 'ADBE Layer Styles' (apply an .ffx preset via ae_apply_preset first).
+
+| Parameter | Type | Required | Description | Default |
+|---|---|---|---|---|
+| `compRef` | `object` | No | Reference to a composition (by ID or name). If omitted, the active composition is used. | - |
+| `layerRef` | `object` | **Yes** | Target layer containing the already-present Layer Style | - |
+| `style` | `"dropShadow" \| "innerShadow" \| "outerGlow" \| "innerGlow" \| "bevelEmboss" \| "satin" \| "colorOverlay" \| "gradientOverlay" \| "stroke"` | **Yes** | Target Layer Style to update (must already be present on the layer) | - |
+| `enabled` | `boolean` | No | Optional toggle to enable or disable the Layer Style | - |
+| `properties` | `object` | No | Map of style property aliases, display names, or matchNames to values (e.g., { color: '#000000', opacity: 75, distance: 12, blur: 20 }) | - |
 
 ### `ae_add_footage_to_comp`
 
@@ -857,15 +1012,20 @@ High-level AI timeline builder: construct an entire edited video composition fro
 
 **Text, Titles & Captions** — Text layers, title cards, lower thirds, text animators, audio transcription, and kinetic captions.
 
-**Default Enabled**: Yes · **Tools**: 7
+**Default Enabled**: Yes · **Tools**: 12
 
 | Tool | Classification | Description |
 |---|---|---|
-| [`ae_add_text`](#ae_add_text) | Mutating | Add a text layer with formatting, font, size, fill color, and alignment to a composition. |
+| [`ae_add_text`](#ae_add_text) | Mutating | Add a point or paragraph (box) text layer with formatting, font, size, fill/stroke styling, tracking, leading, baseline shift, and alignment to a composition. |
 | [`ae_create_title_card`](#ae_create_title_card) | Mutating | Create a complete cinematic title card composition with typography, gold/color accent, atmosphere background, and coordinated animations. |
 | [`ae_create_lower_third`](#ae_create_lower_third) | Mutating | Create a broadcast-quality lower third composition or layer group in bar, modern, or boxed style. |
 | [`ae_apply_title_preset`](#ae_apply_title_preset) | Mutating | Apply high-level title styling or motion preset to a text layer ('fadeIn', 'fadeOut', 'slideInLeft', 'slideInRight', 'slideInUp', 'slideInDown', 'scalePop', 'spinIn', 'blurIn', 'typewriter', 'cinematicPush', 'trackingOut'). |
-| [`ae_add_text_animator`](#ae_add_text_animator) | Mutating | Add an After Effects Text Animator group with custom animated properties (opacity, tracking, position, scale, rotation, blur, color) and Range or Wiggly selectors. |
+| [`ae_add_text_animator`](#ae_add_text_animator) | Mutating | Add an After Effects Text Animator group with custom animated properties (opacity, tracking, position, scale, rotation, blur, color) and Range, Wiggly, or Expression selectors. |
+| [`ae_get_text_document`](#ae_get_text_document) | Read-Only | Read the full TextDocument attributes of a text layer (text, font, fontSize, fill/stroke colors and flags, strokeWidth, strokeOverFill, tracking, leading, autoLeading, baselineShift, justification, fauxBold, fauxItalic, allCaps, smallCaps, boxText, boxTextSize). |
+| [`ae_update_text`](#ae_update_text) | Mutating | Update any subset of TextDocument character and paragraph attributes on an existing text layer without recreating it. |
+| [`ae_list_fonts`](#ae_list_fonts) | Read-Only | List installed system fonts or missing/substituted project fonts via AE 24.0+ app.fonts, with optional search, family filter, and missingOnly toggle. |
+| [`ae_set_text_path`](#ae_set_text_path) | Mutating | Configure Text Path Options (ADBE Text Path Options) on a text layer to bind text to a mask path and adjust reverse, perpendicular, force align, and margin settings. |
+| [`ae_style_text_range`](#ae_style_text_range) | Mutating | Style a per-character sub-range on a text layer via TextDocument.characterRange (requires AE 24.2+/24.3+, guarded at runtime). |
 | [`ae_transcribe_audio`](#ae_transcribe_audio) | Read-Only | Extract speech timestamps from an audio/video file or format raw transcript text/SRT into structured kinetic caption segments. |
 | [`ae_kinetic_captions`](#ae_kinetic_captions) | Mutating | Generate animated word-by-word or phrase-by-phrase kinetic typography captions in After Effects with customizable styling (word_pop, bounce, typewriter). |
 
@@ -873,7 +1033,7 @@ High-level AI timeline builder: construct an entire edited video composition fro
 
 **Toolset**: `text` · **Classification**: Mutating · **Category**: Layers & Transform
 
-Add a text layer with formatting, font, size, fill color, and alignment to a composition.
+Add a point or paragraph (box) text layer with formatting, font, size, fill/stroke styling, tracking, leading, baseline shift, and alignment to a composition.
 
 | Parameter | Type | Required | Description | Default |
 |---|---|---|---|---|
@@ -882,8 +1042,18 @@ Add a text layer with formatting, font, size, fill color, and alignment to a com
 | `font` | `string` | No | Font family or PostScript font name | - |
 | `fontSize` | `number` | No | Font size in points (default 100) | `100` |
 | `fillColor` | `array \| string` | No | Text fill color | - |
-| `justification` | `"left" \| "center" \| "right"` | No | Paragraph text alignment | - |
-| `position` | `array` | No | 2D position [x, y] in pixels (defaults to comp center) | - |
+| `justification` | `"left" \| "center" \| "right" \| "fullJustifyLastLineLeft" \| "fullJustifyLastLineRight" \| "fullJustifyLastLineCenter" \| "fullJustifyLastLineFull"` | No | Paragraph text alignment | - |
+| `position` | `array` | No | 2D/3D position [x, y] or [x, y, z] in pixels (defaults to comp center) | - |
+| `boxSize` | `array` | No | Optional paragraph box text dimensions [width, height] in pixels (uses addBoxText when provided) | - |
+| `tracking` | `number` | No | Tracking (letter spacing) value | - |
+| `leading` | `number` | No | Manual line leading in points | - |
+| `strokeColor` | `any` | No | Text stroke color (enables stroke unless applyStroke=false) | - |
+| `strokeWidth` | `number` | No | Stroke width in pixels | - |
+| `applyStroke` | `boolean` | No | Enable or disable text stroke | - |
+| `baselineShift` | `number` | No | Baseline shift offset in pixels | - |
+| `fauxBold` | `boolean` | No | Enable or disable faux bold (AE 24.0+) | - |
+| `fauxItalic` | `boolean` | No | Enable or disable faux italic (AE 24.0+) | - |
+| `allCaps` | `boolean` | No | Enable or disable All Caps (AE 24.0+ FontCapsOption) | - |
 
 ### `ae_create_title_card`
 
@@ -952,7 +1122,7 @@ Apply high-level title styling or motion preset to a text layer ('fadeIn', 'fade
 
 **Toolset**: `text` · **Classification**: Mutating · **Category**: Titles & Lower Thirds
 
-Add an After Effects Text Animator group with custom animated properties (opacity, tracking, position, scale, rotation, blur, color) and Range or Wiggly selectors.
+Add an After Effects Text Animator group with custom animated properties (opacity, tracking, position, scale, rotation, blur, color) and Range, Wiggly, or Expression selectors.
 
 | Parameter | Type | Required | Description | Default |
 |---|---|---|---|---|
@@ -960,12 +1130,118 @@ Add an After Effects Text Animator group with custom animated properties (opacit
 | `layerRef` | `object` | **Yes** | Target text layer | - |
 | `name` | `string` | No | Name of the animator group | `Text Animator` |
 | `properties` | `object` | **Yes** | Map of animator properties to add | - |
-| `selectorType` | `"range" \| "wiggly"` | No | Selector type | `range` |
+| `selectorType` | `"range" \| "wiggly" \| "expression"` | No | Selector type ('range', 'wiggly', or 'expression') | `range` |
 | `basedOn` | `"characters" \| "charactersExcludingSpaces" \| "words" \| "lines"` | No | Units selection basis | `characters` |
 | `start` | `number` | No | Selector start percentage (0-100) | - |
 | `end` | `number` | No | Selector end percentage (0-100) | - |
 | `offset` | `number` | No | Selector offset percentage (-100 to 100) | - |
+| `expression` | `string` | No | Expression for the Expression Selector's Amount property (used when selectorType is 'expression') | - |
+| `amount` | `number \| array` | No | Static Amount value for the Expression Selector (used when selectorType is 'expression') | - |
 | `animate` | `object` | No | Optional keyframed selector animation specification | - |
+
+### `ae_get_text_document`
+
+**Toolset**: `text` · **Classification**: Read-Only · **Category**: Text & Typography
+
+Read the full TextDocument attributes of a text layer (text, font, fontSize, fill/stroke colors and flags, strokeWidth, strokeOverFill, tracking, leading, autoLeading, baselineShift, justification, fauxBold, fauxItalic, allCaps, smallCaps, boxText, boxTextSize).
+
+| Parameter | Type | Required | Description | Default |
+|---|---|---|---|---|
+| `compRef` | `object` | No | Reference to a composition (by ID or name). If omitted, the active composition is used. | - |
+| `layerRef` | `object` | **Yes** | Target text layer to inspect | - |
+| `time` | `number` | No | Optional composition time in seconds to sample keyframed Source Text | - |
+
+### `ae_update_text`
+
+**Toolset**: `text` · **Classification**: Mutating · **Category**: Text & Typography
+
+Update any subset of TextDocument character and paragraph attributes on an existing text layer without recreating it.
+
+| Parameter | Type | Required | Description | Default |
+|---|---|---|---|---|
+| `compRef` | `object` | No | Reference to a composition (by ID or name). If omitted, the active composition is used. | - |
+| `layerRef` | `object` | **Yes** | Target text layer to update | - |
+| `time` | `number` | No | Optional composition time in seconds to set a Source Text keyframe | - |
+| `text` | `string` | No | Updated text string content | - |
+| `font` | `string` | No | Font PostScript name (e.g. 'Arial-BoldMT') | - |
+| `fontSize` | `number` | No | Font size in points | - |
+| `fillColor` | `array \| string` | No | Text fill color (automatically sets applyFill=true unless applyFill=false is passed) | - |
+| `applyFill` | `boolean` | No | Enable or disable text fill | - |
+| `strokeColor` | `any` | No | Text stroke color (automatically sets applyStroke=true unless applyStroke=false is passed) | - |
+| `applyStroke` | `boolean` | No | Enable or disable text stroke | - |
+| `strokeWidth` | `number` | No | Stroke width in pixels | - |
+| `strokeOverFill` | `boolean` | No | Render stroke over fill (true) or fill over stroke (false) | - |
+| `tracking` | `number` | No | Tracking (letter spacing) value | - |
+| `leading` | `number` | No | Manual line leading in points (disables autoLeading unless autoLeading=true) | - |
+| `autoLeading` | `boolean` | No | Enable or disable automatic line leading | - |
+| `baselineShift` | `number` | No | Baseline shift offset in pixels | - |
+| `justification` | `"left" \| "center" \| "right" \| "fullJustifyLastLineLeft" \| "fullJustifyLastLineRight" \| "fullJustifyLastLineCenter" \| "fullJustifyLastLineFull"` | No | Paragraph text alignment / justification | - |
+| `fauxBold` | `boolean` | No | Enable or disable faux bold (write requires AE 24.0+) | - |
+| `fauxItalic` | `boolean` | No | Enable or disable faux italic (write requires AE 24.0+) | - |
+| `allCaps` | `boolean` | No | Enable or disable All Caps (requires AE 24.0+ FontCapsOption) | - |
+| `smallCaps` | `boolean` | No | Enable or disable Small Caps (requires AE 24.0+ FontCapsOption) | - |
+| `boxTextSize` | `array` | No | Paragraph box text dimensions [width, height] in pixels (box text layers only) | - |
+
+### `ae_list_fonts`
+
+**Toolset**: `text` · **Classification**: Read-Only · **Category**: Text & Typography
+
+List installed system fonts or missing/substituted project fonts via AE 24.0+ app.fonts, with optional search, family filter, and missingOnly toggle.
+
+| Parameter | Type | Required | Description | Default |
+|---|---|---|---|---|
+| `search` | `string` | No | Case-insensitive substring matching postScriptName, familyName, styleName, or fullName | - |
+| `family` | `string` | No | Case-insensitive filter matching font familyName | - |
+| `missingOnly` | `boolean` | No | When true, list only missing or substituted fonts referenced by the active project | `false` |
+| `limit` | `integer` | No | Optional maximum number of font entries to return | - |
+
+### `ae_set_text_path`
+
+**Toolset**: `text` · **Classification**: Mutating · **Category**: Text & Typography
+
+Configure Text Path Options (ADBE Text Path Options) on a text layer to bind text to a mask path and adjust reverse, perpendicular, force align, and margin settings.
+
+| Parameter | Type | Required | Description | Default |
+|---|---|---|---|---|
+| `compRef` | `object` | No | Reference to a composition (by ID or name). If omitted, the active composition is used. | - |
+| `layerRef` | `object` | **Yes** | Target text layer | - |
+| `maskIndex` | `integer` | No | 1-based mask index on the text layer to attach to, or 0 for None | - |
+| `maskName` | `string` | No | Name of a mask on the text layer to attach to (alternative to maskIndex) | - |
+| `reversePath` | `boolean` | No | Reverse text direction along the path (ADBE Text Reverse Path) | - |
+| `perpendicularToPath` | `boolean` | No | Keep characters perpendicular to the path (ADBE Text Perpendicular To Path) | - |
+| `forceAlignPath` | `boolean` | No | Force-align characters along the path between margins (ADBE Text Force Align Path) | - |
+| `firstMargin` | `number` | No | First margin offset along the path in pixels (ADBE Text First Margin) | - |
+| `lastMargin` | `number` | No | Last margin offset along the path in pixels (ADBE Text Last Margin) | - |
+
+### `ae_style_text_range`
+
+**Toolset**: `text` · **Classification**: Mutating · **Category**: Text & Typography
+
+Style a per-character sub-range on a text layer via TextDocument.characterRange (requires AE 24.2+/24.3+, guarded at runtime).
+
+| Parameter | Type | Required | Description | Default |
+|---|---|---|---|---|
+| `compRef` | `object` | No | Reference to a composition (by ID or name). If omitted, the active composition is used. | - |
+| `layerRef` | `object` | **Yes** | Target text layer | - |
+| `startIndex` | `integer` | **Yes** | 0-based inclusive starting character index | - |
+| `count` | `integer` | **Yes** | Number of characters to style starting from startIndex | - |
+| `text` | `string` | No | Optional replacement text for the selected character range | - |
+| `font` | `string` | No | Font PostScript name for the range | - |
+| `fontSize` | `number` | No | Font size in points for the range | - |
+| `fillColor` | `array \| string` | No | Fill color for the range | - |
+| `applyFill` | `boolean` | No | Enable or disable fill for the range | - |
+| `strokeColor` | `any` | No | Stroke color for the range | - |
+| `applyStroke` | `boolean` | No | Enable or disable stroke for the range | - |
+| `strokeWidth` | `number` | No | Stroke width in pixels for the range | - |
+| `strokeOverFill` | `boolean` | No | Render stroke over fill for the range | - |
+| `tracking` | `number` | No | Tracking value for the range | - |
+| `leading` | `number` | No | Manual leading in points for the range | - |
+| `autoLeading` | `boolean` | No | Enable or disable auto leading for the range | - |
+| `baselineShift` | `number` | No | Baseline shift in pixels for the range | - |
+| `fauxBold` | `boolean` | No | Enable or disable faux bold for the range | - |
+| `fauxItalic` | `boolean` | No | Enable or disable faux italic for the range | - |
+| `allCaps` | `boolean` | No | Enable or disable All Caps for the range | - |
+| `smallCaps` | `boolean` | No | Enable or disable Small Caps for the range | - |
 
 ### `ae_transcribe_audio`
 
@@ -1001,11 +1277,17 @@ Generate animated word-by-word or phrase-by-phrase kinetic typography captions i
 
 **Shapes & Masks** — Vector shape layers, parametric primitives, Bezier paths, shape operators, and layer masks.
 
-**Default Enabled**: Yes · **Tools**: 1
+**Default Enabled**: Yes · **Tools**: 7
 
 | Tool | Classification | Description |
 |---|---|---|
 | [`ae_add_shape`](#ae_add_shape) | Mutating | Add a parametric shape layer (rectangle, ellipse, star, or polygon) with optional fill, stroke, and roundness. |
+| [`ae_list_masks`](#ae_list_masks) | Read-Only | List all masks on a layer including index, name, maskMode, inverted, opacity, feather, expansion, Bezier vertices, tangents, and closed state. |
+| [`ae_add_mask`](#ae_add_mask) | Mutating | Add a mask to a layer via ADBE Mask Parade supporting rectangle, ellipse, or custom Bezier path geometry with mode, inversion, feather, expansion, opacity, and name. |
+| [`ae_update_mask`](#ae_update_mask) | Mutating | Update an existing mask on a layer by index or name (Bezier vertices/tangents/closed, maskMode, inverted, feather, expansion, opacity, or name). |
+| [`ae_remove_mask`](#ae_remove_mask) | Mutating (Destructive) | Permanently remove a mask from a layer by index or name. Destructive action: requires confirm=true. |
+| [`ae_add_shape_path`](#ae_add_shape_path) | Mutating | Add a custom Bezier vector path on a new Shape Layer (or as a new ADBE Vector Group on an existing Shape Layer when layerRef is provided) with optional fill and stroke (including lineCap, lineJoin, and dashes). |
+| [`ae_add_shape_operator`](#ae_add_shape_operator) | Mutating | Add and configure a Shape Layer path operator (trim, repeater, merge, wiggle, offset, or roundCorners) at the Shape Layer root or inside a named ADBE Vector Group. |
 
 ### `ae_add_shape`
 
@@ -1024,20 +1306,126 @@ Add a parametric shape layer (rectangle, ellipse, star, or polygon) with optiona
 | `strokeWidth` | `number` | No | Stroke width in pixels | - |
 | `roundness` | `number` | No | Corner roundness in pixels | - |
 
+### `ae_list_masks`
+
+**Toolset**: `shapes` · **Classification**: Read-Only · **Category**: Shapes & Masks
+
+List all masks on a layer including index, name, maskMode, inverted, opacity, feather, expansion, Bezier vertices, tangents, and closed state.
+
+| Parameter | Type | Required | Description | Default |
+|---|---|---|---|---|
+| `compRef` | `object` | No | Reference to a composition (by ID or name). If omitted, the active composition is used. | - |
+| `layerRef` | `object` | **Yes** | Target layer whose masks will be listed | - |
+| `time` | `number` | No | Optional comp time in seconds at which to evaluate animated mask properties (defaults to current comp time) | - |
+
+### `ae_add_mask`
+
+**Toolset**: `shapes` · **Classification**: Mutating · **Category**: Shapes & Masks
+
+Add a mask to a layer via ADBE Mask Parade supporting rectangle, ellipse, or custom Bezier path geometry with mode, inversion, feather, expansion, opacity, and name.
+
+| Parameter | Type | Required | Description | Default |
+|---|---|---|---|---|
+| `compRef` | `object` | No | Reference to a composition (by ID or name). If omitted, the active composition is used. | - |
+| `layerRef` | `object` | **Yes** | Target layer to add the mask to | - |
+| `shapeType` | `"rectangle" \| "ellipse" \| "path"` | No | Mask shape geometry: 'rectangle', 'ellipse', or custom Bezier 'path' | `rectangle` |
+| `bounds` | `object` | No | Bounding box { x, y, width, height } in layer coordinates for 'rectangle' or 'ellipse' masks | - |
+| `vertices` | `array` | No | 2D [x, y] vertices in layer coordinates (required when shapeType is 'path') | - |
+| `inTangents` | `array` | No | Optional incoming Bezier tangent offsets [dx, dy] per vertex (must match vertices length) | - |
+| `outTangents` | `array` | No | Optional outgoing Bezier tangent offsets [dx, dy] per vertex (must match vertices length) | - |
+| `closed` | `boolean` | No | Whether the mask path is closed (default true) | `true` |
+| `maskMode` | `"ADD" \| "SUBTRACT" \| "INTERSECT" \| "LIGHTEN" \| "DARKEN" \| "DIFFERENCE" \| "NONE"` | No | Mask blending mode | `ADD` |
+| `inverted` | `boolean` | No | Whether the mask is inverted | `false` |
+| `feather` | `number \| array` | No | Mask feather in pixels: scalar (uniform) or [featherX, featherY] | - |
+| `expansion` | `number` | No | Mask expansion in pixels (positive expands, negative contracts) | - |
+| `opacity` | `number` | No | Mask opacity percentage (0-100) | - |
+| `name` | `string` | No | Optional display name for the mask | - |
+
+### `ae_update_mask`
+
+**Toolset**: `shapes` · **Classification**: Mutating · **Category**: Shapes & Masks
+
+Update an existing mask on a layer by index or name (Bezier vertices/tangents/closed, maskMode, inverted, feather, expansion, opacity, or name).
+
+| Parameter | Type | Required | Description | Default |
+|---|---|---|---|---|
+| `compRef` | `object` | No | Reference to a composition (by ID or name). If omitted, the active composition is used. | - |
+| `layerRef` | `object` | **Yes** | Target layer containing the mask | - |
+| `maskRef` | `integer \| string \| object` | **Yes** | Reference to a mask by 1-based index, exact name, or { maskIndex, maskName } | - |
+| `name` | `string` | No | New display name for the mask | - |
+| `vertices` | `array` | No | Updated 2D [x, y] path vertices in layer coordinates | - |
+| `inTangents` | `array` | No | Updated incoming Bezier tangent offsets [dx, dy] per vertex | - |
+| `outTangents` | `array` | No | Updated outgoing Bezier tangent offsets [dx, dy] per vertex | - |
+| `closed` | `boolean` | No | Whether the mask path is closed | - |
+| `maskMode` | `"ADD" \| "SUBTRACT" \| "INTERSECT" \| "LIGHTEN" \| "DARKEN" \| "DIFFERENCE" \| "NONE"` | No | Mask blending mode | - |
+| `inverted` | `boolean` | No | Whether the mask is inverted | - |
+| `feather` | `number \| array` | No | Mask feather in pixels: scalar (uniform) or [featherX, featherY] | - |
+| `expansion` | `number` | No | Mask expansion in pixels | - |
+| `opacity` | `number` | No | Mask opacity percentage (0-100) | - |
+
+### `ae_remove_mask`
+
+**Toolset**: `shapes` · **Classification**: Mutating (Destructive) · **Category**: Shapes & Masks
+
+Permanently remove a mask from a layer by index or name. Destructive action: requires confirm=true.
+
+| Parameter | Type | Required | Description | Default |
+|---|---|---|---|---|
+| `compRef` | `object` | No | Reference to a composition (by ID or name). If omitted, the active composition is used. | - |
+| `layerRef` | `object` | **Yes** | Target layer containing the mask | - |
+| `maskRef` | `integer \| string \| object` | **Yes** | Reference to a mask by 1-based index, exact name, or { maskIndex, maskName } | - |
+| `confirm` | `boolean` | No | Must be set to true to confirm permanently removing the mask | - |
+
+### `ae_add_shape_path`
+
+**Toolset**: `shapes` · **Classification**: Mutating · **Category**: Shapes & Masks
+
+Add a custom Bezier vector path on a new Shape Layer (or as a new ADBE Vector Group on an existing Shape Layer when layerRef is provided) with optional fill and stroke (including lineCap, lineJoin, and dashes).
+
+| Parameter | Type | Required | Description | Default |
+|---|---|---|---|---|
+| `compRef` | `object` | No | Reference to a composition (by ID or name). If omitted, the active composition is used. | - |
+| `layerRef` | `object` | No | Existing Shape Layer to append a new ADBE Vector Group to; omit to create a new Shape Layer | - |
+| `name` | `string` | No | Layer name when creating a new Shape Layer (ignored when layerRef is provided) | - |
+| `groupName` | `string` | No | Name for the created ADBE Vector Group | - |
+| `vertices` | `array` | **Yes** | Array of 2D [x, y] Bezier vertices in shape layer coordinates | - |
+| `inTangents` | `array` | No | Optional incoming Bezier tangent offsets [dx, dy] per vertex | - |
+| `outTangents` | `array` | No | Optional outgoing Bezier tangent offsets [dx, dy] per vertex | - |
+| `closed` | `boolean` | No | Whether the vector path is closed (default true) | `true` |
+| `fill` | `object` | No | Vector shape fill configuration | - |
+| `stroke` | `object` | No | Vector shape stroke configuration | - |
+
+### `ae_add_shape_operator`
+
+**Toolset**: `shapes` · **Classification**: Mutating · **Category**: Shapes & Masks
+
+Add and configure a Shape Layer path operator (trim, repeater, merge, wiggle, offset, or roundCorners) at the Shape Layer root or inside a named ADBE Vector Group.
+
+| Parameter | Type | Required | Description | Default |
+|---|---|---|---|---|
+| `compRef` | `object` | No | Reference to a composition (by ID or name). If omitted, the active composition is used. | - |
+| `layerRef` | `object` | **Yes** | Target Shape Layer | - |
+| `groupName` | `string` | No | Optional name of an ADBE Vector Group inside the Shape Layer; omit to add at the Shape Layer root | - |
+| `name` | `string` | No | Optional custom display name for the operator | - |
+| `operator` | `"trim" \| "repeater" \| "merge" \| "wiggle" \| "offset" \| "roundCorners"` | **Yes** | Shape Layer path operator type | - |
+| `settings` | `object` | No | Operator-specific settings validated strictly against the chosen operator type | - |
+
 ---
 
 ## Toolset: `effects`
 
 **Effects, Color & Finishing** — Native effects, Lumetri color grading, LUTs, cinematic look stacks, distortions, optical light effects, particle systems, procedural backgrounds, and compositing finish passes.
 
-**Default Enabled**: Yes · **Tools**: 17
+**Default Enabled**: Yes · **Tools**: 19
 
 | Tool | Classification | Description |
 |---|---|---|
 | [`ae_list_installed_effects`](#ae_list_installed_effects) | Read-Only | List all installed After Effects plugins and effects with display names, matchNames, and categories. |
 | [`ae_add_effect`](#ae_add_effect) | Mutating | Add an effect to a layer in After Effects and optionally initialize its property values. |
-| [`ae_set_effect_property`](#ae_set_effect_property) | Mutating | Set the value of an effect parameter on a layer (supports numbers, arrays, booleans, and colors). |
-| [`ae_list_layer_effects`](#ae_list_layer_effects) | Read-Only | List all effects applied to a layer including their enabled state and current parameter values. |
+| [`ae_set_effect_property`](#ae_set_effect_property) | Mutating | Set the value of an effect parameter on a layer (supports numbers, arrays, booleans, hex colors, LAYER_INDEX, and MASK_INDEX; returns a clear error on CUSTOM_VALUE/NO_VALUE properties). |
+| [`ae_list_layer_effects`](#ae_list_layer_effects) | Read-Only | List all effects applied to a layer including their enabled state, parameter values, and PropertyValueType safety metadata (unreadable CUSTOM_VALUE/NO_VALUE properties never throw). |
+| [`ae_apply_preset`](#ae_apply_preset) | Mutating | Apply an After Effects .ffx Animation Preset file to a target layer via layer.applyPreset() (unlocks Layer Styles presets, complex Curves/Levels setups, and reusable effect stacks). |
+| [`ae_update_effect`](#ae_update_effect) | Mutating | Update an existing effect inside a layer's Effect Parade: toggle enabled state, rename the effect, or reorder its stack index via effect.moveTo(newIndex). |
 | [`ae_remove_effect`](#ae_remove_effect) | Mutating (Destructive) | Remove an effect from a layer by name or 1-based index. |
 | [`ae_color_grade`](#ae_color_grade) | Mutating | Apply cinematic Lumetri color grading parameters (exposure, contrast, highlights, shadows, saturation, temperature, tint, vibrance) to any clip or adjustment layer. |
 | [`ae_apply_lut`](#ae_apply_lut) | Mutating | Load and apply a 3D LUT (.cube, .3dl, .look) file to a layer using After Effects' native Apply Color LUT effect. |
@@ -1079,7 +1467,7 @@ Add an effect to a layer in After Effects and optionally initialize its property
 
 **Toolset**: `effects` · **Classification**: Mutating · **Category**: Effects
 
-Set the value of an effect parameter on a layer (supports numbers, arrays, booleans, and colors).
+Set the value of an effect parameter on a layer (supports numbers, arrays, booleans, hex colors, LAYER_INDEX, and MASK_INDEX; returns a clear error on CUSTOM_VALUE/NO_VALUE properties).
 
 | Parameter | Type | Required | Description | Default |
 |---|---|---|---|---|
@@ -1087,18 +1475,45 @@ Set the value of an effect parameter on a layer (supports numbers, arrays, boole
 | `layerRef` | `object` | **Yes** | Target layer | - |
 | `effect` | `string \| number` | **Yes** | Effect display name, matchName, or 1-based index | - |
 | `property` | `string` | **Yes** | Property name on the effect (e.g. 'Blurriness' or 'Color') | - |
-| `value` | `number \| string \| boolean \| array` | **Yes** | Value to assign (scalar, array, or hex color) | - |
+| `value` | `number \| string \| boolean \| array` | **Yes** | Value to assign (scalar, array, hex color, or 0/1-based integer for LAYER_INDEX/MASK_INDEX) | - |
 
 ### `ae_list_layer_effects`
 
 **Toolset**: `effects` · **Classification**: Read-Only · **Category**: Effects
 
-List all effects applied to a layer including their enabled state and current parameter values.
+List all effects applied to a layer including their enabled state, parameter values, and PropertyValueType safety metadata (unreadable CUSTOM_VALUE/NO_VALUE properties never throw).
 
 | Parameter | Type | Required | Description | Default |
 |---|---|---|---|---|
 | `compRef` | `object` | No | Reference to a composition (by ID or name). If omitted, the active composition is used. | - |
 | `layerRef` | `object` | **Yes** | Target layer | - |
+
+### `ae_apply_preset`
+
+**Toolset**: `effects` · **Classification**: Mutating · **Category**: Effects
+
+Apply an After Effects .ffx Animation Preset file to a target layer via layer.applyPreset() (unlocks Layer Styles presets, complex Curves/Levels setups, and reusable effect stacks).
+
+| Parameter | Type | Required | Description | Default |
+|---|---|---|---|---|
+| `compRef` | `object` | No | Reference to a composition (by ID or name). If omitted, the active composition is used. | - |
+| `layerRef` | `object` | **Yes** | Target layer to apply the .ffx preset to | - |
+| `presetPath` | `string` | **Yes** | Path to an After Effects .ffx Animation Preset file | - |
+
+### `ae_update_effect`
+
+**Toolset**: `effects` · **Classification**: Mutating · **Category**: Effects
+
+Update an existing effect inside a layer's Effect Parade: toggle enabled state, rename the effect, or reorder its stack index via effect.moveTo(newIndex).
+
+| Parameter | Type | Required | Description | Default |
+|---|---|---|---|---|
+| `compRef` | `object` | No | Reference to a composition (by ID or name). If omitted, the active composition is used. | - |
+| `layerRef` | `object` | **Yes** | Target layer | - |
+| `effect` | `string \| integer` | **Yes** | Effect display name, matchName, or 1-based index | - |
+| `enabled` | `boolean` | No | Enable (true) or disable/bypass (false) the effect | - |
+| `name` | `string` | No | New display name for the effect | - |
+| `newIndex` | `integer` | No | New 1-based stacking index in the layer's Effect Parade (uses effect.moveTo) | - |
 
 ### `ae_remove_effect`
 
@@ -1269,16 +1684,18 @@ Remove all finishing pass adjustment layers, particles, and controllers from a c
 
 **Animation, Motion & Rigs** — Property introspection, keyframes, expressions, motion presets, easing curves, layer staggering, expression controls/rigs, transitions, and time remapping/speed ramping.
 
-**Default Enabled**: Yes · **Tools**: 22
+**Default Enabled**: Yes · **Tools**: 25
 
 | Tool | Classification | Description |
 |---|---|---|
 | [`ae_list_properties`](#ae_list_properties) | Read-Only | List animatable properties and groups of a layer in After Effects up to a given depth. |
-| [`ae_get_property`](#ae_get_property) | Read-Only | Get detailed information, current value, keyframe list, and expression for a property. |
+| [`ae_get_property`](#ae_get_property) | Read-Only | Get detailed information, current value, keyframe list (including spatial tangents and roving for spatial properties), expression, expressionEnabled, and expressionError for a property. |
 | [`ae_set_property`](#ae_set_property) | Mutating | Set the static value of an After Effects property (number, array, hex color, boolean, or string). |
-| [`ae_add_keyframes`](#ae_add_keyframes) | Mutating | Add or update keyframes on a property with professional easing curves (linear, easeIn, easeOut, easyEase, hold, bezier). |
+| [`ae_add_keyframes`](#ae_add_keyframes) | Mutating | Add or update keyframes on a property with easing curves (linear, easeIn, easeOut, easyEase, hold, bezier), optional separate inType/outType interpolation, and optional spatial tangents and roving. |
+| [`ae_set_spatial_keyframe`](#ae_set_spatial_keyframe) | Mutating | Configure spatial motion-path tangents, auto-Bezier, continuous handles, and roving on an existing keyframe of a spatial property (TwoD_SPATIAL or ThreeD_SPATIAL). |
 | [`ae_remove_keyframes`](#ae_remove_keyframes) | Mutating (Destructive) | Remove keyframes from an After Effects property by times or clear all keyframes. |
-| [`ae_set_expression`](#ae_set_expression) | Mutating | Set or remove an expression on an After Effects property. Pass an empty string to remove. |
+| [`ae_set_expression`](#ae_set_expression) | Mutating | Set, remove, or enable/disable an expression on an After Effects property. Pass an empty string to remove, or pass only 'enabled' to toggle prop.expressionEnabled without wiping the expression text. |
+| [`ae_autofix_expressions`](#ae_autofix_expressions) | Mutating | Repair broken expressions project-wide using After Effects' app.project.autoFixExpressions(oldText, newText) and optionally scan for remaining expressionError properties. |
 | [`ae_animate`](#ae_animate) | Mutating | Apply quick professional motion presets ('fadeIn', 'fadeOut', 'slideInLeft', 'slideInRight', 'slideInUp', 'slideInDown', 'scalePop', 'spinIn', 'blurIn', 'typewriter') with snappy ease-out curves. |
 | [`ae_describe_property_tree`](#ae_describe_property_tree) | Read-Only | Deeply inspect and introspect a layer's entire property hierarchy: match names, types, current values, expressions, keyframe counts, modification states, and property paths. |
 | [`ae_add_transition`](#ae_add_transition) | Mutating | Add a smooth, high-impact motion graphic transition between two overlapping or adjacent layers in a composition. |
@@ -1288,7 +1705,8 @@ Remove all finishing pass adjustment layers, particles, and controllers from a c
 | [`ae_speed_ramp`](#ae_speed_ramp) | Mutating | Apply a smooth multi-point speed ramp curve (e.g. fast-to-slow-to-fast) using time remapping with bezier easing. |
 | [`ae_freeze_frame`](#ae_freeze_frame) | Mutating | Freeze video playback at a specific timestamp using a hold time-remapping keyframe. |
 | [`ae_set_frame_blending`](#ae_set_frame_blending) | Mutating | Configure frame blending on a retimed or stretched layer for ultra-smooth optical flow or frame mix interpolation. |
-| [`ae_add_expression_control`](#ae_add_expression_control) | Mutating | Add an expression control effect to a layer ('slider', 'angle', 'checkbox', 'color', 'point', 'point3d', 'layer', 'dropdown') to drive dynamic rigs and parameters. |
+| [`ae_add_expression_control`](#ae_add_expression_control) | Mutating | Add an expression control effect to a layer ('slider', 'angle', 'checkbox', 'color', 'point', 'point3d', 'layer', 'dropdown') to drive dynamic rigs and parameters. For 'dropdown' controls (AE 17.0.1+), optionally populate menu option labels via 'items'. |
+| [`ae_set_dropdown_items`](#ae_set_dropdown_items) | Mutating | Configure the menu option labels of an existing Dropdown Menu Control effect (ADBE Dropdown Control) via setPropertyParameters (requires AE 17.0.1+). |
 | [`ae_link_property`](#ae_link_property) | Mutating | Create a pick-whip dynamic link connecting targetLayer's property to sourceLayer's property with optional multiplier and offset. |
 | [`ae_apply_rig`](#ae_apply_rig) | Mutating | Apply a modular dynamic animation expression rig with exposed UI slider controls ('wiggle', 'smoothWiggle', 'loop', 'bounce', 'elastic', 'pendulum', 'orbit', 'flicker', 'counter', 'typeCursor', 'delayFollow', 'audioReact', 'autoFade', 'lookAt', 'breathing', 'scaleToBeat'). |
 | [`ae_list_rigs`](#ae_list_rigs) | Read-Only | List all available procedural expression rigs with descriptions, applicable properties, and UI controls added. |
@@ -1313,7 +1731,7 @@ List animatable properties and groups of a layer in After Effects up to a given 
 
 **Toolset**: `animation` · **Classification**: Read-Only · **Category**: Animation & Keyframes
 
-Get detailed information, current value, keyframe list, and expression for a property.
+Get detailed information, current value, keyframe list (including spatial tangents and roving for spatial properties), expression, expressionEnabled, and expressionError for a property.
 
 | Parameter | Type | Required | Description | Default |
 |---|---|---|---|---|
@@ -1338,14 +1756,33 @@ Set the static value of an After Effects property (number, array, hex color, boo
 
 **Toolset**: `animation` · **Classification**: Mutating · **Category**: Animation & Keyframes
 
-Add or update keyframes on a property with professional easing curves (linear, easeIn, easeOut, easyEase, hold, bezier).
+Add or update keyframes on a property with easing curves (linear, easeIn, easeOut, easyEase, hold, bezier), optional separate inType/outType interpolation, and optional spatial tangents and roving.
 
 | Parameter | Type | Required | Description | Default |
 |---|---|---|---|---|
 | `compRef` | `object` | No | Reference to a composition (by ID or name). If omitted, the active composition is used. | - |
 | `layerRef` | `object` | **Yes** | Target layer | - |
 | `path` | `string \| array` | **Yes** | Property path (e.g. ['Transform', 'Position'] or 'scale') | - |
-| `keyframes` | `array` | **Yes** | List of keyframes to set with time, value, and optional easing parameters | - |
+| `keyframes` | `array` | **Yes** | List of keyframes to set with time, value, and optional easing, split inType/outType, or spatial parameters | - |
+
+### `ae_set_spatial_keyframe`
+
+**Toolset**: `animation` · **Classification**: Mutating · **Category**: Animation & Keyframes
+
+Configure spatial motion-path tangents, auto-Bezier, continuous handles, and roving on an existing keyframe of a spatial property (TwoD_SPATIAL or ThreeD_SPATIAL).
+
+| Parameter | Type | Required | Description | Default |
+|---|---|---|---|---|
+| `compRef` | `object` | No | Reference to a composition (by ID or name). If omitted, the active composition is used. | - |
+| `layerRef` | `object` | **Yes** | Target layer | - |
+| `path` | `string \| array` | **Yes** | Spatial property path (e.g. 'position', 'anchorPoint', or ['Transform', 'Position']) | - |
+| `keyIndex` | `integer` | No | 1-based keyframe index on the property (provide keyIndex or time) | - |
+| `time` | `number` | No | Keyframe time in seconds matched within 0.001s (provide keyIndex or time) | - |
+| `inTangent` | `array` | No | Incoming spatial motion-path tangent vector [x, y] (2D) or [x, y, z] (3D) | - |
+| `outTangent` | `any` | No | Outgoing spatial motion-path tangent vector [x, y] (2D) or [x, y, z] (3D) | - |
+| `autoBezier` | `boolean` | No | Enable or disable spatial auto-Bezier on the keyframe | - |
+| `continuous` | `boolean` | No | Enable or disable continuous (collinear) spatial tangents on the keyframe | - |
+| `roving` | `boolean` | No | Enable or disable roving across time (spatial intermediate keyframes only; invalid on first or last keyframe) | - |
 
 ### `ae_remove_keyframes`
 
@@ -1364,14 +1801,28 @@ Remove keyframes from an After Effects property by times or clear all keyframes.
 
 **Toolset**: `animation` · **Classification**: Mutating · **Category**: Animation & Keyframes
 
-Set or remove an expression on an After Effects property. Pass an empty string to remove.
+Set, remove, or enable/disable an expression on an After Effects property. Pass an empty string to remove, or pass only 'enabled' to toggle prop.expressionEnabled without wiping the expression text.
 
 | Parameter | Type | Required | Description | Default |
 |---|---|---|---|---|
 | `compRef` | `object` | No | Reference to a composition (by ID or name). If omitted, the active composition is used. | - |
 | `layerRef` | `object` | **Yes** | Target layer | - |
 | `path` | `string \| array` | **Yes** | Property path | - |
-| `expression` | `string` | **Yes** | Expression script string to assign, or empty string to disable and remove | - |
+| `expression` | `string` | No | Expression script string to assign, or empty string to remove. Omit when only toggling 'enabled'. | - |
+| `enabled` | `boolean` | No | Optional toggle for prop.expressionEnabled without wiping existing expression text | - |
+
+### `ae_autofix_expressions`
+
+**Toolset**: `animation` · **Classification**: Mutating · **Category**: Animation & Keyframes
+
+Repair broken expressions project-wide using After Effects' app.project.autoFixExpressions(oldText, newText) and optionally scan for remaining expressionError properties.
+
+| Parameter | Type | Required | Description | Default |
+|---|---|---|---|---|
+| `oldText` | `string` | **Yes** | Substring in broken expressions to replace | - |
+| `newText` | `string` | **Yes** | Replacement text to test in broken expressions | - |
+| `scanErrors` | `boolean` | No | Scan compositions for remaining expressionError properties before and after auto-fix (default true) | `true` |
+| `compRef` | `object` | No | Optional composition to scope the post-fix expressionError scan (defaults to all compositions in the project) | - |
 
 ### `ae_animate`
 
@@ -1487,7 +1938,7 @@ Configure frame blending on a retimed or stretched layer for ultra-smooth optica
 
 **Toolset**: `animation` · **Classification**: Mutating · **Category**: Motion & Physics Rigs
 
-Add an expression control effect to a layer ('slider', 'angle', 'checkbox', 'color', 'point', 'point3d', 'layer', 'dropdown') to drive dynamic rigs and parameters.
+Add an expression control effect to a layer ('slider', 'angle', 'checkbox', 'color', 'point', 'point3d', 'layer', 'dropdown') to drive dynamic rigs and parameters. For 'dropdown' controls (AE 17.0.1+), optionally populate menu option labels via 'items'.
 
 | Parameter | Type | Required | Description | Default |
 |---|---|---|---|---|
@@ -1496,6 +1947,22 @@ Add an expression control effect to a layer ('slider', 'angle', 'checkbox', 'col
 | `type` | `"slider" \| "angle" \| "checkbox" \| "color" \| "point" \| "point3d" \| "layer" \| "dropdown"` | **Yes** | Type of expression control | - |
 | `name` | `string` | **Yes** | User-facing label/name of the control | - |
 | `value` | `number \| boolean \| string \| array` | No | Initial control value | - |
+| `items` | `array` | No | Optional dropdown menu option labels when type is 'dropdown' (AE 17.0.1+; non-empty strings, no duplicates, no '\|') | - |
+
+### `ae_set_dropdown_items`
+
+**Toolset**: `animation` · **Classification**: Mutating · **Category**: Motion & Physics Rigs
+
+Configure the menu option labels of an existing Dropdown Menu Control effect (ADBE Dropdown Control) via setPropertyParameters (requires AE 17.0.1+).
+
+| Parameter | Type | Required | Description | Default |
+|---|---|---|---|---|
+| `compRef` | `object` | No | Reference to a composition (by ID or name). If omitted, the active composition is used. | - |
+| `layerRef` | `object` | **Yes** | Target layer containing the Dropdown Menu Control | - |
+| `control` | `string \| integer` | No | Dropdown Menu Control effect name or 1-based effect index on the layer (provide control or path) | - |
+| `path` | `string \| array` | No | Optional property path to the Dropdown Menu Control effect or its Menu property (provide control or path) | - |
+| `items` | `array` | **Yes** | Ordered list of dropdown menu option labels (non-empty strings, no duplicates, no '\|' delimiter) | - |
+| `value` | `integer` | No | Optional 1-based menu item index to select after updating items | - |
 
 ### `ae_link_property`
 
@@ -1579,7 +2046,7 @@ Offset layer start times in sequence for natural cascading visual entrance and r
 
 **3D, Cameras & Lighting** — 3D renderers, layer extrusion, PBR materials, 3D model import, 3D primitives, cameras/rigs/DoF, lighting rigs, environment lights, and preset 3D scenes.
 
-**Default Enabled**: No (opt-in via `AE_BRIDGE_TOOLSETS`) · **Tools**: 20
+**Default Enabled**: No (opt-in via `AE_BRIDGE_TOOLSETS`) · **Tools**: 23
 
 | Tool | Classification | Description |
 |---|---|---|
@@ -1592,14 +2059,17 @@ Offset layer start times in sequence for natural cascading visual entrance and r
 | [`ae_import_3d_model`](#ae_import_3d_model) | Mutating | Import an external 3D model (.glb, .gltf, .obj) into the After Effects project and place it in a 3D composition (After Effects 2024+). |
 | [`ae_create_3d_primitive`](#ae_create_3d_primitive) | Mutating | Create a procedural 3D geometric primitive ('box', 'cylinder', 'plane', 'ring') as an extruded shape layer. |
 | [`ae_arrange_3d`](#ae_arrange_3d) | Mutating | Arrange multiple 3D layers in space according to geometric patterns ('grid', 'circle', 'spiral', 'depthStack', 'random', 'helix'). |
+| [`ae_set_3d_geometry`](#ae_set_3d_geometry) | Mutating | Configure 3D Geometry Options on a 3D layer: curved plane options (ADBE Plane Options Group: curvature, subdivision) on 3D solid/footage/precomp layers, and extrusion/bevel options (ADBE Extrsn Options Group / ADBE Extrsn Opts Group) on 3D shape/text layers. Fails clearly if the comp's current 3D renderer (such as Classic 3D) does not expose geometry options. |
 | [`ae_camera_rig`](#ae_camera_rig) | Mutating | Build a professional cinematography camera rig in a composition (creates camera if missing, attached to a 3D null controller for orbital and dolly maneuvers). |
 | [`ae_camera_move`](#ae_camera_move) | Mutating | Execute an authored 3D camera cinematic move ('orbit', 'orbitHalf', 'dollyIn', 'dollyOut', 'truckLeft', 'truckRight', 'craneUp', 'craneDown', 'pushIn', 'flyThrough', 'spiral', 'parallaxDrift', 'dutchRoll', 'whipTo'). |
 | [`ae_camera_look_at`](#ae_camera_look_at) | Mutating | Dynamically bind camera Point of Interest (look-at target) to a 3D layer using an automated expression link. |
 | [`ae_set_depth_of_field`](#ae_set_depth_of_field) | Mutating | Configure camera optical depth of field (DoF), aperture, blur level, and optional dynamic focal tracking to a subject layer. |
 | [`ae_add_camera_shake`](#ae_add_camera_shake) | Mutating | Add organic handheld camera shake or action tremor using a continuous procedural expression on the camera rig. |
+| [`ae_update_camera`](#ae_update_camera) | Mutating | Update full 3D camera options (ADBE Camera Options Group: zoom, depthOfField, focusDistance, aperture, blurLevel, iris and bokeh highlight parameters), layer autoOrient, and optional 3D orientation / pointOfInterest. |
+| [`ae_get_camera_options`](#ae_get_camera_options) | Read-Only | Inspect current 3D camera options (ADBE Camera Options Group), autoOrient mode, 3D orientation, pointOfInterest, and transform values without modifying the composition. |
 | [`ae_setup_lighting`](#ae_setup_lighting) | Mutating | Deploy a complete 3D lighting rig preset ('threePoint', 'dramatic', 'neon', 'studio', 'sunset', 'moody', 'soft') with configured key, fill, rim lights and shadow parameters. |
 | [`ae_set_light`](#ae_set_light) | Mutating | Fine-tune light parameters (intensity, color, cone angle, cone feather, shadows, shadow darkness, shadow diffusion) on any light layer. |
-| [`ae_add_environment_light`](#ae_add_environment_light) | Mutating | Add an Image-Based Lighting (IBL) Environment Light to illuminate 3D models and extruded objects with HDR reflections (After Effects 2024+ Advanced 3D). |
+| [`ae_add_environment_light`](#ae_add_environment_light) | Mutating | Add an Image-Based Lighting (IBL) Environment Light to illuminate 3D models and extruded objects with HDR reflections (requires After Effects 24.0+ Advanced 3D; footage lightSource binding requires AE 24.3+). |
 | [`ae_create_3d_text`](#ae_create_3d_text) | Mutating | Generate a complete cinematic 3D extruded text scene with typography, bevels, physical materials, lighting rig, camera animation, and shadow-catching floor. |
 | [`ae_create_3d_scene`](#ae_create_3d_scene) | Mutating | Generate an authored high-level 3D motion graphics scene ('extrudedLogoReveal', 'floatingCards', 'cubeGrid', 'infiniteTunnel', 'layeredParallax', 'orbitingShowcase', 'helixText'). |
 | [`ae_list_3d_presets`](#ae_list_3d_presets) | Read-Only | List all available high-level 3D motion graphics scene presets with their design descriptions. |
@@ -1730,6 +2200,23 @@ Arrange multiple 3D layers in space according to geometric patterns ('grid', 'ci
 | `spacing` | `number` | No | Distance/spacing between layers in pixels | `200` |
 | `radius` | `number` | No | Radius for circular, spiral, or helix patterns | `500` |
 
+### `ae_set_3d_geometry`
+
+**Toolset**: `3D` · **Classification**: Mutating · **Category**: 3D Layers & Extrusions
+
+Configure 3D Geometry Options on a 3D layer: curved plane options (ADBE Plane Options Group: curvature, subdivision) on 3D solid/footage/precomp layers, and extrusion/bevel options (ADBE Extrsn Options Group / ADBE Extrsn Opts Group) on 3D shape/text layers. Fails clearly if the comp's current 3D renderer (such as Classic 3D) does not expose geometry options.
+
+| Parameter | Type | Required | Description | Default |
+|---|---|---|---|---|
+| `compRef` | `object` | No | Reference to a composition (by ID or name). If omitted, the active composition is used. | - |
+| `layerRef` | `object` | **Yes** | Target 3D layer | - |
+| `curvature` | `number` | No | Plane curvature percentage (-100 to 100, ADBE Plane Curvature) | - |
+| `subdivision` | `integer` | No | Plane curve segments / subdivision count (1 to 256, ADBE Plane Subdivision) | - |
+| `extrusionDepth` | `number` | No | 3D extrusion depth in pixels for text/shape layers (ADBE Extrsn Depth) | - |
+| `bevelStyle` | `"none" \| "angular" \| "concave" \| "convex"` | No | Bevel edge profile style for text/shape layers (ADBE Bevel Styles) | - |
+| `bevelDepth` | `number` | No | Bevel edge depth in pixels (ADBE Bevel Depth) | - |
+| `holeBevelDepth` | `number` | No | Interior hole bevel depth (ADBE Hole Bevel Depth) | - |
+
 ### `ae_camera_rig`
 
 **Toolset**: `3D` · **Classification**: Mutating · **Category**: Cameras & Motion
@@ -1798,6 +2285,44 @@ Add organic handheld camera shake or action tremor using a continuous procedural
 | `amount` | `number` | No | Camera shake displacement magnitude in pixels (default 5) | `5` |
 | `frequency` | `number` | No | Camera shake oscillations per second in Hz (default 1.5) | `1.5` |
 
+### `ae_update_camera`
+
+**Toolset**: `3D` · **Classification**: Mutating · **Category**: Cameras & Motion
+
+Update full 3D camera options (ADBE Camera Options Group: zoom, depthOfField, focusDistance, aperture, blurLevel, iris and bokeh highlight parameters), layer autoOrient, and optional 3D orientation / pointOfInterest.
+
+| Parameter | Type | Required | Description | Default |
+|---|---|---|---|---|
+| `compRef` | `object` | No | Reference to a composition (by ID or name). If omitted, the active composition is used. | - |
+| `cameraRef` | `object` | No | Target camera layer (defaults to first camera in comp) | - |
+| `zoom` | `number` | No | Camera zoom distance in pixels (ADBE Camera Zoom) | - |
+| `depthOfField` | `boolean` | No | Enable or disable optical Depth of Field (ADBE Camera Depth of Field) | - |
+| `focusDistance` | `number` | No | Focal plane distance in pixels (ADBE Camera Focus Distance) | - |
+| `aperture` | `number` | No | Lens aperture in pixels (ADBE Camera Aperture) | - |
+| `blurLevel` | `number` | No | Depth of field blur level percentage (0-1000, ADBE Camera Blur Level) | - |
+| `irisShape` | `integer` | No | Aperture iris blade shape index (1-10, ADBE Iris Shape) | - |
+| `irisRotation` | `number` | No | Iris blade rotation angle in degrees (ADBE Iris Rotation) | - |
+| `irisRoundness` | `number` | No | Iris blade roundness percentage (0-100, ADBE Iris Roundness) | - |
+| `irisAspectRatio` | `number` | No | Iris aspect ratio (ADBE Iris Aspect Ratio) | - |
+| `irisDiffractionFringe` | `number` | No | Iris diffraction fringe percentage (0-500, ADBE Iris Diffraction Fringe) | - |
+| `highlightGain` | `number` | No | Specular bokeh highlight gain percentage (0-100, ADBE Iris Highlight Gain) | - |
+| `highlightThreshold` | `number` | No | Highlight bloom threshold (ADBE Iris Highlight Threshold; range depends on project bpc) | - |
+| `highlightSaturation` | `number` | No | Highlight color saturation percentage (0-100, ADBE Iris Hightlight Saturation) | - |
+| `autoOrient` | `"NO_AUTO_ORIENT" \| "ALONG_PATH" \| "CAMERA_OR_POINT_OF_INTEREST" \| "CHARACTERS_TOWARD_CAMERA"` | No | Layer auto-orientation mode (AutoOrientType) | - |
+| `orientation` | `array` | No | 3D orientation [x, y, z] in degrees (ADBE Orientation) | - |
+| `pointOfInterest` | `array` | No | 3D Point of Interest [x, y, z] in pixels (two-node cameras only) | - |
+
+### `ae_get_camera_options`
+
+**Toolset**: `3D` · **Classification**: Read-Only · **Category**: Cameras & Motion
+
+Inspect current 3D camera options (ADBE Camera Options Group), autoOrient mode, 3D orientation, pointOfInterest, and transform values without modifying the composition.
+
+| Parameter | Type | Required | Description | Default |
+|---|---|---|---|---|
+| `compRef` | `object` | No | Reference to a composition (by ID or name). If omitted, the active composition is used. | - |
+| `cameraRef` | `object` | No | Target camera layer (defaults to first camera in comp) | - |
+
 ### `ae_setup_lighting`
 
 **Toolset**: `3D` · **Classification**: Mutating · **Category**: Lighting & Shading
@@ -1832,13 +2357,17 @@ Fine-tune light parameters (intensity, color, cone angle, cone feather, shadows,
 
 **Toolset**: `3D` · **Classification**: Mutating · **Category**: Lighting & Shading
 
-Add an Image-Based Lighting (IBL) Environment Light to illuminate 3D models and extruded objects with HDR reflections (After Effects 2024+ Advanced 3D).
+Add an Image-Based Lighting (IBL) Environment Light to illuminate 3D models and extruded objects with HDR reflections (requires After Effects 24.0+ Advanced 3D; footage lightSource binding requires AE 24.3+).
 
 | Parameter | Type | Required | Description | Default |
 |---|---|---|---|---|
 | `compRef` | `object` | No | Reference to a composition (by ID or name). If omitted, the active composition is used. | - |
-| `hdriItemId` | `integer` | No | Optional project item ID of an HDRI or EXR panorama footage item | - |
+| `name` | `string` | No | Optional custom name for the environment light layer (default 'Environment Light') | - |
+| `hdriItemId` | `integer` | No | Backwards-compatible project item ID of an HDRI/EXR footage item to bind as lightSource (AE 24.3+) | - |
+| `sourceItemId` | `integer` | No | Project item ID of a footage/comp item to bind to lightLayer.lightSource (AE 24.3+) | - |
+| `sourceName` | `string` | No | Project item name (or existing 2D layer name in the comp) to bind to lightLayer.lightSource (AE 24.3+) | - |
 | `intensity` | `number` | No | Environment lighting emission intensity percentage | `100` |
+| `castsShadows` | `boolean` | No | Optional flag to enable shadow casting on the environment light | - |
 
 ### `ae_create_3d_text`
 
@@ -1888,7 +2417,7 @@ List all available high-level 3D motion graphics scene presets with their design
 
 **Render, Export & Templates** — AME/Render Queue rendering, non-blocking headless aerender jobs, frame/GIF export, draft/final quality presets, Essential Graphics, MOGRTs, and CSV batch versioning.
 
-**Default Enabled**: Yes · **Tools**: 19
+**Default Enabled**: Yes · **Tools**: 22
 
 | Tool | Classification | Description |
 |---|---|---|
@@ -1902,6 +2431,9 @@ List all available high-level 3D motion graphics scene presets with their design
 | [`ae_render_job_list`](#ae_render_job_list) | Read-Only | List all tracked background aerender jobs with their status, progress, and output paths. |
 | [`ae_export_frame`](#ae_export_frame) | Mutating | Export a high-resolution still frame as PNG or JPG to disk and return as MCP image. |
 | [`ae_export_gif`](#ae_export_gif) | Mutating | Export a sequence of frames from a composition and compile an animated GIF (or PNG sequence with instructions if animated GIF encoding is unsupported). |
+| [`ae_list_render_queue`](#ae_list_render_queue) | Read-Only | Inspect the After Effects Render Queue (rendering state, AME readiness, and all RenderQueueItems with status enums, time spans, templates, and output modules). |
+| [`ae_manage_render_queue`](#ae_manage_render_queue) | Mutating (Destructive) | Manage After Effects Render Queue items and render control: toggle queued state (setQueued), apply render/output templates, outputPath, or postRenderAction (applyTemplates), remove specific items (remove, confirm=true), clear all or finished items (clear, confirm=true), stop active rendering (stop, confirm=true), pause/resume rendering (pause), or send queued items to Adobe Media Encoder (queueInAME). |
+| [`ae_save_output_template`](#ae_save_output_template) | Mutating | Save an existing RenderQueueItem OutputModule configuration as a reusable After Effects Output Module template via outputModule.saveAsTemplate(templateName). |
 | [`ae_add_to_essential_graphics`](#ae_add_to_essential_graphics) | Mutating | Add a layer property (source text, color, slider, position, scale, opacity) or an AVLayer Media Replacement dropzone (AE 18.0+, by omitting path or setting mediaReplacement: true) into the composition's Essential Graphics panel, and optionally set comp.motionGraphicsTemplateName (AE 15.0+). |
 | [`ae_list_essential_properties`](#ae_list_essential_properties) | Read-Only | Inspect Essential Properties (ADBE Layer Overrides) on a precomp AVLayer, returning structured index, name, matchName, value, valueType, isModified, canSetAlternateSource, and AE 22.0+ sourceLayerName/sourcePropertyName. |
 | [`ae_set_essential_property`](#ae_set_essential_property) | Mutating | Override an Essential Property inside a precomp AVLayer's ADBE Layer Overrides by index or name: set a value, expression, expressionEnabled flag, or alternate footage/comp media source (AE 22.0+ setAlternateSource). |
@@ -2031,6 +2563,48 @@ Export a sequence of frames from a composition and compile an animated GIF (or P
 | `width` | `integer` | No | Width in pixels for GIF (default 720) | `720` |
 | `outputPath` | `string` | No | Destination .gif path. Default <Videos>/ae-bridge-renders/<comp>.gif | - |
 
+### `ae_list_render_queue`
+
+**Toolset**: `render` · **Classification**: Read-Only · **Category**: Rendering & Export
+
+Inspect the After Effects Render Queue (rendering state, AME readiness, and all RenderQueueItems with status enums, time spans, templates, and output modules).
+
+*No parameters required.*
+
+### `ae_manage_render_queue`
+
+**Toolset**: `render` · **Classification**: Mutating (Destructive) · **Category**: Rendering & Export
+
+Manage After Effects Render Queue items and render control: toggle queued state (setQueued), apply render/output templates, outputPath, or postRenderAction (applyTemplates), remove specific items (remove, confirm=true), clear all or finished items (clear, confirm=true), stop active rendering (stop, confirm=true), pause/resume rendering (pause), or send queued items to Adobe Media Encoder (queueInAME).
+
+| Parameter | Type | Required | Description | Default |
+|---|---|---|---|---|
+| `action` | `"setQueued" \| "applyTemplates" \| "remove" \| "clear" \| "stop" \| "pause" \| "queueInAME"` | **Yes** | Render Queue management action to perform | - |
+| `itemIndex` | `integer` | No | 1-based RenderQueueItem index (for setQueued, applyTemplates, or single-item remove) | - |
+| `itemIndices` | `array` | No | 1-based RenderQueueItem indices (for remove or multi-item setQueued; removed in descending order) | - |
+| `outputModuleIndex` | `integer` | No | 1-based OutputModule index for applyTemplates (default 1) | `1` |
+| `queued` | `boolean` | No | Target queued/render flag (true/false) for action='setQueued' | - |
+| `renderSettingsTemplate` | `string` | No | Render Settings template name to apply for action='applyTemplates' | - |
+| `outputModuleTemplate` | `string` | No | Output Module template name to apply for action='applyTemplates' | - |
+| `outputPath` | `string` | No | Output file path for the OutputModule in action='applyTemplates' (validated against AE_BRIDGE_ALLOWED_DIRS) | - |
+| `postRenderAction` | `"NONE" \| "IMPORT" \| "IMPORT_AND_REPLACE_USAGE" \| "SET_PROXY"` | No | Post-render action to configure on the OutputModule in action='applyTemplates' | - |
+| `doneOnly` | `boolean` | No | For action='clear', when true removes only DONE, USER_STOPPED, and ERR_STOPPED items (default false removes all) | `false` |
+| `paused` | `boolean` | No | For action='pause', true to pause rendering or false to resume (default true) | `true` |
+| `renderImmediately` | `boolean` | No | For action='queueInAME', whether Adobe Media Encoder starts rendering immediately (default false) | `false` |
+| `confirm` | `boolean` | No | Required (confirm: true) for destructive actions: 'remove', 'clear', and 'stop' | - |
+
+### `ae_save_output_template`
+
+**Toolset**: `render` · **Classification**: Mutating · **Category**: Rendering & Export
+
+Save an existing RenderQueueItem OutputModule configuration as a reusable After Effects Output Module template via outputModule.saveAsTemplate(templateName).
+
+| Parameter | Type | Required | Description | Default |
+|---|---|---|---|---|
+| `itemIndex` | `integer` | **Yes** | 1-based index of the RenderQueueItem in the Render Queue | - |
+| `outputModuleIndex` | `integer` | No | 1-based index of the OutputModule on the RenderQueueItem (default 1) | `1` |
+| `templateName` | `string` | **Yes** | Name for the saved reusable Output Module template | - |
+
 ### `ae_add_to_essential_graphics`
 
 **Toolset**: `render` · **Classification**: Mutating · **Category**: Essential Graphics & Templates
@@ -2148,15 +2722,18 @@ Switch After Effects render quality mode between 'draft' (8bpc, 1/2 resolution f
 
 **Audio & Markers** — Audio gain, fades, dialogue ducking, audio-to-keyframes, composition/layer markers, beat detection, and audio-reactive visualizers.
 
-**Default Enabled**: No (opt-in via `AE_BRIDGE_TOOLSETS`) · **Tools**: 8
+**Default Enabled**: No (opt-in via `AE_BRIDGE_TOOLSETS`) · **Tools**: 11
 
 | Tool | Classification | Description |
 |---|---|---|
-| [`ae_set_audio_level`](#ae_set_audio_level) | Mutating | Set a layer's static audio gain/volume level in decibels (0 dB = unity gain, -12 dB = background bed, -48 dB = muted). |
+| [`ae_set_audio_level`](#ae_set_audio_level) | Mutating | Set a layer's audio gain/volume level in decibels (scalar dB or stereo [leftDb, rightDb]) and/or toggle layer.audioEnabled. Returns structured audio state { hasAudio, audioEnabled, audioActive, levelDb }. |
+| [`ae_get_audio_levels`](#ae_get_audio_levels) | Read-Only | Read-only inspection of a layer's audio state (hasAudio, audioEnabled, audioActive), current stereo ADBE Audio Levels [leftDb, rightDb], and any audio level keyframes. Does not read raw PCM waveforms (not exposed by ExtendScript). |
 | [`ae_fade_audio`](#ae_fade_audio) | Mutating | Apply smooth audio fade-in and/or fade-out ramps to a layer using -48 dB threshold keyframes. |
 | [`ae_duck_audio`](#ae_duck_audio) | Mutating | Automatically duck background music volume while a dialogue, narration, or voiceover layer is actively speaking. |
 | [`ae_audio_to_keyframes`](#ae_audio_to_keyframes) | Mutating | Convert audio amplitude waveform into animated keyframe slider values (Both Channels, Left, Right) for audio-reactive motion graphics. |
-| [`ae_add_markers`](#ae_add_markers) | Mutating | Add timeline or beat markers to a composition or specific layer with custom labels and durations. |
+| [`ae_add_markers`](#ae_add_markers) | Mutating | Add timeline or beat markers to a composition or specific layer with comments, durations, chapter/URL/cuePoint metadata, and custom key-value MarkerValue parameters. |
+| [`ae_list_markers`](#ae_list_markers) | Read-Only | Read-only listing of all markers on a composition (default) or specific layer, returning index, time, duration, comment, chapter, url, frameTarget, cuePointName, and MarkerValue parameters. |
+| [`ae_remove_markers`](#ae_remove_markers) | Mutating (Destructive) | Destructively remove markers from a composition or specific layer by 1-based indices, inclusive time range (startTime/endTime), or all=true. Requires confirm=true. |
 | [`ae_cut_to_markers`](#ae_cut_to_markers) | Mutating | Automatically snap and sequence an array of video clips to composition markers (rhythm/beat synchronization). |
 | [`ae_add_audio_visualizer`](#ae_add_audio_visualizer) | Mutating | Generate an animated reactive audio visualizer ('spectrum', 'waveform', or 'circularSpectrum') synchronized to an audio or video track. |
 | [`ae_detect_beats`](#ae_detect_beats) | Mutating | Perform volume peak detection and rhythmic beat analysis on an audio track. Estimates BPM, extracts beat timestamps using adaptive standard-deviation thresholding, and optionally creates After Effects comp markers on every detected beat. |
@@ -2165,13 +2742,27 @@ Switch After Effects render quality mode between 'draft' (8bpc, 1/2 resolution f
 
 **Toolset**: `audio` · **Classification**: Mutating · **Category**: Audio Management
 
-Set a layer's static audio gain/volume level in decibels (0 dB = unity gain, -12 dB = background bed, -48 dB = muted).
+Set a layer's audio gain/volume level in decibels (scalar dB or stereo [leftDb, rightDb]) and/or toggle layer.audioEnabled. Returns structured audio state { hasAudio, audioEnabled, audioActive, levelDb }.
 
 | Parameter | Type | Required | Description | Default |
 |---|---|---|---|---|
 | `compRef` | `object` | No | Reference to a composition (by ID or name). If omitted, the active composition is used. | - |
 | `layerRef` | `object` | **Yes** | Target audio or video layer | - |
-| `db` | `number` | **Yes** | Audio level in decibels (dB) | - |
+| `levelDb` | `number \| array` | No | Audio level in dB: scalar number for both channels or stereo [leftDb, rightDb] tuple | - |
+| `db` | `number \| array` | No | Backwards-compatible alias for levelDb (scalar dB or stereo [leftDb, rightDb]) | - |
+| `enabled` | `boolean` | No | Optional toggle for layer.audioEnabled (true = unmuted, false = muted) | - |
+
+### `ae_get_audio_levels`
+
+**Toolset**: `audio` · **Classification**: Read-Only · **Category**: Audio Management
+
+Read-only inspection of a layer's audio state (hasAudio, audioEnabled, audioActive), current stereo ADBE Audio Levels [leftDb, rightDb], and any audio level keyframes. Does not read raw PCM waveforms (not exposed by ExtendScript).
+
+| Parameter | Type | Required | Description | Default |
+|---|---|---|---|---|
+| `compRef` | `object` | No | Reference to a composition (by ID or name). If omitted, the active composition is used. | - |
+| `layerRef` | `object` | **Yes** | Target layer to inspect | - |
+| `time` | `number` | No | Optional composition time in seconds at which to evaluate ADBE Audio Levels | - |
 
 ### `ae_fade_audio`
 
@@ -2214,13 +2805,40 @@ Convert audio amplitude waveform into animated keyframe slider values (Both Chan
 
 **Toolset**: `audio` · **Classification**: Mutating · **Category**: Audio Management
 
-Add timeline or beat markers to a composition or specific layer with custom labels and durations.
+Add timeline or beat markers to a composition or specific layer with comments, durations, chapter/URL/cuePoint metadata, and custom key-value MarkerValue parameters.
 
 | Parameter | Type | Required | Description | Default |
 |---|---|---|---|---|
 | `compRef` | `object` | No | Reference to a composition (by ID or name). If omitted, the active composition is used. | - |
 | `layerRef` | `object` | No | Target layer (if omitted, markers are added to the composition timeline) | - |
 | `markers` | `array` | **Yes** | List of markers to create | - |
+
+### `ae_list_markers`
+
+**Toolset**: `audio` · **Classification**: Read-Only · **Category**: Audio Management
+
+Read-only listing of all markers on a composition (default) or specific layer, returning index, time, duration, comment, chapter, url, frameTarget, cuePointName, and MarkerValue parameters.
+
+| Parameter | Type | Required | Description | Default |
+|---|---|---|---|---|
+| `compRef` | `object` | No | Reference to a composition (by ID or name). If omitted, the active composition is used. | - |
+| `layerRef` | `object` | No | Target layer (if omitted, reads composition markers) | - |
+
+### `ae_remove_markers`
+
+**Toolset**: `audio` · **Classification**: Mutating (Destructive) · **Category**: Audio Management
+
+Destructively remove markers from a composition or specific layer by 1-based indices, inclusive time range (startTime/endTime), or all=true. Requires confirm=true.
+
+| Parameter | Type | Required | Description | Default |
+|---|---|---|---|---|
+| `compRef` | `object` | No | Reference to a composition (by ID or name). If omitted, the active composition is used. | - |
+| `layerRef` | `object` | No | Target layer (if omitted, removes composition markers) | - |
+| `indices` | `array` | No | 1-based marker keyframe indices to remove (deleted in descending order) | - |
+| `startTime` | `number` | No | Inclusive start of time range in seconds for range-based removal | - |
+| `endTime` | `number` | No | Inclusive end of time range in seconds for range-based removal | - |
+| `all` | `boolean` | No | Set true to remove all markers from the target | - |
+| `confirm` | `boolean` | No | Required destructive confirmation flag: must be true to proceed | - |
 
 ### `ae_cut_to_markers`
 
@@ -2268,7 +2886,7 @@ Perform volume peak detection and rhythmic beat analysis on an audio track. Esti
 
 **QA, Preview & Vision** — Automated QA diagnostics, bounding boxes, timeline summaries, preview frames/contact sheets, computer vision optical metrics, and reference palette matching.
 
-**Default Enabled**: Yes · **Tools**: 13
+**Default Enabled**: Yes · **Tools**: 15
 
 | Tool | Classification | Description |
 |---|---|---|
@@ -2277,8 +2895,10 @@ Perform volume peak detection and rhythmic beat analysis on an audio track. Esti
 | [`ae_preview_layer_isolated`](#ae_preview_layer_isolated) | Read-Only | Temporarily solo a single layer, render a preview frame, and cleanly restore all layer solo switches. Useful for inspecting titles, masks, shapes or particle elements in isolation. |
 | [`ae_set_preview_time`](#ae_set_preview_time) | Mutating | Move the After Effects composition timeline playhead (current time) to a specific time in seconds. |
 | [`ae_get_layer_bounds`](#ae_get_layer_bounds) | Read-Only | Calculate composition-space 2D bounding boxes (left, top, right, bottom, width, height) and opacity for all visible/active layers at a specific time (or current playhead). 3D layers are flagged with approximate bounding box. |
-| [`ae_qa_check`](#ae_qa_check) | Read-Only | Run an automated quality assurance inspection across a composition: checks for title-safe violations (10% margins), off-screen or clipped typography, overlapping text layers, broken expressions, missing footage assets, disabled effects, wasted 0-opacity layers, out-of-bounds keyframes, rapid flicker (<4 frames), tiny text (<24px at 1080p), low contrast (<3:1), and static openings. Returns a structured report with severity, category, and actionable suggested fixes. |
+| [`ae_qa_check`](#ae_qa_check) | Read-Only | Run an automated quality assurance inspection across a composition: checks action-safe (90% / 5% inset) and title-safe (80% / 10% inset) margins, off-screen or clipped typography, overlapping text layers, broken expressions, missing footage assets, AE 24.0+ missing/substituted fonts, comp delivery specs (pixelAspect, resolutionFactor, optional expectedFps/expectedResolution), disabled effects, wasted 0-opacity layers, out-of-bounds keyframes, rapid flicker (<4 frames), tiny text (<24px at 1080p), low contrast (<3:1), and static openings. Returns a structured report with severity, category, and actionable suggested fixes. |
 | [`ae_timeline_summary`](#ae_timeline_summary) | Read-Only | Generate a structured, human-readable timeline summary of the composition: layers in stacking order with their in/out times, layer types, 3D status, keyframed properties and ranges, active effects, and expressions. Provides a quick mental model of the entire composition. |
+| [`ae_lint_expressions`](#ae_lint_expressions) | Read-Only | Recursively walk all layer properties across a single composition or the entire project (read-only, no undo group or mutation) to audit expressions and report expression errors, enabled/disabled counts, property paths, matchNames, and expression snippets. |
+| [`ae_compare_frames`](#ae_compare_frames) | Read-Only | Compare two rendered frames pixel-by-pixel using sharp optical diff metrics (meanAbsDiff, rmse, psnr, changedPixelPercent, brightnessDelta, contrastDelta, dimensionMismatch). Compare two timestamps (timeA/timeB) of a comp, two comps (compRefA/compRefB), or two local image files (imagePathA/imagePathB validated against AE_BRIDGE_ALLOWED_DIRS). Optionally returns a diff heatmap or side-by-side image. |
 | [`ae_preview_clip`](#ae_preview_clip) | Read-Only | Sample a specific footage item or video asset across its full duration, producing a multi-frame contact sheet grid labeled with timestamps. |
 | [`ae_analyze_reference`](#ae_analyze_reference) | Read-Only | Analyze a reference image: extracts dominant 6-color palette via k-means clustering, computes average luminance, contrast, saturation, and warm/cool bias, recommends the closest matching built-in style, and generates a ready-to-use custom style JSON. |
 | [`ae_compare_to_reference`](#ae_compare_to_reference) | Read-Only | Create a side-by-side composite comparison between a reference image and the current composition render at a given timestamp. Returns visual comparison file for agent review. |
@@ -2351,12 +2971,14 @@ Calculate composition-space 2D bounding boxes (left, top, right, bottom, width, 
 
 **Toolset**: `qa` · **Classification**: Read-Only · **Category**: Quality Assurance (QA)
 
-Run an automated quality assurance inspection across a composition: checks for title-safe violations (10% margins), off-screen or clipped typography, overlapping text layers, broken expressions, missing footage assets, disabled effects, wasted 0-opacity layers, out-of-bounds keyframes, rapid flicker (<4 frames), tiny text (<24px at 1080p), low contrast (<3:1), and static openings. Returns a structured report with severity, category, and actionable suggested fixes.
+Run an automated quality assurance inspection across a composition: checks action-safe (90% / 5% inset) and title-safe (80% / 10% inset) margins, off-screen or clipped typography, overlapping text layers, broken expressions, missing footage assets, AE 24.0+ missing/substituted fonts, comp delivery specs (pixelAspect, resolutionFactor, optional expectedFps/expectedResolution), disabled effects, wasted 0-opacity layers, out-of-bounds keyframes, rapid flicker (<4 frames), tiny text (<24px at 1080p), low contrast (<3:1), and static openings. Returns a structured report with severity, category, and actionable suggested fixes.
 
 | Parameter | Type | Required | Description | Default |
 |---|---|---|---|---|
 | `compRef` | `object` | No | Reference to a composition (by ID or name). If omitted, the active composition is used. | - |
 | `checkTimes` | `integer \| array` | No | Sample times for layout and collision checks (defaults to 5 evenly spaced sample points) | - |
+| `expectedFps` | `number` | No | Optional expected delivery frame rate in fps (e.g. 24, 29.97, 30, 60). Flags an error if composition frameRate does not match | - |
+| `expectedResolution` | `array` | No | Optional expected delivery resolution [width, height] in pixels (e.g. [1920, 1080]). Flags an error if composition dimensions do not match | - |
 | `includePreview` | `boolean` | No | If true, captures a rendered preview frame of the composition and includes it as an MCP image payload alongside the QA report | - |
 
 ### `ae_timeline_summary`
@@ -2368,6 +2990,39 @@ Generate a structured, human-readable timeline summary of the composition: layer
 | Parameter | Type | Required | Description | Default |
 |---|---|---|---|---|
 | `compRef` | `object` | No | Reference to a composition (by ID or name). If omitted, the active composition is used. | - |
+
+### `ae_lint_expressions`
+
+**Toolset**: `qa` · **Classification**: Read-Only · **Category**: Quality Assurance (QA)
+
+Recursively walk all layer properties across a single composition or the entire project (read-only, no undo group or mutation) to audit expressions and report expression errors, enabled/disabled counts, property paths, matchNames, and expression snippets.
+
+| Parameter | Type | Required | Description | Default |
+|---|---|---|---|---|
+| `compRef` | `object` | No | Reference to a composition (by ID or name). If omitted, the active composition is used. | - |
+| `scope` | `"comp" \| "project"` | No | Scan scope: 'comp' (single composition) or 'project' (all compositions in project). Defaults to 'comp' when compRef is provided, otherwise 'project' | - |
+| `includeDisabled` | `boolean` | No | If true, includes a 'disabled' array of all disabled expressions (expressionEnabled === false). Expressions with non-empty expressionError are always reported in 'errors' | - |
+| `includeAll` | `boolean` | No | If true, includes an 'expressions' array listing all inspected expressions across the scanned scope (pass includeDisabled: false to limit to enabled expressions) | - |
+
+### `ae_compare_frames`
+
+**Toolset**: `qa` · **Classification**: Read-Only · **Category**: Quality Assurance (QA)
+
+Compare two rendered frames pixel-by-pixel using sharp optical diff metrics (meanAbsDiff, rmse, psnr, changedPixelPercent, brightnessDelta, contrastDelta, dimensionMismatch). Compare two timestamps (timeA/timeB) of a comp, two comps (compRefA/compRefB), or two local image files (imagePathA/imagePathB validated against AE_BRIDGE_ALLOWED_DIRS). Optionally returns a diff heatmap or side-by-side image.
+
+| Parameter | Type | Required | Description | Default |
+|---|---|---|---|---|
+| `compRef` | `object` | No | Shared composition reference when comparing two timestamps (timeA vs timeB). Uses active composition if omitted | - |
+| `compRefA` | `any` | No | First composition reference for two-comp comparison (overrides compRef for frame A) | - |
+| `compRefB` | `any` | No | Second composition reference for two-comp comparison (overrides compRef for frame B) | - |
+| `timeA` | `number` | No | Timestamp in seconds for frame A when capturing from After Effects | - |
+| `timeB` | `number` | No | Timestamp in seconds for frame B when capturing from After Effects | - |
+| `imagePathA` | `string` | No | File path to image A on disk (validated against AE_BRIDGE_ALLOWED_DIRS) | - |
+| `imagePathB` | `string` | No | File path to image B on disk (validated against AE_BRIDGE_ALLOWED_DIRS) | - |
+| `pixelThreshold` | `number` | No | Per-pixel mean RGB absolute difference threshold (0-255) above which a pixel counts as changed (default 5) | `5` |
+| `includeDiffImage` | `boolean` | No | If true, attaches a PNG diff heatmap or side-by-side composite image alongside the JSON metrics | `false` |
+| `diffImageMode` | `"diff" \| "sideBySide"` | No | Visual output mode when includeDiffImage is true: 'diff' (amplified heatmap) or 'sideBySide' (Frame A \| Frame B) | `diff` |
+| `maxWidth` | `integer` | No | Maximum width in pixels for the optional diff/side-by-side output image (default 1280) | `1280` |
 
 ### `ae_preview_clip`
 
