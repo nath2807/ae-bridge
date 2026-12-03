@@ -45,7 +45,7 @@ export function registerCompTools(server: McpServer): void {
   // 3. ae_get_comp
   server.tool(
     "ae_get_comp",
-    "Get detailed composition settings, dimensions, frame rate, and summaries of all layers.",
+    "Get detailed composition settings (dimensions, frame rate, render/display switches, resolutionFactor) and summaries of all layers.",
     {
       compRef: compRefSchema.optional()
     },
@@ -62,7 +62,7 @@ export function registerCompTools(server: McpServer): void {
   // 4. ae_update_comp
   server.tool(
     "ae_update_comp",
-    "Update settings of an existing composition such as dimensions, duration, frame rate, or work area.",
+    "Update settings of an existing composition including dimensions, duration, frame rate, work area, display/render switches (hideShyLayers, motionBlur, frameBlending, draft3d), and resolutionFactor.",
     {
       compRef: compRefSchema.optional(),
       name: z.string().optional().describe("New composition name"),
@@ -73,7 +73,15 @@ export function registerCompTools(server: McpServer): void {
       pixelAspect: z.number().positive().optional().describe("New pixel aspect ratio"),
       bgColor: colorSchema.optional().describe("New background color"),
       workAreaStart: z.number().min(0).optional().describe("Work area start time in seconds"),
-      workAreaDuration: z.number().positive().optional().describe("Work area duration in seconds")
+      workAreaDuration: z.number().positive().optional().describe("Work area duration in seconds"),
+      hideShyLayers: z.boolean().optional().describe("Hide shy layers in the composition timeline"),
+      motionBlur: z.boolean().optional().describe("Enable composition-level motion blur switch"),
+      frameBlending: z.boolean().optional().describe("Enable composition-level frame blending switch"),
+      draft3d: z.boolean().optional().describe("Enable Draft 3D mode for the composition"),
+      resolutionFactor: z
+        .tuple([z.number().int().min(1).max(99), z.number().int().min(1).max(99)])
+        .optional()
+        .describe("Downsample resolution factor [horizontal, vertical] (e.g., [1, 1] full, [2, 2] half, [4, 4] quarter)")
     },
     async (params) => {
       try {
@@ -105,15 +113,27 @@ export function registerCompTools(server: McpServer): void {
   // 6. ae_precompose
   server.tool(
     "ae_precompose",
-    "Precompose selected layers into a new nested composition within After Effects.",
+    "Precompose selected layers into a new nested composition within After Effects. Note: moveAllAttributes=false is only valid for a single layer.",
     {
       compRef: compRefSchema.optional(),
       layerRefs: z.array(layerRefSchema).describe("List of layer references to precompose"),
       name: z.string().describe("Name of the new precomposition"),
-      moveAllAttributes: z.boolean().optional().default(true).describe("Move all attributes into new comp (default true)")
+      moveAllAttributes: z.boolean().optional().default(true).describe("Move all attributes into new comp (default true; false is only allowed when precomposing a single layer)")
     },
     async (params) => {
       try {
+        if (params.layerRefs.length === 0) {
+          return toolError(
+            new Error("Validation error: layerRefs must contain at least one layer reference to precompose.")
+          );
+        }
+        if (params.moveAllAttributes === false && params.layerRefs.length > 1) {
+          return toolError(
+            new Error(
+              `Validation error: moveAllAttributes=false ('Leave all attributes') is only supported by After Effects LayerCollection.precompose() for a single layer (received ${params.layerRefs.length} layers). Set moveAllAttributes=true or specify a single layerRef.`
+            )
+          );
+        }
         const result = await callAE("ae_precompose", params);
         return toolSuccess(result);
       } catch (err) {

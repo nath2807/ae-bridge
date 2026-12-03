@@ -3,9 +3,9 @@
 > Auto-generated directly from the `ae-bridge` tool registry (`server/src/tools/registry.ts` + `server/src/tools/toolsets.ts`).
 > Do not edit manually — run `npm --prefix server run docs:tools` (or `npm --prefix server run docs`) to regenerate.
 
-Complete reference for all **186 MCP tools** organized across **12 domain toolsets**:
-- **Read-Only**: 51 tools
-- **Mutating**: 121 tools
+Complete reference for all **189 MCP tools** organized across **12 domain toolsets**:
+- **Read-Only**: 52 tools
+- **Mutating**: 123 tools
 - **Mutating (Destructive)**: 14 tools
 
 ## Toolset Selection (`AE_BRIDGE_TOOLSETS`)
@@ -24,7 +24,7 @@ Control which toolsets are exposed to MCP clients via the `AE_BRIDGE_TOOLSETS` e
 |---|:---:|---:|---:|---:|---:|---|
 | [`core`](#toolset-core) | Yes | 9 | 6 | 1 | 2 | Bridge connectivity diagnostics, tool discovery (list_toolsets, ae_search_tools, ae_list_profiles), batching, undo, and raw ExtendScript fallback. |
 | [`project`](#toolset-project) | Yes | 40 | 13 | 22 | 5 | Project lifecycle, checkpoints, footage/asset management, compositions, social aspect-ratio variants, scene graph import/export, and Director workflows (brand kits, styles, storyboards, recipes). |
-| [`layers`](#toolset-layers) | Yes | 15 | 1 | 12 | 2 | Solid/null layer creation, layer switches, transforms, stacking order, and timeline editing (trim, split, sequence, ripple delete, fit, EDL assembly). |
+| [`layers`](#toolset-layers) | Yes | 18 | 2 | 14 | 2 | Solid/null layer creation, layer switches, transforms, stacking order, and timeline editing (trim, split, sequence, ripple delete, fit, EDL assembly). |
 | [`text`](#toolset-text) | Yes | 7 | 1 | 6 | 0 | Text layers, title cards, lower thirds, text animators, audio transcription, and kinetic captions. |
 | [`shapes`](#toolset-shapes) | Yes | 1 | 0 | 1 | 0 | Vector shape layers, parametric primitives, Bezier paths, shape operators, and layer masks. |
 | [`effects`](#toolset-effects) | Yes | 17 | 4 | 11 | 2 | Native effects, Lumetri color grading, LUTs, cinematic look stacks, distortions, optical light effects, particle systems, procedural backgrounds, and compositing finish passes. |
@@ -150,10 +150,10 @@ Undo the last action (or multiple actions) in After Effects.
 |---|---|---|
 | [`ae_create_comp`](#ae_create_comp) | Mutating | Create a new composition in After Effects with custom dimensions, duration, and frame rate. |
 | [`ae_list_comps`](#ae_list_comps) | Read-Only | List all compositions in the current After Effects project with their dimensions and layer counts. |
-| [`ae_get_comp`](#ae_get_comp) | Read-Only | Get detailed composition settings, dimensions, frame rate, and summaries of all layers. |
-| [`ae_update_comp`](#ae_update_comp) | Mutating | Update settings of an existing composition such as dimensions, duration, frame rate, or work area. |
+| [`ae_get_comp`](#ae_get_comp) | Read-Only | Get detailed composition settings (dimensions, frame rate, render/display switches, resolutionFactor) and summaries of all layers. |
+| [`ae_update_comp`](#ae_update_comp) | Mutating | Update settings of an existing composition including dimensions, duration, frame rate, work area, display/render switches (hideShyLayers, motionBlur, frameBlending, draft3d), and resolutionFactor. |
 | [`ae_open_comp`](#ae_open_comp) | Mutating | Open a composition in the active After Effects viewer panel. |
-| [`ae_precompose`](#ae_precompose) | Mutating | Precompose selected layers into a new nested composition within After Effects. |
+| [`ae_precompose`](#ae_precompose) | Mutating | Precompose selected layers into a new nested composition within After Effects. Note: moveAllAttributes=false is only valid for a single layer. |
 | [`ae_duplicate_comp`](#ae_duplicate_comp) | Mutating | Duplicate an existing composition in the project with an optional new name. |
 | [`ae_delete_item`](#ae_delete_item) | Mutating (Destructive) | Delete a project item (composition, footage, or folder) from After Effects by its item ID. |
 | [`ae_import_files`](#ae_import_files) | Mutating | Import one or more media files (video, audio, image, image sequence) into the After Effects project. |
@@ -217,7 +217,7 @@ List all compositions in the current After Effects project with their dimensions
 
 **Toolset**: `project` · **Classification**: Read-Only · **Category**: Compositions
 
-Get detailed composition settings, dimensions, frame rate, and summaries of all layers.
+Get detailed composition settings (dimensions, frame rate, render/display switches, resolutionFactor) and summaries of all layers.
 
 | Parameter | Type | Required | Description | Default |
 |---|---|---|---|---|
@@ -227,7 +227,7 @@ Get detailed composition settings, dimensions, frame rate, and summaries of all 
 
 **Toolset**: `project` · **Classification**: Mutating · **Category**: Compositions
 
-Update settings of an existing composition such as dimensions, duration, frame rate, or work area.
+Update settings of an existing composition including dimensions, duration, frame rate, work area, display/render switches (hideShyLayers, motionBlur, frameBlending, draft3d), and resolutionFactor.
 
 | Parameter | Type | Required | Description | Default |
 |---|---|---|---|---|
@@ -241,6 +241,11 @@ Update settings of an existing composition such as dimensions, duration, frame r
 | `bgColor` | `array \| string` | No | New background color | - |
 | `workAreaStart` | `number` | No | Work area start time in seconds | - |
 | `workAreaDuration` | `number` | No | Work area duration in seconds | - |
+| `hideShyLayers` | `boolean` | No | Hide shy layers in the composition timeline | - |
+| `motionBlur` | `boolean` | No | Enable composition-level motion blur switch | - |
+| `frameBlending` | `boolean` | No | Enable composition-level frame blending switch | - |
+| `draft3d` | `boolean` | No | Enable Draft 3D mode for the composition | - |
+| `resolutionFactor` | `array` | No | Downsample resolution factor [horizontal, vertical] (e.g., [1, 1] full, [2, 2] half, [4, 4] quarter) | - |
 
 ### `ae_open_comp`
 
@@ -256,14 +261,14 @@ Open a composition in the active After Effects viewer panel.
 
 **Toolset**: `project` · **Classification**: Mutating · **Category**: Compositions
 
-Precompose selected layers into a new nested composition within After Effects.
+Precompose selected layers into a new nested composition within After Effects. Note: moveAllAttributes=false is only valid for a single layer.
 
 | Parameter | Type | Required | Description | Default |
 |---|---|---|---|---|
 | `compRef` | `object` | No | Reference to a composition (by ID or name). If omitted, the active composition is used. | - |
 | `layerRefs` | `array` | **Yes** | List of layer references to precompose | - |
 | `name` | `string` | **Yes** | Name of the new precomposition | - |
-| `moveAllAttributes` | `boolean` | No | Move all attributes into new comp (default true) | `true` |
+| `moveAllAttributes` | `boolean` | No | Move all attributes into new comp (default true; false is only allowed when precomposing a single layer) | `true` |
 
 ### `ae_duplicate_comp`
 
@@ -626,18 +631,21 @@ Construct or reconstruct a composition from a portable JSON scene graph schema i
 
 **Layers & Timeline Editing** — Solid/null layer creation, layer switches, transforms, stacking order, and timeline editing (trim, split, sequence, ripple delete, fit, EDL assembly).
 
-**Default Enabled**: Yes · **Tools**: 15
+**Default Enabled**: Yes · **Tools**: 18
 
 | Tool | Classification | Description |
 |---|---|---|
 | [`ae_add_solid`](#ae_add_solid) | Mutating | Add a colored solid or adjustment layer to a composition. |
 | [`ae_add_null`](#ae_add_null) | Mutating | Add a null object layer to a composition for parenting, rigging, and motion control. |
-| [`ae_list_layers`](#ae_list_layers) | Read-Only | List all layers in a composition with summaries of their types, switches, timing, and parent hierarchy. |
-| [`ae_update_layer`](#ae_update_layer) | Mutating | Update layer properties including switches, timing, blend mode, label color, and parent link. |
+| [`ae_list_layers`](#ae_list_layers) | Read-Only | List all layers in a composition with summaries of their types, switches, timing, track matte, and parent hierarchy. |
+| [`ae_update_layer`](#ae_update_layer) | Mutating | Update layer properties including switches (motionBlur, guideLayer, collapseTransformation, adjustmentLayer, audioEnabled), timing, blend mode, label color, and parent link (with optional setParentWithJump). |
 | [`ae_set_transform`](#ae_set_transform) | Mutating | Set static transform values (anchorPoint, position, scale, rotation, opacity) on a layer. |
 | [`ae_duplicate_layer`](#ae_duplicate_layer) | Mutating | Duplicate an existing layer within a composition. |
 | [`ae_delete_layer`](#ae_delete_layer) | Mutating (Destructive) | Delete a layer from a composition. |
 | [`ae_reorder_layer`](#ae_reorder_layer) | Mutating | Change the stacking order index of a layer in a composition. |
+| [`ae_set_track_matte`](#ae_set_track_matte) | Mutating | Set or remove a layer's track matte (ALPHA, ALPHA_INVERTED, LUMA, LUMA_INVERTED, or NONE). Supports arbitrary matte layer selection via setTrackMatte() on AE 23.0+; on AE < 23.0 supports adjacent-layer legacy trackMatteType and returns an explicit unsupported version error for non-adjacent matteLayerRef. |
+| [`ae_get_layer_styles`](#ae_get_layer_styles) | Read-Only | Read already-present Layer Styles and their property values under 'ADBE Layer Styles' on a layer. Note: AE ExtendScript cannot add new Layer Styles via addProperty(); use ae_apply_preset with an .ffx preset to add styles first. |
+| [`ae_set_layer_style`](#ae_set_layer_style) | Mutating | Update properties or enabled state of an ALREADY-PRESENT Layer Style under 'ADBE Layer Styles' (dropShadow, innerShadow, outerGlow, innerGlow, bevelEmboss, satin, colorOverlay, gradientOverlay, stroke). Returns a clear error if the style is not present on the layer because AE ExtendScript cannot call addProperty() on 'ADBE Layer Styles' (apply an .ffx preset via ae_apply_preset first). |
 | [`ae_add_footage_to_comp`](#ae_add_footage_to_comp) | Mutating | Add a footage asset from the project bins into a composition with optional trim, timing, and aspect scaling. |
 | [`ae_trim_layer`](#ae_trim_layer) | Mutating | Trim a layer's in-point and/or out-point without moving its source content or keyframe timing. |
 | [`ae_split_layer`](#ae_split_layer) | Mutating | Split a layer into two at a specific point in time (creates a duplicate with matching in/out cuts). |
@@ -676,7 +684,7 @@ Add a null object layer to a composition for parenting, rigging, and motion cont
 
 **Toolset**: `layers` · **Classification**: Read-Only · **Category**: Layers & Transform
 
-List all layers in a composition with summaries of their types, switches, timing, and parent hierarchy.
+List all layers in a composition with summaries of their types, switches, timing, track matte, and parent hierarchy.
 
 | Parameter | Type | Required | Description | Default |
 |---|---|---|---|---|
@@ -686,7 +694,7 @@ List all layers in a composition with summaries of their types, switches, timing
 
 **Toolset**: `layers` · **Classification**: Mutating · **Category**: Layers & Transform
 
-Update layer properties including switches, timing, blend mode, label color, and parent link.
+Update layer properties including switches (motionBlur, guideLayer, collapseTransformation, adjustmentLayer, audioEnabled), timing, blend mode, label color, and parent link (with optional setParentWithJump).
 
 | Parameter | Type | Required | Description | Default |
 |---|---|---|---|---|
@@ -698,10 +706,17 @@ Update layer properties including switches, timing, blend mode, label color, and
 | `locked` | `boolean` | No | Layer lock switch | - |
 | `shy` | `boolean` | No | Layer shy switch | - |
 | `threeD` | `boolean` | No | Layer 3D switch | - |
+| `motionBlur` | `boolean` | No | Layer motion blur switch (AVLayer only) | - |
+| `guideLayer` | `boolean` | No | Layer guide layer switch (AVLayer only) | - |
+| `collapseTransformation` | `boolean` | No | Collapse transformations / continuously rasterize switch (AVLayer only, requires canSetCollapseTransformation) | - |
+| `adjustmentLayer` | `boolean` | No | Adjustment layer switch (AVLayer only) | - |
+| `audioEnabled` | `boolean` | No | Layer audio enabled switch (AVLayer only) | - |
 | `inPoint` | `number` | No | Layer in-point time in seconds | - |
 | `outPoint` | `number` | No | Layer out-point time in seconds | - |
 | `startTime` | `number` | No | Layer start time in seconds | - |
 | `parent` | `object \| null` | No | Parent layer reference, or null to unparent | - |
+| `parentLayerRef` | `any \| null` | No | Alias for parent: parent layer reference, or null to unparent | - |
+| `parentWithJump` | `boolean` | No | When true and parent/parentLayerRef is specified, calls layer.setParentWithJump(parent) so local transform values are preserved | - |
 | `blendMode` | `string` | No | Layer blending mode ('normal', 'add', 'screen', 'multiply', 'overlay', 'softLight', etc.) | - |
 | `label` | `integer` | No | Label color index (0-16) | - |
 
@@ -758,6 +773,45 @@ Change the stacking order index of a layer in a composition.
 | `compRef` | `object` | No | Reference to a composition (by ID or name). If omitted, the active composition is used. | - |
 | `layerRef` | `object` | **Yes** | Target layer to move | - |
 | `newIndex` | `integer` | **Yes** | Target 1-based index in the layer stack | - |
+
+### `ae_set_track_matte`
+
+**Toolset**: `layers` · **Classification**: Mutating · **Category**: Layers & Transform
+
+Set or remove a layer's track matte (ALPHA, ALPHA_INVERTED, LUMA, LUMA_INVERTED, or NONE). Supports arbitrary matte layer selection via setTrackMatte() on AE 23.0+; on AE < 23.0 supports adjacent-layer legacy trackMatteType and returns an explicit unsupported version error for non-adjacent matteLayerRef.
+
+| Parameter | Type | Required | Description | Default |
+|---|---|---|---|---|
+| `compRef` | `object` | No | Reference to a composition (by ID or name). If omitted, the active composition is used. | - |
+| `layerRef` | `object` | **Yes** | Target AVLayer to apply or remove a track matte on | - |
+| `matteType` | `"ALPHA" \| "ALPHA_INVERTED" \| "LUMA" \| "LUMA_INVERTED" \| "NONE"` | **Yes** | Track matte mode: 'ALPHA', 'ALPHA_INVERTED', 'LUMA', 'LUMA_INVERTED', or 'NONE' to remove | - |
+| `matteLayerRef` | `object` | No | Source matte layer reference (any AVLayer in AE 23.0+; in AE < 23.0 only the layer directly above is supported; omitted defaults to the layer directly above) | - |
+
+### `ae_get_layer_styles`
+
+**Toolset**: `layers` · **Classification**: Read-Only · **Category**: Layers & Transform
+
+Read already-present Layer Styles and their property values under 'ADBE Layer Styles' on a layer. Note: AE ExtendScript cannot add new Layer Styles via addProperty(); use ae_apply_preset with an .ffx preset to add styles first.
+
+| Parameter | Type | Required | Description | Default |
+|---|---|---|---|---|
+| `compRef` | `object` | No | Reference to a composition (by ID or name). If omitted, the active composition is used. | - |
+| `layerRef` | `object` | **Yes** | Target layer to inspect Layer Styles on | - |
+| `style` | `"dropShadow" \| "innerShadow" \| "outerGlow" \| "innerGlow" \| "bevelEmboss" \| "satin" \| "colorOverlay" \| "gradientOverlay" \| "stroke"` | No | Optional specific Layer Style to inspect (returns an error if not present on the layer; omit to list all present styles) | - |
+
+### `ae_set_layer_style`
+
+**Toolset**: `layers` · **Classification**: Mutating · **Category**: Layers & Transform
+
+Update properties or enabled state of an ALREADY-PRESENT Layer Style under 'ADBE Layer Styles' (dropShadow, innerShadow, outerGlow, innerGlow, bevelEmboss, satin, colorOverlay, gradientOverlay, stroke). Returns a clear error if the style is not present on the layer because AE ExtendScript cannot call addProperty() on 'ADBE Layer Styles' (apply an .ffx preset via ae_apply_preset first).
+
+| Parameter | Type | Required | Description | Default |
+|---|---|---|---|---|
+| `compRef` | `object` | No | Reference to a composition (by ID or name). If omitted, the active composition is used. | - |
+| `layerRef` | `object` | **Yes** | Target layer containing the already-present Layer Style | - |
+| `style` | `"dropShadow" \| "innerShadow" \| "outerGlow" \| "innerGlow" \| "bevelEmboss" \| "satin" \| "colorOverlay" \| "gradientOverlay" \| "stroke"` | **Yes** | Target Layer Style to update (must already be present on the layer) | - |
+| `enabled` | `boolean` | No | Optional toggle to enable or disable the Layer Style | - |
+| `properties` | `object` | No | Map of style property aliases, display names, or matchNames to values (e.g., { color: '#000000', opacity: 75, distance: 12, blur: 20 }) | - |
 
 ### `ae_add_footage_to_comp`
 

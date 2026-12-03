@@ -217,7 +217,7 @@ export const TOOL_METADATA: Record<string, ToolMetadata> = {
   ae_get_recipe: meta("project", true),
   ae_run_recipe: meta("project", false),
 
-  // ---- layers (15 tools) ----
+  // ---- layers (18 tools) ----
   ae_add_solid: meta("layers", false),
   ae_add_null: meta("layers", false),
   ae_list_layers: meta("layers", true),
@@ -226,6 +226,9 @@ export const TOOL_METADATA: Record<string, ToolMetadata> = {
   ae_duplicate_layer: meta("layers", false),
   ae_delete_layer: meta("layers", false, true),
   ae_reorder_layer: meta("layers", false),
+  ae_set_track_matte: meta("layers", false),
+  ae_get_layer_styles: meta("layers", true),
+  ae_set_layer_style: meta("layers", false),
   ae_add_footage_to_comp: meta("layers", false),
   ae_trim_layer: meta("layers", false),
   ae_split_layer: meta("layers", false),
