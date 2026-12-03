@@ -4,9 +4,9 @@
 > Do not edit manually — run `npm --prefix server run docs:tools` (or `npm --prefix server run docs`) to regenerate.
 
 Complete reference for all **189 MCP tools** organized across **12 domain toolsets**:
-- **Read-Only**: 52 tools
-- **Mutating**: 123 tools
-- **Mutating (Destructive)**: 14 tools
+- **Read-Only**: 53 tools
+- **Mutating**: 121 tools
+- **Mutating (Destructive)**: 15 tools
 
 ## Toolset Selection (`AE_BRIDGE_TOOLSETS`)
 
@@ -29,9 +29,9 @@ Control which toolsets are exposed to MCP clients via the `AE_BRIDGE_TOOLSETS` e
 | [`shapes`](#toolset-shapes) | Yes | 1 | 0 | 1 | 0 | Vector shape layers, parametric primitives, Bezier paths, shape operators, and layer masks. |
 | [`effects`](#toolset-effects) | Yes | 17 | 4 | 11 | 2 | Native effects, Lumetri color grading, LUTs, cinematic look stacks, distortions, optical light effects, particle systems, procedural backgrounds, and compositing finish passes. |
 | [`animation`](#toolset-animation) | Yes | 22 | 5 | 16 | 1 | Property introspection, keyframes, expressions, motion presets, easing curves, layer staggering, expression controls/rigs, transitions, and time remapping/speed ramping. |
-| [`3D`](#toolset-3d) | Opt-in | 23 | 2 | 21 | 0 | 3D renderers, layer extrusion, PBR materials, 3D model import, 3D primitives, cameras/rigs/DoF, lighting rigs, environment lights, and preset 3D scenes. |
+| [`3D`](#toolset-3d) | Opt-in | 20 | 1 | 19 | 0 | 3D renderers, layer extrusion, PBR materials, 3D model import, 3D primitives, cameras/rigs/DoF, lighting rigs, environment lights, and preset 3D scenes. |
 | [`render`](#toolset-render) | Yes | 17 | 4 | 12 | 1 | AME/Render Queue rendering, non-blocking headless aerender jobs, frame/GIF export, draft/final quality presets, Essential Graphics, MOGRTs, and CSV batch versioning. |
-| [`audio`](#toolset-audio) | Opt-in | 8 | 0 | 8 | 0 | Audio gain, fades, dialogue ducking, audio-to-keyframes, composition/layer markers, beat detection, and audio-reactive visualizers. |
+| [`audio`](#toolset-audio) | Opt-in | 11 | 2 | 8 | 1 | Audio gain, fades, dialogue ducking, audio-to-keyframes, composition/layer markers, beat detection, and audio-reactive visualizers. |
 | [`qa`](#toolset-qa) | Yes | 13 | 11 | 2 | 0 | Automated QA diagnostics, bounding boxes, timeline summaries, preview frames/contact sheets, computer vision optical metrics, and reference palette matching. |
 | [`blender`](#toolset-blender) | Opt-in | 17 | 5 | 11 | 1 | Headless Blender photoreal 3D rendering, SceneSpec validation, Poly Haven HDRIs, and Blender-to-AE depth/camera synchronization. |
 
@@ -1579,7 +1579,7 @@ Offset layer start times in sequence for natural cascading visual entrance and r
 
 **3D, Cameras & Lighting** — 3D renderers, layer extrusion, PBR materials, 3D model import, 3D primitives, cameras/rigs/DoF, lighting rigs, environment lights, and preset 3D scenes.
 
-**Default Enabled**: No (opt-in via `AE_BRIDGE_TOOLSETS`) · **Tools**: 23
+**Default Enabled**: No (opt-in via `AE_BRIDGE_TOOLSETS`) · **Tools**: 20
 
 | Tool | Classification | Description |
 |---|---|---|
@@ -1592,17 +1592,14 @@ Offset layer start times in sequence for natural cascading visual entrance and r
 | [`ae_import_3d_model`](#ae_import_3d_model) | Mutating | Import an external 3D model (.glb, .gltf, .obj) into the After Effects project and place it in a 3D composition (After Effects 2024+). |
 | [`ae_create_3d_primitive`](#ae_create_3d_primitive) | Mutating | Create a procedural 3D geometric primitive ('box', 'cylinder', 'plane', 'ring') as an extruded shape layer. |
 | [`ae_arrange_3d`](#ae_arrange_3d) | Mutating | Arrange multiple 3D layers in space according to geometric patterns ('grid', 'circle', 'spiral', 'depthStack', 'random', 'helix'). |
-| [`ae_set_3d_geometry`](#ae_set_3d_geometry) | Mutating | Configure 3D Geometry Options on a 3D layer: curved plane options (ADBE Plane Options Group: curvature, subdivision) on 3D solid/footage/precomp layers, and extrusion/bevel options (ADBE Extrsn Options Group / ADBE Extrsn Opts Group) on 3D shape/text layers. Fails clearly if the comp's current 3D renderer (such as Classic 3D) does not expose geometry options. |
 | [`ae_camera_rig`](#ae_camera_rig) | Mutating | Build a professional cinematography camera rig in a composition (creates camera if missing, attached to a 3D null controller for orbital and dolly maneuvers). |
 | [`ae_camera_move`](#ae_camera_move) | Mutating | Execute an authored 3D camera cinematic move ('orbit', 'orbitHalf', 'dollyIn', 'dollyOut', 'truckLeft', 'truckRight', 'craneUp', 'craneDown', 'pushIn', 'flyThrough', 'spiral', 'parallaxDrift', 'dutchRoll', 'whipTo'). |
 | [`ae_camera_look_at`](#ae_camera_look_at) | Mutating | Dynamically bind camera Point of Interest (look-at target) to a 3D layer using an automated expression link. |
 | [`ae_set_depth_of_field`](#ae_set_depth_of_field) | Mutating | Configure camera optical depth of field (DoF), aperture, blur level, and optional dynamic focal tracking to a subject layer. |
 | [`ae_add_camera_shake`](#ae_add_camera_shake) | Mutating | Add organic handheld camera shake or action tremor using a continuous procedural expression on the camera rig. |
-| [`ae_update_camera`](#ae_update_camera) | Mutating | Update full 3D camera options (ADBE Camera Options Group: zoom, depthOfField, focusDistance, aperture, blurLevel, iris and bokeh highlight parameters), layer autoOrient, and optional 3D orientation / pointOfInterest. |
-| [`ae_get_camera_options`](#ae_get_camera_options) | Read-Only | Inspect current 3D camera options (ADBE Camera Options Group), autoOrient mode, 3D orientation, pointOfInterest, and transform values without modifying the composition. |
 | [`ae_setup_lighting`](#ae_setup_lighting) | Mutating | Deploy a complete 3D lighting rig preset ('threePoint', 'dramatic', 'neon', 'studio', 'sunset', 'moody', 'soft') with configured key, fill, rim lights and shadow parameters. |
 | [`ae_set_light`](#ae_set_light) | Mutating | Fine-tune light parameters (intensity, color, cone angle, cone feather, shadows, shadow darkness, shadow diffusion) on any light layer. |
-| [`ae_add_environment_light`](#ae_add_environment_light) | Mutating | Add an Image-Based Lighting (IBL) Environment Light to illuminate 3D models and extruded objects with HDR reflections (requires After Effects 24.0+ Advanced 3D; footage lightSource binding requires AE 24.3+). |
+| [`ae_add_environment_light`](#ae_add_environment_light) | Mutating | Add an Image-Based Lighting (IBL) Environment Light to illuminate 3D models and extruded objects with HDR reflections (After Effects 2024+ Advanced 3D). |
 | [`ae_create_3d_text`](#ae_create_3d_text) | Mutating | Generate a complete cinematic 3D extruded text scene with typography, bevels, physical materials, lighting rig, camera animation, and shadow-catching floor. |
 | [`ae_create_3d_scene`](#ae_create_3d_scene) | Mutating | Generate an authored high-level 3D motion graphics scene ('extrudedLogoReveal', 'floatingCards', 'cubeGrid', 'infiniteTunnel', 'layeredParallax', 'orbitingShowcase', 'helixText'). |
 | [`ae_list_3d_presets`](#ae_list_3d_presets) | Read-Only | List all available high-level 3D motion graphics scene presets with their design descriptions. |
@@ -1733,23 +1730,6 @@ Arrange multiple 3D layers in space according to geometric patterns ('grid', 'ci
 | `spacing` | `number` | No | Distance/spacing between layers in pixels | `200` |
 | `radius` | `number` | No | Radius for circular, spiral, or helix patterns | `500` |
 
-### `ae_set_3d_geometry`
-
-**Toolset**: `3D` · **Classification**: Mutating · **Category**: 3D Layers & Extrusions
-
-Configure 3D Geometry Options on a 3D layer: curved plane options (ADBE Plane Options Group: curvature, subdivision) on 3D solid/footage/precomp layers, and extrusion/bevel options (ADBE Extrsn Options Group / ADBE Extrsn Opts Group) on 3D shape/text layers. Fails clearly if the comp's current 3D renderer (such as Classic 3D) does not expose geometry options.
-
-| Parameter | Type | Required | Description | Default |
-|---|---|---|---|---|
-| `compRef` | `object` | No | Reference to a composition (by ID or name). If omitted, the active composition is used. | - |
-| `layerRef` | `object` | **Yes** | Target 3D layer | - |
-| `curvature` | `number` | No | Plane curvature percentage (-100 to 100, ADBE Plane Curvature) | - |
-| `subdivision` | `integer` | No | Plane curve segments / subdivision count (1 to 256, ADBE Plane Subdivision) | - |
-| `extrusionDepth` | `number` | No | 3D extrusion depth in pixels for text/shape layers (ADBE Extrsn Depth) | - |
-| `bevelStyle` | `"none" \| "angular" \| "concave" \| "convex"` | No | Bevel edge profile style for text/shape layers (ADBE Bevel Styles) | - |
-| `bevelDepth` | `number` | No | Bevel edge depth in pixels (ADBE Bevel Depth) | - |
-| `holeBevelDepth` | `number` | No | Interior hole bevel depth (ADBE Hole Bevel Depth) | - |
-
 ### `ae_camera_rig`
 
 **Toolset**: `3D` · **Classification**: Mutating · **Category**: Cameras & Motion
@@ -1818,44 +1798,6 @@ Add organic handheld camera shake or action tremor using a continuous procedural
 | `amount` | `number` | No | Camera shake displacement magnitude in pixels (default 5) | `5` |
 | `frequency` | `number` | No | Camera shake oscillations per second in Hz (default 1.5) | `1.5` |
 
-### `ae_update_camera`
-
-**Toolset**: `3D` · **Classification**: Mutating · **Category**: Cameras & Motion
-
-Update full 3D camera options (ADBE Camera Options Group: zoom, depthOfField, focusDistance, aperture, blurLevel, iris and bokeh highlight parameters), layer autoOrient, and optional 3D orientation / pointOfInterest.
-
-| Parameter | Type | Required | Description | Default |
-|---|---|---|---|---|
-| `compRef` | `object` | No | Reference to a composition (by ID or name). If omitted, the active composition is used. | - |
-| `cameraRef` | `object` | No | Target camera layer (defaults to first camera in comp) | - |
-| `zoom` | `number` | No | Camera zoom distance in pixels (ADBE Camera Zoom) | - |
-| `depthOfField` | `boolean` | No | Enable or disable optical Depth of Field (ADBE Camera Depth of Field) | - |
-| `focusDistance` | `number` | No | Focal plane distance in pixels (ADBE Camera Focus Distance) | - |
-| `aperture` | `number` | No | Lens aperture in pixels (ADBE Camera Aperture) | - |
-| `blurLevel` | `number` | No | Depth of field blur level percentage (0-1000, ADBE Camera Blur Level) | - |
-| `irisShape` | `integer` | No | Aperture iris blade shape index (1-10, ADBE Iris Shape) | - |
-| `irisRotation` | `number` | No | Iris blade rotation angle in degrees (ADBE Iris Rotation) | - |
-| `irisRoundness` | `number` | No | Iris blade roundness percentage (0-100, ADBE Iris Roundness) | - |
-| `irisAspectRatio` | `number` | No | Iris aspect ratio (ADBE Iris Aspect Ratio) | - |
-| `irisDiffractionFringe` | `number` | No | Iris diffraction fringe percentage (0-500, ADBE Iris Diffraction Fringe) | - |
-| `highlightGain` | `number` | No | Specular bokeh highlight gain percentage (0-100, ADBE Iris Highlight Gain) | - |
-| `highlightThreshold` | `number` | No | Highlight bloom threshold (ADBE Iris Highlight Threshold; range depends on project bpc) | - |
-| `highlightSaturation` | `number` | No | Highlight color saturation percentage (0-100, ADBE Iris Hightlight Saturation) | - |
-| `autoOrient` | `"NO_AUTO_ORIENT" \| "ALONG_PATH" \| "CAMERA_OR_POINT_OF_INTEREST" \| "CHARACTERS_TOWARD_CAMERA"` | No | Layer auto-orientation mode (AutoOrientType) | - |
-| `orientation` | `array` | No | 3D orientation [x, y, z] in degrees (ADBE Orientation) | - |
-| `pointOfInterest` | `array` | No | 3D Point of Interest [x, y, z] in pixels (two-node cameras only) | - |
-
-### `ae_get_camera_options`
-
-**Toolset**: `3D` · **Classification**: Read-Only · **Category**: Cameras & Motion
-
-Inspect current 3D camera options (ADBE Camera Options Group), autoOrient mode, 3D orientation, pointOfInterest, and transform values without modifying the composition.
-
-| Parameter | Type | Required | Description | Default |
-|---|---|---|---|---|
-| `compRef` | `object` | No | Reference to a composition (by ID or name). If omitted, the active composition is used. | - |
-| `cameraRef` | `object` | No | Target camera layer (defaults to first camera in comp) | - |
-
 ### `ae_setup_lighting`
 
 **Toolset**: `3D` · **Classification**: Mutating · **Category**: Lighting & Shading
@@ -1890,17 +1832,13 @@ Fine-tune light parameters (intensity, color, cone angle, cone feather, shadows,
 
 **Toolset**: `3D` · **Classification**: Mutating · **Category**: Lighting & Shading
 
-Add an Image-Based Lighting (IBL) Environment Light to illuminate 3D models and extruded objects with HDR reflections (requires After Effects 24.0+ Advanced 3D; footage lightSource binding requires AE 24.3+).
+Add an Image-Based Lighting (IBL) Environment Light to illuminate 3D models and extruded objects with HDR reflections (After Effects 2024+ Advanced 3D).
 
 | Parameter | Type | Required | Description | Default |
 |---|---|---|---|---|
 | `compRef` | `object` | No | Reference to a composition (by ID or name). If omitted, the active composition is used. | - |
-| `name` | `string` | No | Optional custom name for the environment light layer (default 'Environment Light') | - |
-| `hdriItemId` | `integer` | No | Backwards-compatible project item ID of an HDRI/EXR footage item to bind as lightSource (AE 24.3+) | - |
-| `sourceItemId` | `integer` | No | Project item ID of a footage/comp item to bind to lightLayer.lightSource (AE 24.3+) | - |
-| `sourceName` | `string` | No | Project item name (or existing 2D layer name in the comp) to bind to lightLayer.lightSource (AE 24.3+) | - |
+| `hdriItemId` | `integer` | No | Optional project item ID of an HDRI or EXR panorama footage item | - |
 | `intensity` | `number` | No | Environment lighting emission intensity percentage | `100` |
-| `castsShadows` | `boolean` | No | Optional flag to enable shadow casting on the environment light | - |
 
 ### `ae_create_3d_text`
 
@@ -2178,15 +2116,18 @@ Switch After Effects render quality mode between 'draft' (8bpc, 1/2 resolution f
 
 **Audio & Markers** — Audio gain, fades, dialogue ducking, audio-to-keyframes, composition/layer markers, beat detection, and audio-reactive visualizers.
 
-**Default Enabled**: No (opt-in via `AE_BRIDGE_TOOLSETS`) · **Tools**: 8
+**Default Enabled**: No (opt-in via `AE_BRIDGE_TOOLSETS`) · **Tools**: 11
 
 | Tool | Classification | Description |
 |---|---|---|
-| [`ae_set_audio_level`](#ae_set_audio_level) | Mutating | Set a layer's static audio gain/volume level in decibels (0 dB = unity gain, -12 dB = background bed, -48 dB = muted). |
+| [`ae_set_audio_level`](#ae_set_audio_level) | Mutating | Set a layer's audio gain/volume level in decibels (scalar dB or stereo [leftDb, rightDb]) and/or toggle layer.audioEnabled. Returns structured audio state { hasAudio, audioEnabled, audioActive, levelDb }. |
+| [`ae_get_audio_levels`](#ae_get_audio_levels) | Read-Only | Read-only inspection of a layer's audio state (hasAudio, audioEnabled, audioActive), current stereo ADBE Audio Levels [leftDb, rightDb], and any audio level keyframes. Does not read raw PCM waveforms (not exposed by ExtendScript). |
 | [`ae_fade_audio`](#ae_fade_audio) | Mutating | Apply smooth audio fade-in and/or fade-out ramps to a layer using -48 dB threshold keyframes. |
 | [`ae_duck_audio`](#ae_duck_audio) | Mutating | Automatically duck background music volume while a dialogue, narration, or voiceover layer is actively speaking. |
 | [`ae_audio_to_keyframes`](#ae_audio_to_keyframes) | Mutating | Convert audio amplitude waveform into animated keyframe slider values (Both Channels, Left, Right) for audio-reactive motion graphics. |
-| [`ae_add_markers`](#ae_add_markers) | Mutating | Add timeline or beat markers to a composition or specific layer with custom labels and durations. |
+| [`ae_add_markers`](#ae_add_markers) | Mutating | Add timeline or beat markers to a composition or specific layer with comments, durations, chapter/URL/cuePoint metadata, and custom key-value MarkerValue parameters. |
+| [`ae_list_markers`](#ae_list_markers) | Read-Only | Read-only listing of all markers on a composition (default) or specific layer, returning index, time, duration, comment, chapter, url, frameTarget, cuePointName, and MarkerValue parameters. |
+| [`ae_remove_markers`](#ae_remove_markers) | Mutating (Destructive) | Destructively remove markers from a composition or specific layer by 1-based indices, inclusive time range (startTime/endTime), or all=true. Requires confirm=true. |
 | [`ae_cut_to_markers`](#ae_cut_to_markers) | Mutating | Automatically snap and sequence an array of video clips to composition markers (rhythm/beat synchronization). |
 | [`ae_add_audio_visualizer`](#ae_add_audio_visualizer) | Mutating | Generate an animated reactive audio visualizer ('spectrum', 'waveform', or 'circularSpectrum') synchronized to an audio or video track. |
 | [`ae_detect_beats`](#ae_detect_beats) | Mutating | Perform volume peak detection and rhythmic beat analysis on an audio track. Estimates BPM, extracts beat timestamps using adaptive standard-deviation thresholding, and optionally creates After Effects comp markers on every detected beat. |
@@ -2195,13 +2136,27 @@ Switch After Effects render quality mode between 'draft' (8bpc, 1/2 resolution f
 
 **Toolset**: `audio` · **Classification**: Mutating · **Category**: Audio Management
 
-Set a layer's static audio gain/volume level in decibels (0 dB = unity gain, -12 dB = background bed, -48 dB = muted).
+Set a layer's audio gain/volume level in decibels (scalar dB or stereo [leftDb, rightDb]) and/or toggle layer.audioEnabled. Returns structured audio state { hasAudio, audioEnabled, audioActive, levelDb }.
 
 | Parameter | Type | Required | Description | Default |
 |---|---|---|---|---|
 | `compRef` | `object` | No | Reference to a composition (by ID or name). If omitted, the active composition is used. | - |
 | `layerRef` | `object` | **Yes** | Target audio or video layer | - |
-| `db` | `number` | **Yes** | Audio level in decibels (dB) | - |
+| `levelDb` | `number \| array` | No | Audio level in dB: scalar number for both channels or stereo [leftDb, rightDb] tuple | - |
+| `db` | `number \| array` | No | Backwards-compatible alias for levelDb (scalar dB or stereo [leftDb, rightDb]) | - |
+| `enabled` | `boolean` | No | Optional toggle for layer.audioEnabled (true = unmuted, false = muted) | - |
+
+### `ae_get_audio_levels`
+
+**Toolset**: `audio` · **Classification**: Read-Only · **Category**: Audio Management
+
+Read-only inspection of a layer's audio state (hasAudio, audioEnabled, audioActive), current stereo ADBE Audio Levels [leftDb, rightDb], and any audio level keyframes. Does not read raw PCM waveforms (not exposed by ExtendScript).
+
+| Parameter | Type | Required | Description | Default |
+|---|---|---|---|---|
+| `compRef` | `object` | No | Reference to a composition (by ID or name). If omitted, the active composition is used. | - |
+| `layerRef` | `object` | **Yes** | Target layer to inspect | - |
+| `time` | `number` | No | Optional composition time in seconds at which to evaluate ADBE Audio Levels | - |
 
 ### `ae_fade_audio`
 
@@ -2244,13 +2199,40 @@ Convert audio amplitude waveform into animated keyframe slider values (Both Chan
 
 **Toolset**: `audio` · **Classification**: Mutating · **Category**: Audio Management
 
-Add timeline or beat markers to a composition or specific layer with custom labels and durations.
+Add timeline or beat markers to a composition or specific layer with comments, durations, chapter/URL/cuePoint metadata, and custom key-value MarkerValue parameters.
 
 | Parameter | Type | Required | Description | Default |
 |---|---|---|---|---|
 | `compRef` | `object` | No | Reference to a composition (by ID or name). If omitted, the active composition is used. | - |
 | `layerRef` | `object` | No | Target layer (if omitted, markers are added to the composition timeline) | - |
 | `markers` | `array` | **Yes** | List of markers to create | - |
+
+### `ae_list_markers`
+
+**Toolset**: `audio` · **Classification**: Read-Only · **Category**: Audio Management
+
+Read-only listing of all markers on a composition (default) or specific layer, returning index, time, duration, comment, chapter, url, frameTarget, cuePointName, and MarkerValue parameters.
+
+| Parameter | Type | Required | Description | Default |
+|---|---|---|---|---|
+| `compRef` | `object` | No | Reference to a composition (by ID or name). If omitted, the active composition is used. | - |
+| `layerRef` | `object` | No | Target layer (if omitted, reads composition markers) | - |
+
+### `ae_remove_markers`
+
+**Toolset**: `audio` · **Classification**: Mutating (Destructive) · **Category**: Audio Management
+
+Destructively remove markers from a composition or specific layer by 1-based indices, inclusive time range (startTime/endTime), or all=true. Requires confirm=true.
+
+| Parameter | Type | Required | Description | Default |
+|---|---|---|---|---|
+| `compRef` | `object` | No | Reference to a composition (by ID or name). If omitted, the active composition is used. | - |
+| `layerRef` | `object` | No | Target layer (if omitted, removes composition markers) | - |
+| `indices` | `array` | No | 1-based marker keyframe indices to remove (deleted in descending order) | - |
+| `startTime` | `number` | No | Inclusive start of time range in seconds for range-based removal | - |
+| `endTime` | `number` | No | Inclusive end of time range in seconds for range-based removal | - |
+| `all` | `boolean` | No | Set true to remove all markers from the target | - |
+| `confirm` | `boolean` | No | Required destructive confirmation flag: must be true to proceed | - |
 
 ### `ae_cut_to_markers`
 
