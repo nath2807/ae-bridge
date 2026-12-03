@@ -3,9 +3,9 @@
 > Auto-generated directly from the `ae-bridge` tool registry (`server/src/tools/registry.ts` + `server/src/tools/toolsets.ts`).
 > Do not edit manually — run `npm --prefix server run docs:tools` (or `npm --prefix server run docs`) to regenerate.
 
-Complete reference for all **186 MCP tools** organized across **12 domain toolsets**:
-- **Read-Only**: 51 tools
-- **Mutating**: 121 tools
+Complete reference for all **188 MCP tools** organized across **12 domain toolsets**:
+- **Read-Only**: 52 tools
+- **Mutating**: 122 tools
 - **Mutating (Destructive)**: 14 tools
 
 ## Toolset Selection (`AE_BRIDGE_TOOLSETS`)
@@ -30,7 +30,7 @@ Control which toolsets are exposed to MCP clients via the `AE_BRIDGE_TOOLSETS` e
 | [`effects`](#toolset-effects) | Yes | 17 | 4 | 11 | 2 | Native effects, Lumetri color grading, LUTs, cinematic look stacks, distortions, optical light effects, particle systems, procedural backgrounds, and compositing finish passes. |
 | [`animation`](#toolset-animation) | Yes | 22 | 5 | 16 | 1 | Property introspection, keyframes, expressions, motion presets, easing curves, layer staggering, expression controls/rigs, transitions, and time remapping/speed ramping. |
 | [`3D`](#toolset-3d) | Opt-in | 20 | 1 | 19 | 0 | 3D renderers, layer extrusion, PBR materials, 3D model import, 3D primitives, cameras/rigs/DoF, lighting rigs, environment lights, and preset 3D scenes. |
-| [`render`](#toolset-render) | Yes | 17 | 4 | 12 | 1 | AME/Render Queue rendering, non-blocking headless aerender jobs, frame/GIF export, draft/final quality presets, Essential Graphics, MOGRTs, and CSV batch versioning. |
+| [`render`](#toolset-render) | Yes | 19 | 5 | 13 | 1 | AME/Render Queue rendering, non-blocking headless aerender jobs, frame/GIF export, draft/final quality presets, Essential Graphics, MOGRTs, and CSV batch versioning. |
 | [`audio`](#toolset-audio) | Opt-in | 8 | 0 | 8 | 0 | Audio gain, fades, dialogue ducking, audio-to-keyframes, composition/layer markers, beat detection, and audio-reactive visualizers. |
 | [`qa`](#toolset-qa) | Yes | 13 | 11 | 2 | 0 | Automated QA diagnostics, bounding boxes, timeline summaries, preview frames/contact sheets, computer vision optical metrics, and reference palette matching. |
 | [`blender`](#toolset-blender) | Opt-in | 17 | 5 | 11 | 1 | Headless Blender photoreal 3D rendering, SceneSpec validation, Poly Haven HDRIs, and Blender-to-AE depth/camera synchronization. |
@@ -1888,7 +1888,7 @@ List all available high-level 3D motion graphics scene presets with their design
 
 **Render, Export & Templates** — AME/Render Queue rendering, non-blocking headless aerender jobs, frame/GIF export, draft/final quality presets, Essential Graphics, MOGRTs, and CSV batch versioning.
 
-**Default Enabled**: Yes · **Tools**: 17
+**Default Enabled**: Yes · **Tools**: 19
 
 | Tool | Classification | Description |
 |---|---|---|
@@ -1902,11 +1902,13 @@ List all available high-level 3D motion graphics scene presets with their design
 | [`ae_render_job_list`](#ae_render_job_list) | Read-Only | List all tracked background aerender jobs with their status, progress, and output paths. |
 | [`ae_export_frame`](#ae_export_frame) | Mutating | Export a high-resolution still frame as PNG or JPG to disk and return as MCP image. |
 | [`ae_export_gif`](#ae_export_gif) | Mutating | Export a sequence of frames from a composition and compile an animated GIF (or PNG sequence with instructions if animated GIF encoding is unsupported). |
-| [`ae_add_to_essential_graphics`](#ae_add_to_essential_graphics) | Mutating | Add a property (source text, color, slider, position, scale, opacity) from a layer into the composition's Essential Graphics panel for template packaging. |
+| [`ae_add_to_essential_graphics`](#ae_add_to_essential_graphics) | Mutating | Add a layer property (source text, color, slider, position, scale, opacity) or an AVLayer Media Replacement dropzone (AE 18.0+, by omitting path or setting mediaReplacement: true) into the composition's Essential Graphics panel, and optionally set comp.motionGraphicsTemplateName (AE 15.0+). |
+| [`ae_list_essential_properties`](#ae_list_essential_properties) | Read-Only | Inspect Essential Properties (ADBE Layer Overrides) on a precomp AVLayer, returning structured index, name, matchName, value, valueType, isModified, canSetAlternateSource, and AE 22.0+ sourceLayerName/sourcePropertyName. |
+| [`ae_set_essential_property`](#ae_set_essential_property) | Mutating | Override an Essential Property inside a precomp AVLayer's ADBE Layer Overrides by index or name: set a value, expression, expressionEnabled flag, or alternate footage/comp media source (AE 22.0+ setAlternateSource). |
 | [`ae_export_mogrt`](#ae_export_mogrt) | Mutating | Export a composition packaged with Essential Graphics controls as a Motion Graphics Template (.mogrt) for Premiere Pro. |
 | [`ae_replace_text_batch`](#ae_replace_text_batch) | Mutating | Perform atomic batch text replacement across multiple text layers within a composition in a single operation. |
 | [`ae_generate_versions`](#ae_generate_versions) | Mutating | Data-driven versioning: duplicate a master composition per row, apply text and color overrides, organize into a 'Versions' folder, and optionally queue all versions for rendering. |
-| [`ae_render_mogrt`](#ae_render_mogrt) | Mutating | Package and export a composition containing Essential Graphics controls into a Motion Graphics Template (.mogrt) file for Premiere Pro. |
+| [`ae_render_mogrt`](#ae_render_mogrt) | Mutating | Package and export a composition containing Essential Graphics controls into a Motion Graphics Template (.mogrt) file for Premiere Pro (backwards-compatible alias of ae_export_mogrt). |
 | [`ae_batch_csv_replace`](#ae_batch_csv_replace) | Mutating | Data-driven video generation: parse a CSV table (string or file path), duplicate a master composition per row with text and color overrides, and optionally queue all variants for rendering. |
 | [`ae_set_quality_mode`](#ae_set_quality_mode) | Mutating | Switch After Effects render quality mode between 'draft' (8bpc, 1/2 resolution factor, motion blur disabled for fast responsive scrubbing) and 'final' (32bpc or 16bpc deep color, linear blending enabled, motion blur enabled for comp + animated layers, 180 shutter angle, -90 shutter phase, 16 samples per frame, full resolution, Advanced 3D renderer). |
 
@@ -2033,14 +2035,44 @@ Export a sequence of frames from a composition and compile an animated GIF (or P
 
 **Toolset**: `render` · **Classification**: Mutating · **Category**: Essential Graphics & Templates
 
-Add a property (source text, color, slider, position, scale, opacity) from a layer into the composition's Essential Graphics panel for template packaging.
+Add a layer property (source text, color, slider, position, scale, opacity) or an AVLayer Media Replacement dropzone (AE 18.0+, by omitting path or setting mediaReplacement: true) into the composition's Essential Graphics panel, and optionally set comp.motionGraphicsTemplateName (AE 15.0+).
 
 | Parameter | Type | Required | Description | Default |
 |---|---|---|---|---|
 | `compRef` | `object` | No | Reference to a composition (by ID or name). If omitted, the active composition is used. | - |
-| `layerRef` | `object` | **Yes** | Target layer containing the property | - |
-| `path` | `string \| array` | **Yes** | Path to animatable property (e.g. ['Text', 'Source Text'] or 'opacity') | - |
-| `label` | `string` | No | Display label in Essential Graphics panel (defaults to property name) | - |
+| `layerRef` | `object` | **Yes** | Target layer containing the property, or AVLayer to expose as a Media Replacement dropzone | - |
+| `path` | `string \| array` | No | Path to animatable property (e.g. ['Text', 'Source Text'] or 'opacity'). Omit (or set mediaReplacement: true) to add the AVLayer as an Essential Graphics Media Replacement dropzone (AE 18.0+). | - |
+| `mediaReplacement` | `boolean` | No | When true (or when path is omitted), adds the target AVLayer as an Essential Graphics Media Replacement dropzone (AE 18.0+). | - |
+| `label` | `string` | No | Display label in Essential Graphics panel (defaults to property name or layer name for media replacement) | - |
+| `templateName` | `string` | No | Optional template name to assign to comp.motionGraphicsTemplateName (AE 15.0+). | - |
+
+### `ae_list_essential_properties`
+
+**Toolset**: `render` · **Classification**: Read-Only · **Category**: Essential Graphics & Templates
+
+Inspect Essential Properties (ADBE Layer Overrides) on a precomp AVLayer, returning structured index, name, matchName, value, valueType, isModified, canSetAlternateSource, and AE 22.0+ sourceLayerName/sourcePropertyName.
+
+| Parameter | Type | Required | Description | Default |
+|---|---|---|---|---|
+| `compRef` | `object` | No | Reference to a composition (by ID or name). If omitted, the active composition is used. | - |
+| `layerRef` | `object` | **Yes** | Target precomp AVLayer whose Essential Properties should be listed | - |
+
+### `ae_set_essential_property`
+
+**Toolset**: `render` · **Classification**: Mutating · **Category**: Essential Graphics & Templates
+
+Override an Essential Property inside a precomp AVLayer's ADBE Layer Overrides by index or name: set a value, expression, expressionEnabled flag, or alternate footage/comp media source (AE 22.0+ setAlternateSource).
+
+| Parameter | Type | Required | Description | Default |
+|---|---|---|---|---|
+| `compRef` | `object` | No | Reference to a composition (by ID or name). If omitted, the active composition is used. | - |
+| `layerRef` | `object` | **Yes** | Target precomp AVLayer containing Essential Properties | - |
+| `propertyIndex` | `integer` | No | 1-based index of the Essential Property inside ADBE Layer Overrides (provide propertyIndex or propertyName) | - |
+| `propertyName` | `string` | No | Display name or matchName of the Essential Property inside ADBE Layer Overrides (provide propertyIndex or propertyName) | - |
+| `value` | `number \| string \| boolean \| array` | No | Static override value to set on the Essential Property (numbers, arrays, hex/RGB colors, booleans, or text strings) | - |
+| `expression` | `string` | No | Expression string to assign to the Essential Property (pass empty string '' to clear) | - |
+| `expressionEnabled` | `boolean` | No | Optional flag to enable or disable the expression on the Essential Property | - |
+| `alternateSource` | `object` | No | Project FootageItem or CompItem reference to assign via setAlternateSource (AE 22.0+) | - |
 
 ### `ae_export_mogrt`
 
@@ -2080,7 +2112,7 @@ Data-driven versioning: duplicate a master composition per row, apply text and c
 
 **Toolset**: `render` · **Classification**: Mutating · **Category**: Essential Graphics & Templates
 
-Package and export a composition containing Essential Graphics controls into a Motion Graphics Template (.mogrt) file for Premiere Pro.
+Package and export a composition containing Essential Graphics controls into a Motion Graphics Template (.mogrt) file for Premiere Pro (backwards-compatible alias of ae_export_mogrt).
 
 | Parameter | Type | Required | Description | Default |
 |---|---|---|---|---|

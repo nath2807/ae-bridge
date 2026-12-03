@@ -311,7 +311,7 @@ export const TOOL_METADATA: Record<string, ToolMetadata> = {
   ae_create_3d_scene: meta("3D", false),
   ae_list_3d_presets: meta("3D", true),
 
-  // ---- render (17 tools) ----
+  // ---- render (19 tools) ----
   ae_list_output_templates: meta("render", true),
   ae_render: meta("render", false),
   ae_render_status: meta("render", true),
@@ -324,6 +324,8 @@ export const TOOL_METADATA: Record<string, ToolMetadata> = {
   ae_export_gif: meta("render", false),
   ae_set_quality_mode: meta("render", false),
   ae_add_to_essential_graphics: meta("render", false),
+  ae_list_essential_properties: meta("render", true),
+  ae_set_essential_property: meta("render", false),
   ae_export_mogrt: meta("render", false),
   ae_replace_text_batch: meta("render", false),
   ae_generate_versions: meta("render", false),
