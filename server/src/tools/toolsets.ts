@@ -340,10 +340,12 @@ export const TOOL_METADATA: Record<string, ToolMetadata> = {
   ae_detect_beats: meta("audio", false),
   ae_add_audio_visualizer: meta("audio", false),
 
-  // ---- qa (13 tools) ----
+  // ---- qa (15 tools) ----
   ae_get_layer_bounds: meta("qa", true),
   ae_qa_check: meta("qa", true),
   ae_timeline_summary: meta("qa", true),
+  ae_lint_expressions: meta("qa", true),
+  ae_compare_frames: meta("qa", true),
   ae_preview_frame: meta("qa", true),
   ae_contact_sheet: meta("qa", true),
   ae_preview_layer_isolated: meta("qa", true),
