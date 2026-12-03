@@ -311,6 +311,50 @@
         return null;
     }
 
+    function parseAeVersion(versionStr) {
+        var raw = versionStr;
+        if (raw === undefined || raw === null) {
+            raw = (typeof app !== "undefined" && app && app.version) ? String(app.version) : "";
+        } else {
+            raw = String(raw);
+        }
+        var match = raw.match(/(\d+)(?:\.(\d+))?(?:\.(\d+))?/);
+        if (!match) {
+            return null;
+        }
+        return {
+            major: parseInt(match[1], 10),
+            minor: match[2] !== undefined ? parseInt(match[2], 10) : 0,
+            patch: match[3] !== undefined ? parseInt(match[3], 10) : 0,
+            raw: raw
+        };
+    }
+
+    function aeVersionAtLeast(major, minor, patch, versionStr) {
+        var parsed = parseAeVersion(versionStr);
+        if (!parsed) {
+            return null;
+        }
+        var reqMajor = Number(major) || 0;
+        var reqMinor = Number(minor) || 0;
+        var reqPatch = Number(patch) || 0;
+        if (parsed.major !== reqMajor) return parsed.major > reqMajor;
+        if (parsed.minor !== reqMinor) return parsed.minor > reqMinor;
+        return parsed.patch >= reqPatch;
+    }
+
+    function isSpatialProperty(prop) {
+        if (!prop) return false;
+        if (prop.isSpatial === true) return true;
+        if (typeof PropertyValueType !== "undefined" && prop.propertyValueType !== undefined) {
+            if (prop.propertyValueType === PropertyValueType.TwoD_SPATIAL ||
+                prop.propertyValueType === PropertyValueType.ThreeD_SPATIAL) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     // Export globally for ExtendScript evaluation
     $.global.findComp = findComp;
     $.global.findLayer = findLayer;
@@ -324,6 +368,9 @@
     $.global.withUndo = withUndo;
     $.global.normalizePropertyPath = normalizePropertyPath;
     $.global.resolveProperty = resolveProperty;
+    $.global.parseAeVersion = parseAeVersion;
+    $.global.aeVersionAtLeast = aeVersionAtLeast;
+    $.global.isSpatialProperty = isSpatialProperty;
 
     if ($.global.aeBridge) {
         $.global.aeBridge.findComp = findComp;
@@ -338,5 +385,8 @@
         $.global.aeBridge.withUndo = withUndo;
         $.global.aeBridge.normalizePropertyPath = normalizePropertyPath;
         $.global.aeBridge.resolveProperty = resolveProperty;
+        $.global.aeBridge.parseAeVersion = parseAeVersion;
+        $.global.aeBridge.aeVersionAtLeast = aeVersionAtLeast;
+        $.global.aeBridge.isSpatialProperty = isSpatialProperty;
     }
 })();

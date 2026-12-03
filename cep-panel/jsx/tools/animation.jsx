@@ -124,6 +124,173 @@
         };
     }
 
+    function isArrayVal(val) {
+        return val !== null && val !== undefined && Object.prototype.toString.call(val) === "[object Array]";
+    }
+
+    function roundNumberArray(val) {
+        if (!isArrayVal(val)) return val;
+        var out = [];
+        for (var i = 0; i < val.length; i++) {
+            out.push(typeof val[i] === "number" ? Math.round(val[i] * 1000) / 1000 : val[i]);
+        }
+        return out;
+    }
+
+    function getSpatialDimension(prop) {
+        if (!prop) return 0;
+        if (typeof PropertyValueType !== "undefined" && prop.propertyValueType !== undefined) {
+            if (prop.propertyValueType === PropertyValueType.TwoD_SPATIAL) return 2;
+            if (prop.propertyValueType === PropertyValueType.ThreeD_SPATIAL) return 3;
+        }
+        if (prop.isSpatial === true) {
+            try {
+                var v = prop.value;
+                if (isArrayVal(v) && v.length === 2) return 2;
+            } catch (e) {}
+            return 3;
+        }
+        return 0;
+    }
+
+    function normalizeSpatialTangent(tangent, expectedDim, label) {
+        if (!isArrayVal(tangent) && !(typeof tangent === "object" && tangent !== null && typeof tangent.length === "number")) {
+            throw new Error(label + " must be an array of 2 or 3 numbers.");
+        }
+        if (tangent.length < 2 || tangent.length > 3) {
+            throw new Error(label + " must contain 2 or 3 numeric elements.");
+        }
+        var nums = [];
+        for (var i = 0; i < tangent.length; i++) {
+            var n = Number(tangent[i]);
+            if (isNaN(n) || !isFinite(n)) {
+                throw new Error(label + " contains a non-finite number at index " + i + ".");
+            }
+            nums.push(n);
+        }
+        if (expectedDim === 2) {
+            if (nums.length !== 2) {
+                throw new Error(label + " must have 2 elements [x, y] for a 2D spatial property.");
+            }
+            return [nums[0], nums[1]];
+        }
+        // 3D spatial property: pad 2-element [x, y] with z = 0 for ergonomics on 2D Layer Position
+        if (nums.length === 2) {
+            return [nums[0], nums[1], 0];
+        }
+        return [nums[0], nums[1], nums[2]];
+    }
+
+    function zeroTangent(dim) {
+        return dim === 2 ? [0, 0] : [0, 0, 0];
+    }
+
+    function validateRovingTarget(prop, keyIndex, rovingValue) {
+        var spatialDim = getSpatialDimension(prop);
+        if (spatialDim <= 0) {
+            throw new Error("Property '" + prop.name + "' is not a spatial property (TwoD_SPATIAL or ThreeD_SPATIAL); roving keyframes require a spatial property.");
+        }
+        if (keyIndex < 1 || keyIndex > prop.numKeys) {
+            throw new Error("Keyframe index " + keyIndex + " is out of range (1-" + prop.numKeys + ") on '" + prop.name + "'.");
+        }
+        if (Boolean(rovingValue) && (keyIndex <= 1 || keyIndex >= prop.numKeys)) {
+            throw new Error("Cannot enable roving on keyframe " + keyIndex + " of " + prop.numKeys + " on '" + prop.name + "': roving is only allowed on intermediate keyframes (strictly between the first and last keyframe, requiring at least 3 keyframes).");
+        }
+    }
+
+    function readSpatialKeyframeState(prop, keyIndex) {
+        var state = {};
+        if (typeof prop.keyInSpatialTangent === "function") {
+            try {
+                state.inSpatialTangent = roundNumberArray(prop.keyInSpatialTangent(keyIndex));
+            } catch (e1) {}
+        }
+        if (typeof prop.keyOutSpatialTangent === "function") {
+            try {
+                state.outSpatialTangent = roundNumberArray(prop.keyOutSpatialTangent(keyIndex));
+            } catch (e2) {}
+        }
+        if (typeof prop.keyRoving === "function") {
+            try {
+                state.roving = !!prop.keyRoving(keyIndex);
+            } catch (e3) {}
+        }
+        if (typeof prop.keySpatialAutoBezier === "function") {
+            try {
+                state.spatialAutoBezier = !!prop.keySpatialAutoBezier(keyIndex);
+            } catch (e4) {}
+        }
+        if (typeof prop.keySpatialContinuous === "function") {
+            try {
+                state.spatialContinuous = !!prop.keySpatialContinuous(keyIndex);
+            } catch (e5) {}
+        }
+        return state;
+    }
+
+    function applySpatialSettings(prop, keyIndex, opts) {
+        var spatialDim = getSpatialDimension(prop);
+        if (spatialDim <= 0) {
+            throw new Error("Property '" + prop.name + "' is not a spatial property (TwoD_SPATIAL or ThreeD_SPATIAL). Spatial tangents and roving only apply to spatial properties.");
+        }
+
+        // Validate ALL inputs before performing any AE mutations (AE does not roll back undo groups on throw)
+        var inT = null;
+        var outT = null;
+        var hasTangents = (opts.inTangent !== undefined || opts.outTangent !== undefined);
+        if (hasTangents) {
+            var inRaw = opts.inTangent;
+            var outRaw = opts.outTangent;
+
+            if (inRaw === undefined) {
+                if (typeof prop.keyInSpatialTangent === "function") {
+                    try { inRaw = prop.keyInSpatialTangent(keyIndex); } catch (eIn) { inRaw = zeroTangent(spatialDim); }
+                } else {
+                    inRaw = zeroTangent(spatialDim);
+                }
+            }
+            if (outRaw === undefined) {
+                if (typeof prop.keyOutSpatialTangent === "function") {
+                    try { outRaw = prop.keyOutSpatialTangent(keyIndex); } catch (eOut) { outRaw = zeroTangent(spatialDim); }
+                } else {
+                    outRaw = zeroTangent(spatialDim);
+                }
+            }
+
+            inT = normalizeSpatialTangent(inRaw, spatialDim, "inTangent");
+            outT = normalizeSpatialTangent(outRaw, spatialDim, "outTangent");
+        }
+
+        if (opts.roving !== undefined) {
+            validateRovingTarget(prop, keyIndex, opts.roving);
+        }
+
+        // Disable autoBezier / continuous before applying manual tangents so AE preserves broken handles
+        if (opts.autoBezier === false && typeof prop.setSpatialAutoBezierAtKey === "function") {
+            prop.setSpatialAutoBezierAtKey(keyIndex, false);
+        }
+        if (opts.continuous === false && typeof prop.setSpatialContinuousAtKey === "function") {
+            prop.setSpatialContinuousAtKey(keyIndex, false);
+        }
+
+        if (hasTangents) {
+            prop.setSpatialTangentsAtKey(keyIndex, inT, outT);
+        }
+
+        if (opts.continuous === true && typeof prop.setSpatialContinuousAtKey === "function") {
+            prop.setSpatialContinuousAtKey(keyIndex, true);
+        }
+        if (opts.autoBezier === true && typeof prop.setSpatialAutoBezierAtKey === "function") {
+            prop.setSpatialAutoBezierAtKey(keyIndex, true);
+        }
+
+        if (opts.roving !== undefined) {
+            if (Boolean(opts.roving) || (keyIndex > 1 && keyIndex < prop.numKeys)) {
+                prop.setRovingAtKey(keyIndex, Boolean(opts.roving));
+            }
+        }
+    }
+
     function getProperty(params) {
         if (!params || !params.path) {
             throw new Error("Property path is required for getProperty.");
@@ -133,26 +300,32 @@
         var prop = resolveProperty(layer, params.path);
 
         var isProp = (prop.propertyType === PropertyType.PROPERTY);
+        var isSpatial = isProp ? (getSpatialDimension(prop) > 0) : false;
         var keyframes = [];
 
         if (isProp && prop.numKeys > 0) {
             for (var k = 1; k <= prop.numKeys; k++) {
                 var kTime = prop.keyTime(k);
                 var kVal = prop.keyValue(k);
-                if (kVal instanceof Array) {
-                    var cleanedVal = [];
-                    for (var j = 0; j < kVal.length; j++) {
-                        cleanedVal.push(typeof kVal[j] === "number" ? Math.round(kVal[j] * 1000) / 1000 : kVal[j]);
-                    }
-                    kVal = cleanedVal;
+                if (isArrayVal(kVal)) {
+                    kVal = roundNumberArray(kVal);
                 }
-                keyframes.push({
+                var kfEntry = {
                     index: k,
                     time: Math.round(kTime * 1000) / 1000,
                     value: kVal,
                     inInterpolationType: prop.keyInInterpolationType(k),
                     outInterpolationType: prop.keyOutInterpolationType(k)
-                });
+                };
+                if (isSpatial) {
+                    var spatialState = readSpatialKeyframeState(prop, k);
+                    if (spatialState.inSpatialTangent !== undefined) kfEntry.inSpatialTangent = spatialState.inSpatialTangent;
+                    if (spatialState.outSpatialTangent !== undefined) kfEntry.outSpatialTangent = spatialState.outSpatialTangent;
+                    if (spatialState.roving !== undefined) kfEntry.roving = spatialState.roving;
+                    if (spatialState.spatialAutoBezier !== undefined) kfEntry.spatialAutoBezier = spatialState.spatialAutoBezier;
+                    if (spatialState.spatialContinuous !== undefined) kfEntry.spatialContinuous = spatialState.spatialContinuous;
+                }
+                keyframes.push(kfEntry);
             }
         }
 
@@ -160,6 +333,7 @@
             name: prop.name,
             matchName: prop.matchName,
             type: isProp ? "property" : "group",
+            isSpatial: isSpatial,
             value: isProp ? extractSimpleValue(prop) : null,
             numKeys: isProp ? prop.numKeys : 0,
             keyframes: keyframes,
@@ -215,8 +389,52 @@
         return 1;
     }
 
+    function mapInterpolationType(name) {
+        var lower = String(name).toLowerCase();
+        if (lower === "linear") return KeyframeInterpolationType.LINEAR;
+        if (lower === "bezier") return KeyframeInterpolationType.BEZIER;
+        if (lower === "hold") return KeyframeInterpolationType.HOLD;
+        throw new Error("Invalid keyframe interpolation type '" + name + "'. Expected 'linear', 'bezier', or 'hold'.");
+    }
+
+    function easeModeToInterpolationType(easeMode) {
+        if (easeMode === "hold") return KeyframeInterpolationType.HOLD;
+        if (easeMode === "linear" || !easeMode) return KeyframeInterpolationType.LINEAR;
+        return KeyframeInterpolationType.BEZIER;
+    }
+
     function applyKeyframeEasing(prop, keyIndex, kf, dim) {
         var easeMode = kf.ease || "linear";
+        var hasSplitTypes = (kf.inType !== undefined || kf.outType !== undefined);
+
+        if (hasSplitTypes) {
+            var inInterp = kf.inType !== undefined ? mapInterpolationType(kf.inType) : easeModeToInterpolationType(easeMode);
+            var outInterp = kf.outType !== undefined ? mapInterpolationType(kf.outType) : easeModeToInterpolationType(easeMode);
+
+            if (inInterp === KeyframeInterpolationType.BEZIER || outInterp === KeyframeInterpolationType.BEZIER) {
+                var splitInSpeed = kf.easeInSpeed !== undefined ? Number(kf.easeInSpeed) : 0;
+                var splitOutSpeed = kf.easeOutSpeed !== undefined ? Number(kf.easeOutSpeed) : 0;
+                var splitInInf = kf.easeInInfluence !== undefined ? Number(kf.easeInInfluence) : (easeMode === "easeOut" ? 0.1 : 33.33);
+                var splitOutInf = kf.easeOutInfluence !== undefined ? Number(kf.easeOutInfluence) : (easeMode === "easeIn" ? 0.1 : 33.33);
+
+                splitInInf = Math.max(0.1, Math.min(100, splitInInf));
+                splitOutInf = Math.max(0.1, Math.min(100, splitOutInf));
+
+                var splitInEases = [];
+                var splitOutEases = [];
+                for (var sd = 0; sd < dim; sd++) {
+                    splitInEases.push(new KeyframeEase(splitInSpeed, splitInInf));
+                    splitOutEases.push(new KeyframeEase(splitOutSpeed, splitOutInf));
+                }
+                try {
+                    prop.setTemporalEaseAtKey(keyIndex, splitInEases, splitOutEases);
+                } catch (eSplit) {}
+            }
+
+            prop.setInterpolationTypeAtKey(keyIndex, inInterp, outInterp);
+            return;
+        }
+
         if (easeMode === "hold") {
             prop.setInterpolationTypeAtKey(keyIndex, KeyframeInterpolationType.HOLD, KeyframeInterpolationType.HOLD);
             return;
@@ -249,11 +467,11 @@
     }
 
     function addKeyframes(params) {
-        return withUndo("Add Keyframes", function () {
+        return withUndo("AE Bridge: ae_add_keyframes", function () {
             if (!params || !params.path) {
                 throw new Error("Property path is required for addKeyframes.");
             }
-            if (!params.keyframes || !(params.keyframes instanceof Array) || params.keyframes.length === 0) {
+            if (!params.keyframes || !isArrayVal(params.keyframes) || params.keyframes.length === 0) {
                 throw new Error("keyframes array is required for addKeyframes.");
             }
             var comp = findComp(params.compRef);
@@ -264,9 +482,62 @@
                 throw new Error("Target property '" + prop.name + "' is a group, not an animatable property.");
             }
 
-            var dim = getEaseDimension(prop);
-            var results = [];
+            var spatialDim = getSpatialDimension(prop);
+            // Pre-validate all interpolation & spatial/roving parameters before mutating any keyframes
+            var projectedTimes = [];
+            for (var ek = 1; ek <= prop.numKeys; ek++) {
+                projectedTimes.push(Number(prop.keyTime(ek)));
+            }
+            for (var p = 0; p < params.keyframes.length; p++) {
+                var checkKf = params.keyframes[p];
+                var checkTime = Number(checkKf.time);
+                if (checkKf.inType !== undefined) mapInterpolationType(checkKf.inType);
+                if (checkKf.outType !== undefined) mapInterpolationType(checkKf.outType);
+                if (checkKf.inSpatialTangent !== undefined || checkKf.outSpatialTangent !== undefined || checkKf.roving !== undefined) {
+                    if (spatialDim <= 0) {
+                        throw new Error("Property '" + prop.name + "' is not a spatial property (TwoD_SPATIAL or ThreeD_SPATIAL); inSpatialTangent, outSpatialTangent, and roving are only supported on spatial properties.");
+                    }
+                    if (checkKf.inSpatialTangent !== undefined) {
+                        normalizeSpatialTangent(checkKf.inSpatialTangent, spatialDim, "inSpatialTangent");
+                    }
+                    if (checkKf.outSpatialTangent !== undefined) {
+                        normalizeSpatialTangent(checkKf.outSpatialTangent, spatialDim, "outSpatialTangent");
+                    }
+                }
+                var dupTime = false;
+                for (var pt = 0; pt < projectedTimes.length; pt++) {
+                    if (Math.abs(projectedTimes[pt] - checkTime) <= 0.0001) {
+                        dupTime = true;
+                        break;
+                    }
+                }
+                if (!dupTime) {
+                    projectedTimes.push(checkTime);
+                }
+            }
+            projectedTimes.sort(function (a, b) { return a - b; });
+            for (var pr = 0; pr < params.keyframes.length; pr++) {
+                var rKf = params.keyframes[pr];
+                if (rKf.roving === true) {
+                    var rTime = Number(rKf.time);
+                    var projIdx = -1;
+                    for (var ti = 0; ti < projectedTimes.length; ti++) {
+                        if (Math.abs(projectedTimes[ti] - rTime) <= 0.0001) {
+                            projIdx = ti + 1;
+                            break;
+                        }
+                    }
+                    if (projIdx <= 1 || projIdx >= projectedTimes.length) {
+                        throw new Error("Cannot enable roving on keyframe at time " + rTime + "s (index " + projIdx + " of " + projectedTimes.length + ") on '" + prop.name + "': roving is only allowed on intermediate keyframes (strictly between the first and last keyframe, requiring at least 3 keyframes).");
+                    }
+                }
+            }
 
+            var dim = getEaseDimension(prop);
+            var prepared = [];
+
+            // Pass 1: Insert all keyframe values so final numKeys and indices are established
+            // (required for roving validation and out-of-order keyframe batches).
             for (var i = 0; i < params.keyframes.length; i++) {
                 var kf = params.keyframes[i];
                 var t = Number(kf.time);
@@ -279,18 +550,48 @@
                 }
 
                 prop.setValueAtTime(t, v);
-                var keyIdx = prop.nearestKeyIndex(t);
+                prepared.push({ kf: kf, time: t, value: v });
+            }
 
-                if (kf.ease || kf.easeInInfluence !== undefined || kf.easeOutInfluence !== undefined ||
-                    kf.easeInSpeed !== undefined || kf.easeOutSpeed !== undefined) {
-                    applyKeyframeEasing(prop, keyIdx, kf, dim);
+            // Pass 2: Apply temporal interpolation, easing, spatial tangents, and roving.
+            var results = [];
+            for (var j = 0; j < prepared.length; j++) {
+                var entry = prepared[j];
+                var itemKf = entry.kf;
+                var keyIdx = prop.nearestKeyIndex(entry.time);
+
+                if (itemKf.inType !== undefined || itemKf.outType !== undefined ||
+                    itemKf.ease || itemKf.easeInInfluence !== undefined || itemKf.easeOutInfluence !== undefined ||
+                    itemKf.easeInSpeed !== undefined || itemKf.easeOutSpeed !== undefined) {
+                    applyKeyframeEasing(prop, keyIdx, itemKf, dim);
                 }
 
-                results.push({
+                if (itemKf.inSpatialTangent !== undefined || itemKf.outSpatialTangent !== undefined || itemKf.roving !== undefined) {
+                    applySpatialSettings(prop, keyIdx, {
+                        inTangent: itemKf.inSpatialTangent,
+                        outTangent: itemKf.outSpatialTangent,
+                        roving: itemKf.roving
+                    });
+                }
+
+                var resItem = {
                     index: keyIdx,
-                    time: t,
-                    value: v
-                });
+                    time: entry.time,
+                    value: entry.value
+                };
+                if (typeof prop.keyInInterpolationType === "function") {
+                    try { resItem.inInterpolationType = prop.keyInInterpolationType(keyIdx); } catch (eInI) {}
+                }
+                if (typeof prop.keyOutInterpolationType === "function") {
+                    try { resItem.outInterpolationType = prop.keyOutInterpolationType(keyIdx); } catch (eOutI) {}
+                }
+                if (spatialDim > 0) {
+                    var spState = readSpatialKeyframeState(prop, keyIdx);
+                    if (spState.inSpatialTangent !== undefined) resItem.inSpatialTangent = spState.inSpatialTangent;
+                    if (spState.outSpatialTangent !== undefined) resItem.outSpatialTangent = spState.outSpatialTangent;
+                    if (spState.roving !== undefined) resItem.roving = spState.roving;
+                }
+                results.push(resItem);
             }
 
             return {
@@ -298,6 +599,77 @@
                 numKeys: prop.numKeys,
                 added: results
             };
+        });
+    }
+
+    function setSpatialKeyframe(params) {
+        return withUndo("AE Bridge: ae_set_spatial_keyframe", function () {
+            if (!params || !params.path) {
+                throw new Error("Property path is required for ae_set_spatial_keyframe.");
+            }
+            if (params.keyIndex === undefined && params.time === undefined) {
+                throw new Error("Either keyIndex or time is required for ae_set_spatial_keyframe.");
+            }
+            if (params.inTangent === undefined && params.outTangent === undefined &&
+                params.autoBezier === undefined && params.continuous === undefined &&
+                params.roving === undefined) {
+                throw new Error("At least one spatial setting (inTangent, outTangent, autoBezier, continuous, or roving) is required.");
+            }
+
+            var comp = findComp(params.compRef);
+            var layer = findLayer(comp, params.layerRef);
+            var prop = resolveProperty(layer, params.path);
+
+            if (prop.propertyType !== PropertyType.PROPERTY) {
+                throw new Error("Target property '" + prop.name + "' is a group, not an animatable property.");
+            }
+            if (getSpatialDimension(prop) <= 0) {
+                throw new Error("Property '" + prop.name + "' is not a spatial property (TwoD_SPATIAL or ThreeD_SPATIAL).");
+            }
+            if (prop.numKeys <= 0) {
+                throw new Error("Property '" + prop.name + "' has no keyframes.");
+            }
+
+            var keyIndex;
+            if (params.keyIndex !== undefined && params.keyIndex !== null) {
+                keyIndex = Number(params.keyIndex);
+                if (isNaN(keyIndex) || keyIndex !== Math.floor(keyIndex) || keyIndex < 1 || keyIndex > prop.numKeys) {
+                    throw new Error("Keyframe index " + params.keyIndex + " is out of range (1-" + prop.numKeys + ") on '" + prop.name + "'.");
+                }
+            } else {
+                var targetTime = Number(params.time);
+                var nearest = prop.nearestKeyIndex(targetTime);
+                if (Math.abs(prop.keyTime(nearest) - targetTime) > 0.001) {
+                    throw new Error("No keyframe found within 0.001s of time " + targetTime + " on '" + prop.name + "' (nearest keyframe " + nearest + " is at " + prop.keyTime(nearest) + "s).");
+                }
+                keyIndex = nearest;
+            }
+
+            applySpatialSettings(prop, keyIndex, {
+                inTangent: params.inTangent,
+                outTangent: params.outTangent,
+                autoBezier: params.autoBezier,
+                continuous: params.continuous,
+                roving: params.roving
+            });
+
+            var state = readSpatialKeyframeState(prop, keyIndex);
+            var out = {
+                compId: comp.id,
+                compName: comp.name,
+                layerIndex: layer.index,
+                layerName: layer.name,
+                property: prop.name,
+                matchName: prop.matchName,
+                keyIndex: keyIndex,
+                time: Math.round(prop.keyTime(keyIndex) * 1000) / 1000
+            };
+            if (state.inSpatialTangent !== undefined) out.inSpatialTangent = state.inSpatialTangent;
+            if (state.outSpatialTangent !== undefined) out.outSpatialTangent = state.outSpatialTangent;
+            if (state.spatialAutoBezier !== undefined) out.spatialAutoBezier = state.spatialAutoBezier;
+            if (state.spatialContinuous !== undefined) out.spatialContinuous = state.spatialContinuous;
+            if (state.roving !== undefined) out.roving = state.roving;
+            return out;
         });
     }
 
@@ -344,9 +716,12 @@
     }
 
     function setExpression(params) {
-        return withUndo("Set Expression", function () {
+        return withUndo("AE Bridge: ae_set_expression", function () {
             if (!params || !params.path) {
                 throw new Error("Property path is required for setExpression.");
+            }
+            if (params.expression === undefined && params.enabled === undefined) {
+                throw new Error("At least one of 'expression' or 'enabled' is required for ae_set_expression.");
             }
             var comp = findComp(params.compRef);
             var layer = findLayer(comp, params.layerRef);
@@ -356,21 +731,141 @@
                 throw new Error("Target property '" + prop.name + "' does not support expressions.");
             }
 
-            var expr = params.expression;
-            if (expr === undefined || expr === null || expr === "") {
-                prop.expression = "";
-                prop.expressionEnabled = false;
-            } else {
-                prop.expression = String(expr);
-                prop.expressionEnabled = true;
+            if (params.expression !== undefined && params.expression !== null) {
+                var expr = String(params.expression);
+                if (expr === "") {
+                    prop.expression = "";
+                    prop.expressionEnabled = false;
+                } else {
+                    prop.expression = expr;
+                    prop.expressionEnabled = (params.enabled !== undefined) ? !!params.enabled : true;
+                }
+            } else if (params.enabled !== undefined) {
+                // Toggle expressionEnabled without wiping prop.expression
+                prop.expressionEnabled = !!params.enabled;
             }
 
             return {
+                compId: comp.id,
+                compName: comp.name,
+                layerIndex: layer.index,
+                layerName: layer.name,
                 name: prop.name,
+                matchName: prop.matchName,
                 expression: prop.expression,
-                expressionEnabled: prop.expressionEnabled,
+                expressionEnabled: !!prop.expressionEnabled,
                 expressionError: prop.expressionError || null
             };
+        });
+    }
+
+    function collectExpressionErrorsInComp(comp, outList) {
+        if (!comp || !comp.numLayers) return;
+
+        function walkGroup(group, layer, pathPrefix) {
+            if (!group || group.numProperties === undefined) return;
+            for (var p = 1; p <= group.numProperties; p++) {
+                var child = null;
+                try { child = group.property(p); } catch (eGet) { continue; }
+                if (!child) continue;
+
+                var childPath = pathPrefix.slice(0);
+                childPath.push(child.name);
+
+                if (child.propertyType === PropertyType.PROPERTY) {
+                    try {
+                        if (child.canSetExpression && child.expressionError && String(child.expressionError).length > 0) {
+                            outList.push({
+                                compId: comp.id,
+                                compName: comp.name,
+                                layerIndex: layer.index,
+                                layerName: layer.name,
+                                propertyName: child.name,
+                                matchName: child.matchName,
+                                path: childPath,
+                                expressionEnabled: !!child.expressionEnabled,
+                                expression: String(child.expression || ""),
+                                expressionError: String(child.expressionError)
+                            });
+                        }
+                    } catch (eProp) {}
+                } else if (child.numProperties !== undefined && child.numProperties > 0) {
+                    walkGroup(child, layer, childPath);
+                }
+            }
+        }
+
+        for (var i = 1; i <= comp.numLayers; i++) {
+            var layer = comp.layer(i);
+            if (layer) {
+                walkGroup(layer, layer, []);
+            }
+        }
+    }
+
+    function collectProjectExpressionErrors(compRef) {
+        var errors = [];
+        var scannedComps = 0;
+
+        if (compRef) {
+            var targetComp = findComp(compRef);
+            scannedComps = 1;
+            collectExpressionErrorsInComp(targetComp, errors);
+        } else if (app.project) {
+            for (var i = 1; i <= app.project.numItems; i++) {
+                var item = app.project.items[i];
+                if (item instanceof CompItem) {
+                    scannedComps++;
+                    collectExpressionErrorsInComp(item, errors);
+                }
+            }
+        }
+
+        return {
+            scannedComps: scannedComps,
+            errors: errors
+        };
+    }
+
+    function autofixExpressions(params) {
+        if (!app.project) {
+            throw new Error("No active After Effects project found.");
+        }
+        if (typeof app.project.autoFixExpressions !== "function") {
+            throw new Error("app.project.autoFixExpressions is not available in this After Effects runtime.");
+        }
+        if (!params || typeof params.oldText !== "string" || params.oldText.length === 0) {
+            throw new Error("Non-empty oldText string is required for ae_autofix_expressions.");
+        }
+        if (typeof params.newText !== "string") {
+            throw new Error("newText string is required for ae_autofix_expressions.");
+        }
+
+        var oldText = params.oldText;
+        var newText = params.newText;
+        var shouldScan = (params.scanErrors !== false);
+        var beforeScan = shouldScan ? collectProjectExpressionErrors(params.compRef) : null;
+
+        return withUndo("AE Bridge: ae_autofix_expressions", function () {
+            app.project.autoFixExpressions(oldText, newText);
+
+            var result = {
+                oldText: oldText,
+                newText: newText,
+                scanned: shouldScan
+            };
+
+            if (shouldScan) {
+                var afterScan = collectProjectExpressionErrors(params.compRef);
+                var beforeCount = beforeScan ? beforeScan.errors.length : 0;
+                result.scannedComps = afterScan.scannedComps;
+                result.errorsBefore = beforeCount;
+                result.fixedCount = Math.max(0, beforeCount - afterScan.errors.length);
+                result.remainingErrorCount = afterScan.errors.length;
+                result.remainingErrors = afterScan.errors;
+            }
+
+            return result;
         });
     }
 
@@ -549,10 +1044,14 @@
     h.setProperty = setProperty;
     h.ae_add_keyframes = addKeyframes;
     h.addKeyframes = addKeyframes;
+    h.ae_set_spatial_keyframe = setSpatialKeyframe;
+    h.setSpatialKeyframe = setSpatialKeyframe;
     h.ae_remove_keyframes = removeKeyframes;
     h.removeKeyframes = removeKeyframes;
     h.ae_set_expression = setExpression;
     h.setExpression = setExpression;
+    h.ae_autofix_expressions = autofixExpressions;
+    h.autofixExpressions = autofixExpressions;
     h.ae_animate = animateLayer;
     h.animateLayer = animateLayer;
     h.ae_describe_property_tree = describePropertyTree;
