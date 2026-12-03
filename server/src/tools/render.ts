@@ -7,6 +7,7 @@ import sharp from "sharp";
 import { callAE } from "../bridge.js";
 import { compRefSchema, toolSuccess, toolError } from "./schemas.js";
 import { startRenderJob, getRenderJob, cancelRenderJob, listRenderJobs } from "../render/jobs.js";
+import { validateAllowedPath, requireDestructiveConfirm } from "../utils/toolSafety.js";
 
 export const RENDER_PRESETS = [
   "mp4High",
@@ -19,8 +20,24 @@ export const RENDER_PRESETS = [
   "wav"
 ] as const;
 
+function getDefaultRenderDirPath(): string {
+  return path.join(os.homedir(), "Videos", "ae-bridge-renders").replace(/\\/g, "/");
+}
+
+function isAllowedDirsConfigured(): boolean {
+  const val = process.env.AE_BRIDGE_ALLOWED_DIRS;
+  return typeof val === "string" && val.trim().length > 0;
+}
+
+function enforceAllowedPathIfConfigured(targetPath: string): string {
+  if (isAllowedDirsConfigured()) {
+    return validateAllowedPath(targetPath, process.env.AE_BRIDGE_ALLOWED_DIRS).replace(/\\/g, "/");
+  }
+  return path.resolve(targetPath).replace(/\\/g, "/");
+}
+
 export function getDefaultRenderDir(): string {
-  const dir = path.join(os.homedir(), "Videos", "ae-bridge-renders").replace(/\\/g, "/");
+  const dir = getDefaultRenderDirPath();
   if (!fs.existsSync(dir)) {
     fs.mkdirSync(dir, { recursive: true });
   }
@@ -84,17 +101,27 @@ export function registerRenderTools(server: McpServer): void {
     },
     async (params) => {
       try {
-        const renderDir = getDefaultRenderDir();
+        const defaultRenderDir = getDefaultRenderDirPath();
         let targetPath = params.outputPath;
 
-        if (!targetPath) {
+        if (targetPath !== undefined && (targetPath.length > 0 || isAllowedDirsConfigured())) {
+          targetPath = enforceAllowedPathIfConfigured(targetPath);
+        } else {
+          if (isAllowedDirsConfigured()) {
+            const candidate = params.fileName
+              ? path.join(defaultRenderDir, params.fileName)
+              : defaultRenderDir;
+            enforceAllowedPathIfConfigured(candidate);
+          }
+          const renderDir = getDefaultRenderDir();
           const compInfo = (await callAE("getComp", { compRef: params.compRef })) as { name: string };
           const safeCompName = compInfo.name.replace(/[<>:"/\\|?*]/g, "_");
           const ext = getPresetExtension(params.preset);
           const fName = params.fileName || `${safeCompName}_${params.preset}_${Date.now()}${ext}`;
           targetPath = path.join(renderDir, fName).replace(/\\/g, "/");
-        } else {
-          targetPath = path.resolve(targetPath).replace(/\\/g, "/");
+          if (isAllowedDirsConfigured()) {
+            targetPath = enforceAllowedPathIfConfigured(targetPath);
+          }
         }
 
         if (params.mode === "aerender") {
@@ -196,6 +223,16 @@ export function registerRenderTools(server: McpServer): void {
     },
     async (params) => {
       try {
+        const defaultRenderDir = getDefaultRenderDirPath();
+        if (isAllowedDirsConfigured()) {
+          enforceAllowedPathIfConfigured(defaultRenderDir);
+          for (const item of params.items) {
+            if (item.fileName !== undefined) {
+              enforceAllowedPathIfConfigured(path.join(defaultRenderDir, item.fileName));
+            }
+          }
+        }
+
         const renderDir = getDefaultRenderDir();
         const results: unknown[] = [];
 
@@ -204,7 +241,10 @@ export function registerRenderTools(server: McpServer): void {
           const safeCompName = compInfo.name.replace(/[<>:"/\\|?*]/g, "_");
           const ext = getPresetExtension(item.preset);
           const fName = item.fileName || `${safeCompName}_${item.preset}_${Date.now()}${ext}`;
-          const targetPath = path.join(renderDir, fName).replace(/\\/g, "/");
+          let targetPath = path.join(renderDir, fName).replace(/\\/g, "/");
+          if (isAllowedDirsConfigured()) {
+            targetPath = enforceAllowedPathIfConfigured(targetPath);
+          }
 
           const timeoutMs = params.mode === "ae" ? 2 * 60 * 60 * 1000 : 60000;
 
@@ -250,25 +290,39 @@ export function registerRenderTools(server: McpServer): void {
     },
     async (params) => {
       try {
+        const defaultRenderDir = getDefaultRenderDirPath();
+        let validatedProjectPath = params.projectPath;
+        if (validatedProjectPath !== undefined && isAllowedDirsConfigured()) {
+          validatedProjectPath = enforceAllowedPathIfConfigured(validatedProjectPath);
+        }
+
+        let prevalidatedOutputPath: string | undefined;
+        if (params.outputPath !== undefined && (params.outputPath.length > 0 || isAllowedDirsConfigured())) {
+          prevalidatedOutputPath = enforceAllowedPathIfConfigured(params.outputPath);
+        } else if (isAllowedDirsConfigured()) {
+          enforceAllowedPathIfConfigured(defaultRenderDir);
+        }
+
         let compName = params.compName;
         if (!compName) {
           const compInfo = (await callAE("getComp", { compRef: params.compRef })) as { name: string };
           compName = compInfo.name;
         }
 
-        const renderDir = getDefaultRenderDir();
-        let targetPath = params.outputPath;
+        let targetPath = prevalidatedOutputPath;
         if (!targetPath) {
+          const renderDir = getDefaultRenderDir();
           const safeName = compName.replace(/[<>:"/\\|?*]/g, "_");
           const ext = params.preset ? getPresetExtension(params.preset) : ".mp4";
           targetPath = path.join(renderDir, `${safeName}_aerender_${Date.now()}${ext}`).replace(/\\/g, "/");
-        } else {
-          targetPath = path.resolve(targetPath).replace(/\\/g, "/");
+          if (isAllowedDirsConfigured()) {
+            targetPath = enforceAllowedPathIfConfigured(targetPath);
+          }
         }
 
         const job = startRenderJob({
           compName,
-          projectPath: params.projectPath,
+          projectPath: validatedProjectPath,
           outputPath: targetPath,
           preset: params.preset,
           outputTemplate: params.outputTemplate,
@@ -346,14 +400,26 @@ export function registerRenderTools(server: McpServer): void {
     },
     async (params) => {
       try {
-        const renderDir = getDefaultRenderDir();
+        const defaultRenderDir = getDefaultRenderDirPath();
+        let prevalidatedOutputPath: string | undefined;
+        if (params.outputPath !== undefined && (params.outputPath.length > 0 || isAllowedDirsConfigured())) {
+          prevalidatedOutputPath = enforceAllowedPathIfConfigured(params.outputPath);
+        } else if (isAllowedDirsConfigured()) {
+          enforceAllowedPathIfConfigured(defaultRenderDir);
+        }
+
         const compInfo = (await callAE("getComp", { compRef: params.compRef })) as { name: string; id: number };
         const safeName = compInfo.name.replace(/[<>:"/\\|?*]/g, "_");
         const format = params.format || "png";
         const randId = Math.random().toString(36).slice(2, 8);
-        const targetPath = params.outputPath
-          ? path.resolve(params.outputPath).replace(/\\/g, "/")
-          : path.join(renderDir, `${safeName}_frame_${Date.now()}_${randId}.${format}`).replace(/\\/g, "/");
+        let targetPath = prevalidatedOutputPath;
+        if (!targetPath) {
+          const renderDir = getDefaultRenderDir();
+          targetPath = path.join(renderDir, `${safeName}_frame_${Date.now()}_${randId}.${format}`).replace(/\\/g, "/");
+          if (isAllowedDirsConfigured()) {
+            targetPath = enforceAllowedPathIfConfigured(targetPath);
+          }
+        }
 
         const tmpPng = path.join(os.tmpdir(), `export_${Date.now()}_${randId}.png`).replace(/\\/g, "/");
 
@@ -430,7 +496,14 @@ export function registerRenderTools(server: McpServer): void {
     },
     async (params) => {
       try {
-        const renderDir = getDefaultRenderDir();
+        const defaultRenderDir = getDefaultRenderDirPath();
+        let prevalidatedOutputPath: string | undefined;
+        if (params.outputPath !== undefined && (params.outputPath.length > 0 || isAllowedDirsConfigured())) {
+          prevalidatedOutputPath = enforceAllowedPathIfConfigured(params.outputPath);
+        } else if (isAllowedDirsConfigured()) {
+          enforceAllowedPathIfConfigured(defaultRenderDir);
+        }
+
         const comp = (await callAE("getComp", { compRef: params.compRef })) as {
           id: number;
           name: string;
@@ -442,9 +515,14 @@ export function registerRenderTools(server: McpServer): void {
         };
 
         const safeName = comp.name.replace(/[<>:"/\\|?*]/g, "_");
-        const targetPath = params.outputPath
-          ? path.resolve(params.outputPath).replace(/\\/g, "/")
-          : path.join(renderDir, `${safeName}_${Date.now()}.gif`).replace(/\\/g, "/");
+        let targetPath = prevalidatedOutputPath;
+        if (!targetPath) {
+          const renderDir = getDefaultRenderDir();
+          targetPath = path.join(renderDir, `${safeName}_${Date.now()}.gif`).replace(/\\/g, "/");
+          if (isAllowedDirsConfigured()) {
+            targetPath = enforceAllowedPathIfConfigured(targetPath);
+          }
+        }
 
         const fps = params.fps || 15;
         const start = comp.workAreaStart ?? 0;
@@ -505,6 +583,236 @@ export function registerRenderTools(server: McpServer): void {
             explanation: `Animated GIF compilation in Node failed (${(gifErr as Error).message}). The ${totalFrames} exported frames have been saved as PNG sequence in '${tmpDir}'. To create a GIF, import the PNG sequence into After Effects or Premiere and export via AME GIF preset.`
           });
         }
+      } catch (err) {
+        return toolError(err);
+      }
+    }
+  );
+
+  // 11. ae_list_render_queue
+  server.tool(
+    "ae_list_render_queue",
+    "Inspect the After Effects Render Queue (rendering state, AME readiness, and all RenderQueueItems with status enums, time spans, templates, and output modules).",
+    {},
+    async () => {
+      try {
+        const result = await callAE("ae_list_render_queue", {});
+        return toolSuccess(result);
+      } catch (err) {
+        return toolError(err);
+      }
+    }
+  );
+
+  // 12. ae_manage_render_queue
+  server.tool(
+    "ae_manage_render_queue",
+    "Manage After Effects Render Queue items and render control: toggle queued state (setQueued), apply render/output templates, outputPath, or postRenderAction (applyTemplates), remove specific items (remove, confirm=true), clear all or finished items (clear, confirm=true), stop active rendering (stop, confirm=true), pause/resume rendering (pause), or send queued items to Adobe Media Encoder (queueInAME).",
+    {
+      action: z
+        .enum(["setQueued", "applyTemplates", "remove", "clear", "stop", "pause", "queueInAME"])
+        .describe("Render Queue management action to perform"),
+      itemIndex: z
+        .number()
+        .int()
+        .min(1)
+        .optional()
+        .describe("1-based RenderQueueItem index (for setQueued, applyTemplates, or single-item remove)"),
+      itemIndices: z
+        .array(z.number().int().min(1))
+        .min(1)
+        .optional()
+        .describe("1-based RenderQueueItem indices (for remove or multi-item setQueued; removed in descending order)"),
+      outputModuleIndex: z
+        .number()
+        .int()
+        .min(1)
+        .optional()
+        .default(1)
+        .describe("1-based OutputModule index for applyTemplates (default 1)"),
+      queued: z
+        .boolean()
+        .optional()
+        .describe("Target queued/render flag (true/false) for action='setQueued'"),
+      renderSettingsTemplate: z
+        .string()
+        .min(1)
+        .optional()
+        .describe("Render Settings template name to apply for action='applyTemplates'"),
+      outputModuleTemplate: z
+        .string()
+        .min(1)
+        .optional()
+        .describe("Output Module template name to apply for action='applyTemplates'"),
+      outputPath: z
+        .string()
+        .min(1)
+        .optional()
+        .describe("Output file path for the OutputModule in action='applyTemplates' (validated against AE_BRIDGE_ALLOWED_DIRS)"),
+      postRenderAction: z
+        .enum(["NONE", "IMPORT", "IMPORT_AND_REPLACE_USAGE", "SET_PROXY"])
+        .optional()
+        .describe("Post-render action to configure on the OutputModule in action='applyTemplates'"),
+      doneOnly: z
+        .boolean()
+        .optional()
+        .default(false)
+        .describe("For action='clear', when true removes only DONE, USER_STOPPED, and ERR_STOPPED items (default false removes all)"),
+      paused: z
+        .boolean()
+        .optional()
+        .default(true)
+        .describe("For action='pause', true to pause rendering or false to resume (default true)"),
+      renderImmediately: z
+        .boolean()
+        .optional()
+        .default(false)
+        .describe("For action='queueInAME', whether Adobe Media Encoder starts rendering immediately (default false)"),
+      confirm: z
+        .boolean()
+        .optional()
+        .describe("Required (confirm: true) for destructive actions: 'remove', 'clear', and 'stop'")
+    },
+    async (params) => {
+      try {
+        const payload: Record<string, unknown> = {
+          action: params.action
+        };
+
+        switch (params.action) {
+          case "setQueued": {
+            if (typeof params.queued !== "boolean") {
+              throw new Error("Parameter 'queued' (boolean) is required for action='setQueued'.");
+            }
+            if (params.itemIndex === undefined && (!params.itemIndices || params.itemIndices.length === 0)) {
+              throw new Error("Parameter 'itemIndex' or 'itemIndices' is required for action='setQueued'.");
+            }
+            payload.queued = params.queued;
+            if (params.itemIndex !== undefined) payload.itemIndex = params.itemIndex;
+            if (params.itemIndices !== undefined) payload.itemIndices = params.itemIndices;
+            break;
+          }
+
+          case "applyTemplates": {
+            if (params.itemIndex === undefined) {
+              throw new Error("Parameter 'itemIndex' is required for action='applyTemplates'.");
+            }
+            if (
+              params.renderSettingsTemplate === undefined &&
+              params.outputModuleTemplate === undefined &&
+              params.outputPath === undefined &&
+              params.postRenderAction === undefined
+            ) {
+              throw new Error(
+                "At least one of 'renderSettingsTemplate', 'outputModuleTemplate', 'outputPath', or 'postRenderAction' is required for action='applyTemplates'."
+              );
+            }
+            payload.itemIndex = params.itemIndex;
+            payload.outputModuleIndex = params.outputModuleIndex ?? 1;
+            if (params.renderSettingsTemplate !== undefined) {
+              payload.renderSettingsTemplate = params.renderSettingsTemplate;
+            }
+            if (params.outputModuleTemplate !== undefined) {
+              payload.outputModuleTemplate = params.outputModuleTemplate;
+            }
+            if (params.outputPath !== undefined) {
+              payload.outputPath = validateAllowedPath(
+                params.outputPath,
+                process.env.AE_BRIDGE_ALLOWED_DIRS
+              ).replace(/\\/g, "/");
+            }
+            if (params.postRenderAction !== undefined) {
+              payload.postRenderAction = params.postRenderAction;
+            }
+            break;
+          }
+
+          case "remove": {
+            requireDestructiveConfirm(
+              params.confirm,
+              "ae_manage_render_queue",
+              "remove render queue items"
+            );
+            if (params.itemIndex === undefined && (!params.itemIndices || params.itemIndices.length === 0)) {
+              throw new Error("Parameter 'itemIndices' (or 'itemIndex') is required for action='remove'.");
+            }
+            payload.confirm = true;
+            if (params.itemIndex !== undefined) payload.itemIndex = params.itemIndex;
+            if (params.itemIndices !== undefined) payload.itemIndices = params.itemIndices;
+            break;
+          }
+
+          case "clear": {
+            requireDestructiveConfirm(
+              params.confirm,
+              "ae_manage_render_queue",
+              params.doneOnly ? "clear finished render queue items" : "clear all render queue items"
+            );
+            payload.confirm = true;
+            payload.doneOnly = params.doneOnly ?? false;
+            break;
+          }
+
+          case "stop": {
+            requireDestructiveConfirm(
+              params.confirm,
+              "ae_manage_render_queue",
+              "stop active render"
+            );
+            payload.confirm = true;
+            break;
+          }
+
+          case "pause": {
+            payload.paused = params.paused ?? true;
+            break;
+          }
+
+          case "queueInAME": {
+            payload.renderImmediately = params.renderImmediately ?? false;
+            break;
+          }
+        }
+
+        const result = await callAE("ae_manage_render_queue", payload);
+        return toolSuccess(result);
+      } catch (err) {
+        return toolError(err);
+      }
+    }
+  );
+
+  // 13. ae_save_output_template
+  server.tool(
+    "ae_save_output_template",
+    "Save an existing RenderQueueItem OutputModule configuration as a reusable After Effects Output Module template via outputModule.saveAsTemplate(templateName).",
+    {
+      itemIndex: z
+        .number()
+        .int()
+        .min(1)
+        .describe("1-based index of the RenderQueueItem in the Render Queue"),
+      outputModuleIndex: z
+        .number()
+        .int()
+        .min(1)
+        .optional()
+        .default(1)
+        .describe("1-based index of the OutputModule on the RenderQueueItem (default 1)"),
+      templateName: z
+        .string()
+        .trim()
+        .min(1)
+        .describe("Name for the saved reusable Output Module template")
+    },
+    async (params) => {
+      try {
+        const result = await callAE("ae_save_output_template", {
+          itemIndex: params.itemIndex,
+          outputModuleIndex: params.outputModuleIndex ?? 1,
+          templateName: params.templateName
+        });
+        return toolSuccess(result);
       } catch (err) {
         return toolError(err);
       }

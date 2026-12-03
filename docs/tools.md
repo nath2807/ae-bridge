@@ -3,10 +3,10 @@
 > Auto-generated directly from the `ae-bridge` tool registry (`server/src/tools/registry.ts` + `server/src/tools/toolsets.ts`).
 > Do not edit manually — run `npm --prefix server run docs:tools` (or `npm --prefix server run docs`) to regenerate.
 
-Complete reference for all **186 MCP tools** organized across **12 domain toolsets**:
-- **Read-Only**: 51 tools
-- **Mutating**: 121 tools
-- **Mutating (Destructive)**: 14 tools
+Complete reference for all **189 MCP tools** organized across **12 domain toolsets**:
+- **Read-Only**: 52 tools
+- **Mutating**: 122 tools
+- **Mutating (Destructive)**: 15 tools
 
 ## Toolset Selection (`AE_BRIDGE_TOOLSETS`)
 
@@ -30,7 +30,7 @@ Control which toolsets are exposed to MCP clients via the `AE_BRIDGE_TOOLSETS` e
 | [`effects`](#toolset-effects) | Yes | 17 | 4 | 11 | 2 | Native effects, Lumetri color grading, LUTs, cinematic look stacks, distortions, optical light effects, particle systems, procedural backgrounds, and compositing finish passes. |
 | [`animation`](#toolset-animation) | Yes | 22 | 5 | 16 | 1 | Property introspection, keyframes, expressions, motion presets, easing curves, layer staggering, expression controls/rigs, transitions, and time remapping/speed ramping. |
 | [`3D`](#toolset-3d) | Opt-in | 20 | 1 | 19 | 0 | 3D renderers, layer extrusion, PBR materials, 3D model import, 3D primitives, cameras/rigs/DoF, lighting rigs, environment lights, and preset 3D scenes. |
-| [`render`](#toolset-render) | Yes | 17 | 4 | 12 | 1 | AME/Render Queue rendering, non-blocking headless aerender jobs, frame/GIF export, draft/final quality presets, Essential Graphics, MOGRTs, and CSV batch versioning. |
+| [`render`](#toolset-render) | Yes | 20 | 5 | 13 | 2 | AME/Render Queue rendering, non-blocking headless aerender jobs, frame/GIF export, draft/final quality presets, Essential Graphics, MOGRTs, and CSV batch versioning. |
 | [`audio`](#toolset-audio) | Opt-in | 8 | 0 | 8 | 0 | Audio gain, fades, dialogue ducking, audio-to-keyframes, composition/layer markers, beat detection, and audio-reactive visualizers. |
 | [`qa`](#toolset-qa) | Yes | 13 | 11 | 2 | 0 | Automated QA diagnostics, bounding boxes, timeline summaries, preview frames/contact sheets, computer vision optical metrics, and reference palette matching. |
 | [`blender`](#toolset-blender) | Opt-in | 17 | 5 | 11 | 1 | Headless Blender photoreal 3D rendering, SceneSpec validation, Poly Haven HDRIs, and Blender-to-AE depth/camera synchronization. |
@@ -1888,7 +1888,7 @@ List all available high-level 3D motion graphics scene presets with their design
 
 **Render, Export & Templates** — AME/Render Queue rendering, non-blocking headless aerender jobs, frame/GIF export, draft/final quality presets, Essential Graphics, MOGRTs, and CSV batch versioning.
 
-**Default Enabled**: Yes · **Tools**: 17
+**Default Enabled**: Yes · **Tools**: 20
 
 | Tool | Classification | Description |
 |---|---|---|
@@ -1902,6 +1902,9 @@ List all available high-level 3D motion graphics scene presets with their design
 | [`ae_render_job_list`](#ae_render_job_list) | Read-Only | List all tracked background aerender jobs with their status, progress, and output paths. |
 | [`ae_export_frame`](#ae_export_frame) | Mutating | Export a high-resolution still frame as PNG or JPG to disk and return as MCP image. |
 | [`ae_export_gif`](#ae_export_gif) | Mutating | Export a sequence of frames from a composition and compile an animated GIF (or PNG sequence with instructions if animated GIF encoding is unsupported). |
+| [`ae_list_render_queue`](#ae_list_render_queue) | Read-Only | Inspect the After Effects Render Queue (rendering state, AME readiness, and all RenderQueueItems with status enums, time spans, templates, and output modules). |
+| [`ae_manage_render_queue`](#ae_manage_render_queue) | Mutating (Destructive) | Manage After Effects Render Queue items and render control: toggle queued state (setQueued), apply render/output templates, outputPath, or postRenderAction (applyTemplates), remove specific items (remove, confirm=true), clear all or finished items (clear, confirm=true), stop active rendering (stop, confirm=true), pause/resume rendering (pause), or send queued items to Adobe Media Encoder (queueInAME). |
+| [`ae_save_output_template`](#ae_save_output_template) | Mutating | Save an existing RenderQueueItem OutputModule configuration as a reusable After Effects Output Module template via outputModule.saveAsTemplate(templateName). |
 | [`ae_add_to_essential_graphics`](#ae_add_to_essential_graphics) | Mutating | Add a property (source text, color, slider, position, scale, opacity) from a layer into the composition's Essential Graphics panel for template packaging. |
 | [`ae_export_mogrt`](#ae_export_mogrt) | Mutating | Export a composition packaged with Essential Graphics controls as a Motion Graphics Template (.mogrt) for Premiere Pro. |
 | [`ae_replace_text_batch`](#ae_replace_text_batch) | Mutating | Perform atomic batch text replacement across multiple text layers within a composition in a single operation. |
@@ -2028,6 +2031,48 @@ Export a sequence of frames from a composition and compile an animated GIF (or P
 | `fps` | `integer` | No | Frames per second for GIF (default 15) | `15` |
 | `width` | `integer` | No | Width in pixels for GIF (default 720) | `720` |
 | `outputPath` | `string` | No | Destination .gif path. Default <Videos>/ae-bridge-renders/<comp>.gif | - |
+
+### `ae_list_render_queue`
+
+**Toolset**: `render` · **Classification**: Read-Only · **Category**: Rendering & Export
+
+Inspect the After Effects Render Queue (rendering state, AME readiness, and all RenderQueueItems with status enums, time spans, templates, and output modules).
+
+*No parameters required.*
+
+### `ae_manage_render_queue`
+
+**Toolset**: `render` · **Classification**: Mutating (Destructive) · **Category**: Rendering & Export
+
+Manage After Effects Render Queue items and render control: toggle queued state (setQueued), apply render/output templates, outputPath, or postRenderAction (applyTemplates), remove specific items (remove, confirm=true), clear all or finished items (clear, confirm=true), stop active rendering (stop, confirm=true), pause/resume rendering (pause), or send queued items to Adobe Media Encoder (queueInAME).
+
+| Parameter | Type | Required | Description | Default |
+|---|---|---|---|---|
+| `action` | `"setQueued" \| "applyTemplates" \| "remove" \| "clear" \| "stop" \| "pause" \| "queueInAME"` | **Yes** | Render Queue management action to perform | - |
+| `itemIndex` | `integer` | No | 1-based RenderQueueItem index (for setQueued, applyTemplates, or single-item remove) | - |
+| `itemIndices` | `array` | No | 1-based RenderQueueItem indices (for remove or multi-item setQueued; removed in descending order) | - |
+| `outputModuleIndex` | `integer` | No | 1-based OutputModule index for applyTemplates (default 1) | `1` |
+| `queued` | `boolean` | No | Target queued/render flag (true/false) for action='setQueued' | - |
+| `renderSettingsTemplate` | `string` | No | Render Settings template name to apply for action='applyTemplates' | - |
+| `outputModuleTemplate` | `string` | No | Output Module template name to apply for action='applyTemplates' | - |
+| `outputPath` | `string` | No | Output file path for the OutputModule in action='applyTemplates' (validated against AE_BRIDGE_ALLOWED_DIRS) | - |
+| `postRenderAction` | `"NONE" \| "IMPORT" \| "IMPORT_AND_REPLACE_USAGE" \| "SET_PROXY"` | No | Post-render action to configure on the OutputModule in action='applyTemplates' | - |
+| `doneOnly` | `boolean` | No | For action='clear', when true removes only DONE, USER_STOPPED, and ERR_STOPPED items (default false removes all) | `false` |
+| `paused` | `boolean` | No | For action='pause', true to pause rendering or false to resume (default true) | `true` |
+| `renderImmediately` | `boolean` | No | For action='queueInAME', whether Adobe Media Encoder starts rendering immediately (default false) | `false` |
+| `confirm` | `boolean` | No | Required (confirm: true) for destructive actions: 'remove', 'clear', and 'stop' | - |
+
+### `ae_save_output_template`
+
+**Toolset**: `render` · **Classification**: Mutating · **Category**: Rendering & Export
+
+Save an existing RenderQueueItem OutputModule configuration as a reusable After Effects Output Module template via outputModule.saveAsTemplate(templateName).
+
+| Parameter | Type | Required | Description | Default |
+|---|---|---|---|---|
+| `itemIndex` | `integer` | **Yes** | 1-based index of the RenderQueueItem in the Render Queue | - |
+| `outputModuleIndex` | `integer` | No | 1-based index of the OutputModule on the RenderQueueItem (default 1) | `1` |
+| `templateName` | `string` | **Yes** | Name for the saved reusable Output Module template | - |
 
 ### `ae_add_to_essential_graphics`
 

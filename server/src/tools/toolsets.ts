@@ -311,8 +311,11 @@ export const TOOL_METADATA: Record<string, ToolMetadata> = {
   ae_create_3d_scene: meta("3D", false),
   ae_list_3d_presets: meta("3D", true),
 
-  // ---- render (17 tools) ----
+  // ---- render (20 tools) ----
   ae_list_output_templates: meta("render", true),
+  ae_list_render_queue: meta("render", true),
+  ae_manage_render_queue: meta("render", false, true),
+  ae_save_output_template: meta("render", false),
   ae_render: meta("render", false),
   ae_render_status: meta("render", true),
   ae_batch_render: meta("render", false),
