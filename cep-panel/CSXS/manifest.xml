@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<ExtensionManifest Version="11.0" ExtensionBundleId="com.aebridge" ExtensionBundleVersion="1.4.0" ExtensionBundleName="AE Bridge">
+<ExtensionManifest Version="11.0" ExtensionBundleId="com.aebridge" ExtensionBundleVersion="2.0.0" ExtensionBundleName="AE Bridge">
     <ExtensionList>
-        <Extension Id="com.aebridge.panel" Version="1.4.0" />
+        <Extension Id="com.aebridge.panel" Version="2.0.0" />
     </ExtensionList>
     <ExecutionEnvironment>
         <HostList>
@@ -32,8 +32,8 @@
                     <Menu>AE Bridge</Menu>
                     <Geometry>
                         <Size>
-                            <Height>420</Height>
-                            <Width>320</Width>
+                            <Height>480</Height>
+                            <Width>340</Width>
                         </Size>
                     </Geometry>
                 </UI>

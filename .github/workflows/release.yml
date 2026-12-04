@@ -26,6 +26,7 @@ jobs:
           npm --prefix server ci
           npm --prefix server run build
           npm --prefix server test
+          npm --prefix server run test:python
           npm --prefix server run docs
 
       - name: Package Release Archive
@@ -37,7 +38,7 @@ jobs:
           cp -r server/dist release-pkg/server/
           cp server/package.json release-pkg/server/
           cp -r server/deps release-pkg/server/
-          cp -r recipes styles blender skills rules release-pkg/
+          cp -r recipes styles presets blender skills rules release-pkg/
           cp plugin.json README.md LICENSE CHANGELOG.md release-pkg/ 2>/dev/null || true
           
           cd release-pkg

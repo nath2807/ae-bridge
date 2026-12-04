@@ -71,9 +71,13 @@ export async function runServer(options?: ServerRunOptions): Promise<void> {
                 console.error("[ae-bridge] Warning: Could not start Hub IPC server:", ipcErr);
             }
 
-            if (options?.httpPort) {
+            const envHttpPort = process.env.AE_BRIDGE_HTTP_PORT
+                ? Number(process.env.AE_BRIDGE_HTTP_PORT)
+                : undefined;
+            const resolvedHttpPort = options?.httpPort ?? (Number.isFinite(envHttpPort) && (envHttpPort as number) > 0 ? envHttpPort : undefined);
+            if (resolvedHttpPort) {
                 const token = getOrCreateAuthToken();
-                await startHttpBridge(options.httpPort, token);
+                await startHttpBridge(resolvedHttpPort, token);
             }
         } else {
             const token = getOrCreateAuthToken();

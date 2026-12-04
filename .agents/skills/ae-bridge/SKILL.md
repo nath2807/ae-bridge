@@ -25,11 +25,11 @@ Ensure `connected: true`. If `connected: false`:
 
 ## 2. Domain Toolsets & Environment Selection
 
-AE Bridge v1.4.0 exposes **225 tools** organized across **12 canonical domain toolsets** (`core`, `project`, `layers`, `text`, `shapes`, `effects`, `animation`, `3D`, `render`, `audio`, `qa`, `blender`) via `AE_BRIDGE_TOOLSETS` (e.g., `AE_BRIDGE_TOOLSETS=all` or `AE_BRIDGE_TOOLSETS=core,layers,text,shapes,qa`), with full backwards compatibility for `AE_BRIDGE_PROFILE`:
+AE Bridge v2.0.0 exposes **236 tools** organized across **12 canonical domain toolsets** (`core`, `project`, `layers`, `text`, `shapes`, `effects`, `animation`, `3D`, `render`, `audio`, `qa`, `blender`) via `AE_BRIDGE_TOOLSETS` (e.g., `AE_BRIDGE_TOOLSETS=all` or `AE_BRIDGE_TOOLSETS=core,layers,text,shapes,qa`), with official MCP `ToolAnnotations` and full backwards compatibility for `AE_BRIDGE_PROFILE`:
 - `minimal` (~24 tools): Core comps, layers, text, basic transforms, and render. Ideal for lightweight context windows.
 - `standard` (~85 tools): Full layer generation, motion curves, styles, finish pass, audio, and render.
 - `blender` (~38 tools): Dedicated 3D scene authoring, Blender rendering, and AE camera sync.
-- `full` (225 tools): Complete access across all 12 domain toolsets, including shapes/masks, TextDocument CRUD, vision metrics, scene graph serialization, Essential Graphics/MOGRT, and kinetic typography.
+- `full` (236 tools): Complete access across all 12 domain toolsets, including native PCM/FFT audio DSP & procedural SFX spotting, video-native motion QA & 3D auto-exposure, one-click HDRI IBL, multi-pass Blender compositing, Studio Preset Vault & reusable components, shapes/masks, TextDocument CRUD, Essential Graphics/MOGRT, and kinetic typography.
 
 To inspect active toolsets or search for tools at runtime:
 ```json
@@ -115,6 +115,7 @@ Follow this 7-step pipeline when authoring motion graphics from scratch:
     "sampleCount": 5
   }
   ```
+- Inspect live animation smoothness & flag frozen segments or abrupt pops (`ae_preview_motion`), calibrate 3D scene exposure automatically (`ae_auto_expose_3d`), add one-click HDRI studio lighting (`ae_setup_hdri_lighting`), spot procedural cinema SFX to motion impact cues (`ae_spot_sfx`), or drop reusable Studio Preset Vault presets & components (`ae_apply_studio_preset`, `ae_insert_component`).
 
 ### Step 7: Non-Blocking Background Render
 - For compositions longer than 5 seconds or with heavy 3D passes, use non-blocking background rendering:
@@ -140,7 +141,7 @@ When executing multiple operations, bundle them into a single `ae_batch` call. T
   "calls": [
     { "tool": "ae_create_comp", "params": { "compName": "BatchComp", "duration": 5 } },
     { "tool": "ae_add_solid", "params": { "compName": "BatchComp", "name": "BG", "color": [0.05, 0.05, 0.08] } },
-    { "tool": "ae_add_text", "params": { "compName": "BatchComp", "text": "AE BRIDGE v1.4", "fontSize": 72 } }
+    { "tool": "ae_add_text", "params": { "compName": "BatchComp", "text": "AE BRIDGE v2.0", "fontSize": 72 } }
   ]
 }
 ```

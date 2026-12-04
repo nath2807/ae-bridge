@@ -1,7 +1,7 @@
 {
   "name": "ae-bridge",
-  "version": "1.4.0",
-  "description": "Professional Adobe After Effects and Blender automation MCP bridge with non-blocking renders, design engine, scene graph, and computer vision QA.",
+  "version": "2.0.0",
+  "description": "Professional Adobe After Effects and Blender automation MCP bridge (236 tools) with CEP Panel 2.0 Control Room, native PCM/FFT audio DSP & SFX spotting, video-native motion QA, auto-exposure 3D, one-click HDRI IBL, multi-pass Blender compositing, and Studio Preset Vault.",
   "skills": [
     "skills/ae-bridge",
     "skills/blender-bridge",

@@ -4,6 +4,46 @@ All notable changes to the AE Bridge project are documented in this file.
 
 ---
 
+## [2.0.0] - 2026-12-04
+
+### Added
+- **Phase A — Zero-Eval Security Hardening, MCP ToolAnnotations & CLI Uninstall:**
+  - Replaced `eval()` in `cep-panel/jsx/json.jsx` with a strict zero-`eval` RFC 8259 recursive-descent ES3 JSON parser with prototype-pollution protection.
+  - Hardened `cep-panel/main.js` with strict `/^[A-Za-z0-9_]+$/` method validation, `JSON.stringify` argument escaping, and full `dispatcher.jsx` hot-reload when `ae_reload_tools` executes.
+  - Closed raw-script execution bypasses in `ae_batch` and Hub HTTP `POST /call` when `AE_BRIDGE_ALLOW_RAW_SCRIPTS=false`.
+  - Replaced wildcard CORS on the Hub HTTP bridge (`server/src/hub/http.ts`) with strict loopback/CEP origin enforcement and added `GET /jobs` + `POST /jobs/cancel` endpoints for live job telemetry.
+  - Automatically injected official MCP `ToolAnnotations` (`readOnlyHint`, `destructiveHint`, `idempotentHint`, `openWorldHint`) across all 236 tools via `createToolSurfaceFilter`.
+  - Added `ae-bridge uninstall` CLI command safely removing canonical and legacy extension links/folders without touching source repos or user data.
+- **Phase B — Native Audio PCM/FFT Engine & Procedural Cinema SFX Spotting:**
+  - Built zero-dependency RIFF/WAVE PCM decoder (`8/16/24-bit PCM` + `32-bit float`) with feature-detected FFmpeg fallback for MP3/M4A/AAC/MP4, Radix-2 Cooley-Tukey FFT, spectral flux onset detection, IOI BPM estimation, bass-drop detection, and sub-bass/mid/high band energy curves (`server/src/audio/dsp.ts`).
+  - Built procedural 48 kHz stereo 16-bit WAV cinema SFX synthesizer (`subDrop`, `whoosh`, `riser`, `hit`, `click`, `shimmer`) with peak-aligned impact timing (`server/src/audio/sfx.ts`).
+  - Added `ae_analyze_audio_pcm`, `ae_generate_sfx`, and `ae_spot_sfx` (auto-detecting motion/keyframe/layer impact cues via `ae_detect_comp_impact_cues` and spotting synced WAV layers onto the timeline).
+- **Phase C — Video-Native Motion Preview & Auto-Exposure 3D Calibrator:**
+  - Added `ae_preview_motion`: captures multi-frame motion bursts, computes frame-to-frame optical motion deltas to flag frozen segments and abrupt pops, returns an inline horizontal JPEG filmstrip via `sharp`, and optionally encodes an FFmpeg micro-MP4 clip with graceful fallback.
+  - Added `ae_auto_expose_3d`: closed-loop visual exposure calibrator measuring frame luminance and highlight clipping against target lighting profiles (`darkCinematic`, `balanced`, `brightStudio`) and scaling active 3D scene lights (supports `dryRun`).
+- **Phase D — Auto-HDRI Studio Lighting & Hybrid Blender Multi-Pass Pipeline:**
+  - Added `ae_setup_hdri_lighting`: one-click Image-Based Lighting (IBL) for After Effects Advanced 3D GPU (`ADBE Calder`) with studio aliases (`studioSoft`, `studioDramatic`, `darkStudio`, `workshop`, `cityGlass`, `goldenSunset`), local `.hdr`/`.exr` support, and atomic Poly Haven CC0 download/caching (`server/src/blender/hdri.ts`).
+  - Upgraded Blender compositor multi-pass export (`blender/render.py`, `server/src/blender/spec.ts`) to support `depth`, `mist`, `shadow` (Shadow Catcher 16-bit RGBA PNG), `vector` (32-bit OpenEXR motion vectors), and `cryptomatte` (32-bit OpenEXR object mattes).
+  - Upgraded `ae_import_blender_render` (`server/src/tools/blenderAE.ts`, `cep-panel/jsx/tools/blenderImport.jsx`) to auto-discover and organize Shadow (Multiply blend), Motion Vector, and Cryptomatte passes alongside Color, Z-Depth, Camera, and 3D Nulls.
+- **Phase E — Curated Studio Preset Vault & Reusable Component Library:**
+  - Shipped `presets/catalog.json` with 6 native broadcast-ready studio presets (`glassmorphismCard`, `neonTubeGlow`, `kodak2383Film`, `vhsCrtRetro`, `liquidChromeText`, `editorialCleanPolish`) and 4 parameterized reusable scene-graph components (`hudCallout`, `cinematicTitleLockup`, `animatedStatCounter`, `glassCardOverlay`).
+  - Added 5 new tools (`server/src/tools/vault.ts`): `ae_list_presets`, `ae_apply_studio_preset` (prefers matching `.ffx` overrides or applies scaled native AE stacks), `ae_list_components`, `ae_save_component`, and `ae_insert_component` (with `{{TOKEN}}` override substitution).
+  - Enhanced `ae_apply_scene_graph` (`cep-panel/jsx/tools/sceneGraph.jsx`) to restore `adjustment` layers, text fill color/font, and effect property stacks.
+- **Phase F — Interactive CEP Panel 2.0 Control Room:**
+  - Redesigned the Adobe After Effects CEP panel (`cep-panel/index.html`, `cep-panel/main.js`) with a dark Adobe-Spectrum 4-tab Control Room (**Live** searchable activity log + one-click JSX Hot-Reload, **Jobs** live `aerender`/Blender progress bars with Cancel buttons via optional `AE_BRIDGE_HTTP_PORT`, **Checkpoints** create/list/restore manager, and **Controls** Draft/Final quality toggle + Save Project + security runtime status).
+  - Reached **236 MCP tools** across 12 canonical domain toolsets with exhaustive automated test coverage across Vitest and Python `bpy` stubs.
+
+### Fixed
+- **After Effects Post-Render Crash `(25 :: 8) internal structure inconsistency (seq)`:**
+  - Eliminated nested `app.beginUndoGroup()` corruption in `ae_batch` and made `withUndo` re-entrant via an active depth counter (`cep-panel/jsx/dispatcher.jsx`, `cep-panel/jsx/lib/helpers.jsx`).
+  - Fixed invalid ES3 `.trim()` call in `cep-panel/jsx/lib/motion.jsx`.
+  - Replaced invalid 8-vertex vignette mask shape and deprecated `ADBE Fast Blur` in `cep-panel/jsx/tools/finishing.jsx` with a valid 4-point cubic Bezier oval mask and `ADBE Gaussian Blur 2`.
+  - Removed unsafe post-render `rqItem.remove()` mutation in `cep-panel/jsx/tools/render.jsx` that triggered AE internal sequence corruption after `app.project.renderQueue.render()`.
+  - Updated 3D renderer selection in `quality.jsx` and `scene3d.jsx` to prefer `ADBE Calder` (Advanced 3D GPU) and default final quality mode to `16bpc`.
+  - Fixed `ae_import_3d_asset` `ae_native` mode passing `paths` (instead of `files`) to `ae_import_files`, and upgraded `blender_hdri_fetch` to atomic `fetch` downloads without leaving 0-byte partial files on HTTP errors.
+
+---
+
 ## [1.4.0] - 2026-12-04
 
 ### Added

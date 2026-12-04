@@ -1,34 +1,75 @@
 (function () {
+    var PANEL_VERSION = "2.0.0";
+    var MAX_LOGS = 30;
     var csInterface = new CSInterface();
+
     var statusEl = document.getElementById("status");
+    var statusDotEl = document.getElementById("status-dot");
     var logEl = document.getElementById("log");
+    var logFilterEl = document.getElementById("log-filter");
+    var jobsListEl = document.getElementById("jobs-list");
+    var cpListEl = document.getElementById("checkpoints-list");
+    var cpLabelEl = document.getElementById("cp-label");
+    var metaWsUrlEl = document.getElementById("meta-ws-url");
+    var metaTokenEl = document.getElementById("meta-token-state");
+
     var ws = null;
     var commandLogs = [];
     var isAuthenticated = false;
     var reconnectDelay = 500;
     var heartbeatInterval = null;
+    var jobsPollTimer = null;
+    var activeTab = "live";
+
+    function getEnvVar(name, fallback) {
+        try {
+            if (typeof process !== "undefined" && process.env && process.env[name]) {
+                return String(process.env[name]);
+            }
+        } catch (e) {}
+        return fallback;
+    }
+
+    var wsPort = parseInt(getEnvVar("AE_BRIDGE_PORT", "8765"), 10) || 8765;
+    var httpPort = parseInt(getEnvVar("AE_BRIDGE_HTTP_PORT", "8767"), 10) || 8767;
+    var wsUrl = "ws://127.0.0.1:" + wsPort;
+
+    if (metaWsUrlEl) {
+        metaWsUrlEl.textContent = wsUrl;
+    }
+
+    function renderLogs() {
+        if (!logEl) return;
+        var filter = logFilterEl ? String(logFilterEl.value || "").toLowerCase() : "";
+        while (logEl.firstChild) {
+            logEl.removeChild(logEl.firstChild);
+        }
+        for (var i = 0; i < commandLogs.length; i++) {
+            var entry = commandLogs[i];
+            if (filter && entry.toLowerCase().indexOf(filter) === -1) continue;
+            var li = document.createElement("li");
+            li.textContent = entry;
+            logEl.appendChild(li);
+        }
+    }
 
     function addLog(text) {
         var time = new Date().toLocaleTimeString();
         commandLogs.unshift("[" + time + "] " + text);
-        if (commandLogs.length > 10) {
+        if (commandLogs.length > MAX_LOGS) {
             commandLogs.pop();
         }
-
-        if (logEl) {
-            logEl.innerHTML = "";
-            for (var i = 0; i < commandLogs.length; i++) {
-                var li = document.createElement("li");
-                li.textContent = commandLogs[i];
-                logEl.appendChild(li);
-            }
-        }
+        renderLogs();
     }
 
     function updateStatus(statusText, color) {
-        if (!statusEl) return;
-        statusEl.textContent = statusText;
-        statusEl.style.color = color || "#ffffff";
+        if (statusEl) {
+            statusEl.textContent = statusText;
+            statusEl.style.color = color || "#ffffff";
+        }
+        if (statusDotEl) {
+            statusDotEl.style.backgroundColor = color || "#e34850";
+        }
     }
 
     function getAuthToken() {
@@ -37,16 +78,18 @@
                 var fs = require("fs");
                 var os = require("os");
                 var path = require("path");
-                var homeDir = (typeof process !== "undefined" && process.env && process.env.AE_BRIDGE_HOME)
-                    ? process.env.AE_BRIDGE_HOME
-                    : path.join(os.homedir(), ".ae-bridge");
+                var homeDir = getEnvVar("AE_BRIDGE_HOME", path.join(os.homedir(), ".ae-bridge"));
                 var tokenPath = path.join(homeDir, "token");
                 if (fs.existsSync(tokenPath)) {
-                    return fs.readFileSync(tokenPath, "utf-8").trim();
+                    var tok = fs.readFileSync(tokenPath, "utf-8").trim();
+                    if (metaTokenEl) metaTokenEl.textContent = tok ? "Present (ok)" : "Empty";
+                    return tok;
                 }
+                if (metaTokenEl) metaTokenEl.textContent = "Missing";
             }
         } catch (e) {
             console.error("[ae-bridge] Error reading auth token:", e);
+            if (metaTokenEl) metaTokenEl.textContent = "Read error";
         }
         return null;
     }
@@ -54,10 +97,324 @@
     // Load ExtendScript dispatcher
     var extPath = csInterface.getSystemPath(SystemPath.EXTENSION);
     var cleanPath = extPath.replace(/\\/g, "/") + "/jsx/dispatcher.jsx";
-    csInterface.evalScript('$.evalFile(File("' + cleanPath + '"))', function (res) {
+
+    function loadDispatcherJsx(callback) {
+        csInterface.evalScript("$.evalFile(File(" + JSON.stringify(cleanPath) + "))", function (res) {
+            if (callback) callback(res);
+        });
+    }
+
+    loadDispatcherJsx(function () {
         addLog("Loaded dispatcher: " + cleanPath);
     });
 
+    function runLocalAeCommand(method, params, onDone) {
+        if (!/^[A-Za-z0-9_]+$/.test(method)) {
+            addLog("✗ Rejected invalid local method name");
+            if (onDone) onDone({ ok: false, error: "Invalid method name" });
+            return;
+        }
+        var callStr =
+            "aeBridge.dispatch(" +
+            JSON.stringify(method) +
+            "," +
+            JSON.stringify(encodeURIComponent(JSON.stringify(params || {}))) +
+            ")";
+        csInterface.evalScript(callStr, function (rawResult) {
+            if (rawResult === "EvalScript error." || !rawResult) {
+                addLog("✗ EvalScript error on: " + method);
+                if (onDone) onDone({ ok: false, error: "EvalScript error." });
+                return;
+            }
+            try {
+                var parsed = JSON.parse(rawResult);
+                addLog((parsed.ok ? "✓ " : "✗ ") + "[Panel] " + method);
+                if (onDone) onDone(parsed);
+            } catch (err) {
+                addLog("✗ JSON parse error on: " + method);
+                if (onDone) onDone({ ok: false, error: err.message });
+            }
+        });
+    }
+
+    function triggerFullHotReload(onDone) {
+        loadDispatcherJsx(function () {
+            addLog("↻ Reloaded dispatcher.jsx");
+            runLocalAeCommand("ae_reload_tools", {}, onDone);
+        });
+    }
+
+    // ---- Tab Switching ----
+    var tabButtons = document.querySelectorAll(".tab-btn");
+    for (var t = 0; t < tabButtons.length; t++) {
+        (function (btn) {
+            btn.addEventListener("click", function () {
+                var target = btn.getAttribute("data-tab");
+                activeTab = target;
+                for (var j = 0; j < tabButtons.length; j++) {
+                    tabButtons[j].classList.toggle("active", tabButtons[j] === btn);
+                }
+                var panels = document.querySelectorAll(".tab-panel");
+                for (var k = 0; k < panels.length; k++) {
+                    panels[k].classList.toggle("active", panels[k].id === "tab-" + target);
+                }
+                if (target === "jobs") {
+                    refreshJobs();
+                } else if (target === "checkpoints") {
+                    refreshCheckpoints();
+                } else if (target === "controls") {
+                    getAuthToken();
+                }
+            });
+        })(tabButtons[t]);
+    }
+
+    // ---- Live Tab Controls ----
+    if (logFilterEl) {
+        logFilterEl.addEventListener("input", renderLogs);
+    }
+    var btnClearLog = document.getElementById("btn-clear-log");
+    if (btnClearLog) {
+        btnClearLog.addEventListener("click", function () {
+            commandLogs = [];
+            renderLogs();
+        });
+    }
+    var btnReloadJsx = document.getElementById("btn-reload-jsx");
+    if (btnReloadJsx) {
+        btnReloadJsx.addEventListener("click", function () {
+            triggerFullHotReload();
+        });
+    }
+    var btnReloadJsxCtrl = document.getElementById("btn-reload-jsx-ctrl");
+    if (btnReloadJsxCtrl) {
+        btnReloadJsxCtrl.addEventListener("click", function () {
+            triggerFullHotReload();
+        });
+    }
+
+    // ---- Jobs Tab (Hub HTTP Bridge) ----
+    function clearNode(node) {
+        while (node && node.firstChild) {
+            node.removeChild(node.firstChild);
+        }
+    }
+
+    function renderEmpty(container, message) {
+        clearNode(container);
+        var div = document.createElement("div");
+        div.className = "list-empty";
+        div.textContent = message;
+        container.appendChild(div);
+    }
+
+    function cancelBackgroundJob(kind, jobId) {
+        var token = getAuthToken();
+        if (!token || typeof fetch !== "function") return;
+        fetch("http://127.0.0.1:" + httpPort + "/jobs/cancel", {
+            method: "POST",
+            headers: {
+                Authorization: "Bearer " + token,
+                "Content-Type": "application/json"
+            },
+            body: JSON.stringify({ kind: kind, jobId: jobId })
+        })
+            .then(function () {
+                addLog("Cancelled " + kind + " job " + jobId);
+                refreshJobs();
+            })
+            .catch(function (err) {
+                addLog("Cancel failed: " + err.message);
+            });
+    }
+
+    function refreshJobs() {
+        if (!jobsListEl) return;
+        var token = getAuthToken();
+        if (!token || typeof fetch !== "function") {
+            renderEmpty(jobsListEl, "Jobs monitor requires auth token & Hub HTTP bridge.");
+            return;
+        }
+        fetch("http://127.0.0.1:" + httpPort + "/jobs", {
+            headers: { Authorization: "Bearer " + token }
+        })
+            .then(function (res) {
+                if (!res.ok) throw new Error("HTTP " + res.status);
+                return res.json();
+            })
+            .then(function (data) {
+                var items = [];
+                var rJobs = Array.isArray(data.renderJobs) ? data.renderJobs : [];
+                var bJobs = Array.isArray(data.blenderJobs) ? data.blenderJobs : [];
+                for (var i = 0; i < rJobs.length; i++) {
+                    items.push({ kind: "render", job: rJobs[i] });
+                }
+                for (var j = 0; j < bJobs.length; j++) {
+                    items.push({ kind: "blender", job: bJobs[j] });
+                }
+
+                if (items.length === 0) {
+                    renderEmpty(jobsListEl, "No active or recent background jobs.");
+                    return;
+                }
+
+                clearNode(jobsListEl);
+                for (var m = 0; m < items.length; m++) {
+                    (function (entry) {
+                        var job = entry.job;
+                        var pct = (job.progress && typeof job.progress.percent === "number")
+                            ? Math.max(0, Math.min(100, Math.round(job.progress.percent)))
+                            : (job.status === "completed" ? 100 : 0);
+
+                        var wrap = document.createElement("div");
+                        wrap.className = "job-item";
+
+                        var head = document.createElement("div");
+                        head.className = "job-head";
+
+                        var title = document.createElement("span");
+                        title.className = "job-name";
+                        title.textContent =
+                            (entry.kind === "render" ? "[AE] " : "[Blender] ") +
+                            (job.compName || job.action || job.id);
+                        head.appendChild(title);
+
+                        if (job.status === "running" || job.status === "queued") {
+                            var cancelBtn = document.createElement("button");
+                            cancelBtn.className = "btn danger";
+                            cancelBtn.textContent = "Cancel";
+                            cancelBtn.addEventListener("click", function () {
+                                cancelBackgroundJob(entry.kind, job.id);
+                            });
+                            head.appendChild(cancelBtn);
+                        }
+
+                        var meta = document.createElement("div");
+                        meta.className = "job-meta";
+                        meta.textContent = "Status: " + job.status + " • " + pct + "% • ID: " + job.id;
+
+                        var track = document.createElement("div");
+                        track.className = "progress-track";
+                        var bar = document.createElement("div");
+                        bar.className = "progress-bar";
+                        bar.style.width = pct + "%";
+                        track.appendChild(bar);
+
+                        wrap.appendChild(head);
+                        wrap.appendChild(meta);
+                        wrap.appendChild(track);
+                        jobsListEl.appendChild(wrap);
+                    })(items[m]);
+                }
+            })
+            .catch(function () {
+                renderEmpty(
+                    jobsListEl,
+                    "Hub HTTP bridge idle (set AE_BRIDGE_HTTP_PORT=" + httpPort + " to stream background jobs)."
+                );
+            });
+    }
+
+    var btnRefreshJobs = document.getElementById("btn-refresh-jobs");
+    if (btnRefreshJobs) {
+        btnRefreshJobs.addEventListener("click", refreshJobs);
+    }
+
+    // ---- Checkpoints Tab ----
+    function refreshCheckpoints() {
+        if (!cpListEl) return;
+        runLocalAeCommand("ae_list_checkpoints", {}, function (res) {
+            if (!res || !res.ok || !res.result) {
+                renderEmpty(cpListEl, (res && res.error) ? res.error : "Save the project first to list checkpoints.");
+                return;
+            }
+            var list = Array.isArray(res.result.checkpoints) ? res.result.checkpoints : [];
+            if (list.length === 0) {
+                renderEmpty(cpListEl, "No checkpoints saved yet.");
+                return;
+            }
+            clearNode(cpListEl);
+            for (var i = 0; i < list.length; i++) {
+                (function (cp) {
+                    var wrap = document.createElement("div");
+                    wrap.className = "cp-item";
+
+                    var head = document.createElement("div");
+                    head.className = "cp-head";
+
+                    var name = document.createElement("span");
+                    name.className = "cp-name";
+                    name.textContent = cp.label || cp.fileName || cp.name || ("Checkpoint " + (i + 1));
+                    head.appendChild(name);
+
+                    var restoreBtn = document.createElement("button");
+                    restoreBtn.className = "btn";
+                    restoreBtn.textContent = "Restore";
+                    restoreBtn.addEventListener("click", function () {
+                        var restoreParams = { confirm: true };
+                        if (cp.path) restoreParams.checkpointPath = cp.path;
+                        else if (cp.label) restoreParams.label = cp.label;
+                        runLocalAeCommand("ae_restore_checkpoint", restoreParams, function () {
+                            refreshCheckpoints();
+                        });
+                    });
+                    head.appendChild(restoreBtn);
+
+                    var meta = document.createElement("div");
+                    meta.className = "cp-meta";
+                    meta.textContent = cp.timestamp || cp.modified || cp.path || "";
+
+                    wrap.appendChild(head);
+                    wrap.appendChild(meta);
+                    cpListEl.appendChild(wrap);
+                })(list[i]);
+            }
+        });
+    }
+
+    var btnCreateCp = document.getElementById("btn-create-cp");
+    if (btnCreateCp) {
+        btnCreateCp.addEventListener("click", function () {
+            var label = cpLabelEl ? String(cpLabelEl.value || "").trim() : "";
+            runLocalAeCommand("ae_checkpoint", label ? { label: label } : {}, function () {
+                if (cpLabelEl) cpLabelEl.value = "";
+                refreshCheckpoints();
+            });
+        });
+    }
+    var btnRefreshCp = document.getElementById("btn-refresh-cp");
+    if (btnRefreshCp) {
+        btnRefreshCp.addEventListener("click", refreshCheckpoints);
+    }
+
+    // ---- Controls Tab ----
+    var btnDraft = document.getElementById("btn-mode-draft");
+    if (btnDraft) {
+        btnDraft.addEventListener("click", function () {
+            runLocalAeCommand("ae_set_quality_mode", { mode: "draft" });
+        });
+    }
+    var btnFinal = document.getElementById("btn-mode-final");
+    if (btnFinal) {
+        btnFinal.addEventListener("click", function () {
+            runLocalAeCommand("ae_set_quality_mode", { mode: "final" });
+        });
+    }
+    var btnSaveProject = document.getElementById("btn-save-project");
+    if (btnSaveProject) {
+        btnSaveProject.addEventListener("click", function () {
+            runLocalAeCommand("ae_save_project", {});
+        });
+    }
+
+    // Periodic poll for Jobs tab when visible
+    jobsPollTimer = setInterval(function () {
+        if (activeTab === "jobs") {
+            refreshJobs();
+        }
+    }, 3000);
+
+    // ---- WebSocket Bridge Connection ----
     function scheduleReconnect() {
         if (heartbeatInterval) {
             clearInterval(heartbeatInterval);
@@ -74,12 +431,12 @@
 
     function connect() {
         isAuthenticated = false;
-        updateStatus("Connecting...", "#ff9800");
+        updateStatus("Connecting...", "#e68619");
 
         try {
-            ws = new WebSocket("ws://127.0.0.1:8765");
+            ws = new WebSocket(wsUrl);
         } catch (e) {
-            updateStatus("Disconnected — retrying", "#f44336");
+            updateStatus("Disconnected — retrying", "#e34850");
             scheduleReconnect();
             return;
         }
@@ -87,33 +444,33 @@
         ws.onopen = function () {
             var token = getAuthToken();
             if (!token) {
-                updateStatus("Auth failed: token missing", "#f44336");
+                updateStatus("Auth failed: token missing", "#e34850");
                 addLog("Auth token missing at ~/.ae-bridge/token");
                 try { ws.close(); } catch (e) {}
                 scheduleReconnect();
                 return;
             }
 
-            updateStatus("Authenticating...", "#ff9800");
+            updateStatus("Authenticating...", "#e68619");
             addLog("Sending protocol v2 handshake...");
             try {
                 ws.send(JSON.stringify({
                     type: "auth",
                     token: token,
                     protocolVersion: 2,
-                    panelVersion: "1.4.0",
-                    capabilities: ["executeScript", "ping", "batch", "progress", "cancel"]
+                    panelVersion: PANEL_VERSION,
+                    capabilities: ["executeScript", "ping", "batch", "progress", "cancel", "controlRoom"]
                 }));
             } catch (eSend) {
-                updateStatus("Auth failed: send error", "#f44336");
+                updateStatus("Auth failed: send error", "#e34850");
             }
         };
 
         ws.onclose = function (evt) {
             if (!isAuthenticated) {
-                updateStatus("Disconnected / Auth failed", "#f44336");
+                updateStatus("Disconnected / Auth failed", "#e34850");
             } else {
-                updateStatus("Disconnected — retrying", "#f44336");
+                updateStatus("Disconnected — retrying", "#e34850");
             }
             isAuthenticated = false;
             addLog("WebSocket closed (" + evt.code + ").");
@@ -121,31 +478,29 @@
         };
 
         ws.onerror = function () {
-            updateStatus("Connection error", "#f44336");
+            updateStatus("Connection error", "#e34850");
         };
 
         ws.onmessage = function (event) {
             try {
                 var data = JSON.parse(event.data);
 
-                // Handle authentication handshake response
                 if (data.type === "auth_ok") {
                     isAuthenticated = true;
-                    reconnectDelay = 500; // Reset backoff on success
-                    updateStatus("Connected (v" + (data.protocolVersion || 2) + ")", "#4caf50");
-                    addLog("✓ Authenticated with server (v" + (data.serverVersion || "1.4.0") + ")");
+                    reconnectDelay = 500;
+                    updateStatus("Connected (v" + (data.protocolVersion || 2) + ")", "#2d9d78");
+                    addLog("✓ Authenticated with server (v" + (data.serverVersion || PANEL_VERSION) + ")");
                     return;
                 }
 
                 if (data.type === "auth_failed") {
                     isAuthenticated = false;
-                    updateStatus("Auth failed", "#f44336");
+                    updateStatus("Auth failed", "#e34850");
                     addLog("✗ Authentication failed: " + (data.error || "Invalid token"));
                     try { ws.close(); } catch (e) {}
                     return;
                 }
 
-                // Handle heartbeat ping from server
                 if (data.type === "heartbeat_ping") {
                     if (ws && ws.readyState === WebSocket.OPEN) {
                         try {
@@ -223,7 +578,7 @@
                 // Full hot-reload: when ae_reload_tools is invoked, reload dispatcher.jsx too
                 // so changes to dispatcher.jsx and json.jsx take effect without restarting AE.
                 if (method === "ae_reload_tools" || method === "reloadTools") {
-                    csInterface.evalScript("$.evalFile(File(" + JSON.stringify(cleanPath) + "))", function () {
+                    loadDispatcherJsx(function () {
                         addLog("↻ Reloaded dispatcher.jsx");
                         dispatchToExtendScript();
                     });

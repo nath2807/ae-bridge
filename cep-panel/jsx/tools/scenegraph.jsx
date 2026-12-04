@@ -150,14 +150,21 @@
                 if (lData.type === "text") {
                     var txtContent = (lData.text && lData.text.content) ? lData.text.content : (lData.name || "Text");
                     newLayer = comp.layers.addText(txtContent);
-                    if (lData.text && lData.text.fontSize) {
+                    if (lData.text) {
                         try {
                             var textProp = newLayer.property("Source Text");
                             var doc = textProp.value;
-                            doc.fontSize = Number(lData.text.fontSize);
+                            if (lData.text.fontSize) doc.fontSize = Number(lData.text.fontSize);
+                            if (lData.text.font) doc.font = String(lData.text.font);
+                            if (lData.text.fillColor && lData.text.fillColor instanceof Array) {
+                                doc.fillColor = lData.text.fillColor;
+                            }
                             textProp.setValue(doc);
                         } catch (eDoc) {}
                     }
+                } else if (lData.type === "adjustment") {
+                    newLayer = comp.layers.addSolid([1, 1, 1], lData.name || "Adjustment Layer", width, height, pixelAspect, duration);
+                    newLayer.adjustmentLayer = true;
                 } else if (lData.type === "solid") {
                     var sCol = (lData.solid && lData.solid.color) ? lData.solid.color : [0.5, 0.5, 0.5];
                     var sW = (lData.solid && lData.solid.width) ? lData.solid.width : width;
@@ -188,6 +195,33 @@
                             if (lData.transform.rotation && tr.rotation) tr.rotation.setValue(lData.transform.rotation);
                             if (lData.transform.opacity !== undefined && tr.opacity) tr.opacity.setValue(lData.transform.opacity);
                         } catch (eTr) {}
+                    }
+
+                    // Restore effects when specified
+                    if (lData.effects && lData.effects instanceof Array) {
+                        try {
+                            var fxParade = newLayer.property("ADBE Effect Parade");
+                            if (fxParade) {
+                                for (var fxIdx = 0; fxIdx < lData.effects.length; fxIdx++) {
+                                    var fxSpec = lData.effects[fxIdx];
+                                    var fxKey = fxSpec ? (fxSpec.matchName || fxSpec.name) : null;
+                                    if (!fxKey) continue;
+                                    try {
+                                        var addedFx = fxParade.addProperty(String(fxKey));
+                                        if (addedFx && fxSpec.enabled === false) addedFx.enabled = false;
+                                        if (addedFx && fxSpec.properties) {
+                                            for (var pKey in fxSpec.properties) {
+                                                if (!fxSpec.properties.hasOwnProperty(pKey)) continue;
+                                                try {
+                                                    var fxProp = addedFx.property(pKey);
+                                                    if (fxProp) fxProp.setValue(fxSpec.properties[pKey]);
+                                                } catch (eFxProp) {}
+                                            }
+                                        }
+                                    } catch (eAddFx) {}
+                                }
+                            }
+                        } catch (eFxArr) {}
                     }
 
                     if (lData.inPoint !== undefined) newLayer.inPoint = lData.inPoint;

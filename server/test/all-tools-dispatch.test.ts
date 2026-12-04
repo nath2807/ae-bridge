@@ -390,7 +390,7 @@ describe("Exhaustive Mocked Dispatcher Suite for Every Registered MCP Tool", () 
     });
 
     // Register every tool on a real McpServer exposed over InMemoryTransport
-    server = new McpServer({ name: "ae-bridge-all-dispatch-test", version: "1.4.0" });
+    server = new McpServer({ name: "ae-bridge-all-dispatch-test", version: "2.0.0" });
     const surface = resolveToolSurface({ AE_BRIDGE_TOOLSETS: "all" });
     const filtered = createToolSurfaceFilter(server, surface);
     for (const mod of TOOL_MODULES) {
