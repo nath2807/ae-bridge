@@ -315,7 +315,7 @@ export const TOOL_METADATA: Record<string, ToolMetadata> = {
   ae_freeze_frame: meta("animation", false),
   ae_set_frame_blending: meta("animation", false),
 
-  // ---- 3D (23 tools) ----
+  // ---- 3D (24 tools) ----
   ae_add_camera: meta("3D", false),
   ae_add_light: meta("3D", false),
   ae_set_3d_renderer: meta("3D", false),
@@ -336,6 +336,7 @@ export const TOOL_METADATA: Record<string, ToolMetadata> = {
   ae_setup_lighting: meta("3D", false),
   ae_set_light: meta("3D", false),
   ae_add_environment_light: meta("3D", false),
+  ae_setup_hdri_lighting: meta("3D", false),
   ae_create_3d_text: meta("3D", false),
   ae_create_3d_scene: meta("3D", false),
   ae_list_3d_presets: meta("3D", true),

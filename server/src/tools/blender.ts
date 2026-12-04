@@ -1,6 +1,5 @@
 import fs from "fs";
 import path from "path";
-import https from "https";
 import { z } from "zod";
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { toolSuccess, toolError } from "./schemas.js";
@@ -10,6 +9,11 @@ import {
   getHdriDir,
   getBlenderRendersDir
 } from "../blender/locator.js";
+import {
+  resolveOrFetchHdri,
+  RECOMMENDED_HDRIS,
+  HDRI_PRESET_ALIASES
+} from "../blender/hdri.js";
 import {
   startBlenderJob,
   runBlenderSyncJob,
@@ -611,76 +615,28 @@ export function registerBlenderTools(server: McpServer): void {
         const hdriDir = getHdriDir();
         const localFiles = fs.readdirSync(hdriDir).filter(f => /\.(hdr|exr)$/i.test(f));
 
-        const popularList = [
-          "studio_small_08",
-          "aerodynamics_workshop",
-          "modern_buildings_2",
-          "dranger_suburb",
-          "autumn_forest_01"
-        ];
-
         if (!params.name) {
           return toolSuccess({
             localHdriFolder: hdriDir,
             downloadedHdris: localFiles,
-            recommendedHdris: popularList,
-            usage: "Pass name='studio_small_08' to download the 1k/2k HDR map directly into the hdri folder."
+            recommendedHdris: [...RECOMMENDED_HDRIS],
+            studioAliases: HDRI_PRESET_ALIASES,
+            usage: "Pass name='studio_small_08' (or a studio alias like 'studioSoft') to download the 1k HDR map atomically into the hdri folder."
           });
         }
 
-        const cleanName = params.name.trim().toLowerCase();
-        const targetFile = path.join(hdriDir, `${cleanName}_1k.hdr`).replace(/\\/g, "/");
-
-        if (fs.existsSync(targetFile)) {
-          return toolSuccess({
-            downloaded: false,
-            alreadyExists: true,
-            hdriPath: targetFile,
-            name: cleanName
-          });
-        }
-
-        // Direct CDN download from Poly Haven
-        const cdnUrl = `https://dl.polyhaven.org/file/ph-assets/HDRIs/hdr/1k/${cleanName}_1k.hdr`;
-
-        await new Promise((resolve, reject) => {
-          const fileStream = fs.createWriteStream(targetFile);
-          https.get(cdnUrl, (res) => {
-            if (res.statusCode === 200) {
-              res.pipe(fileStream);
-              fileStream.on("finish", () => {
-                fileStream.close();
-                resolve(true);
-              });
-            } else if (res.statusCode === 301 || res.statusCode === 302) {
-              const redirectUrl = res.headers.location;
-              if (redirectUrl) {
-                https.get(redirectUrl, (redRes) => {
-                  redRes.pipe(fileStream);
-                  fileStream.on("finish", () => {
-                    fileStream.close();
-                    resolve(true);
-                  });
-                }).on("error", reject);
-              } else {
-                reject(new Error(`Redirect location missing: ${res.statusCode}`));
-              }
-            } else {
-              fileStream.close();
-              try { fs.unlinkSync(targetFile); } catch {}
-              reject(new Error(`Poly Haven download failed with HTTP status ${res.statusCode}`));
-            }
-          }).on("error", (e) => {
-            try { fs.unlinkSync(targetFile); } catch {}
-            reject(e);
-          });
+        const resolved = await resolveOrFetchHdri({
+          preset: params.name,
+          resolution: "1k"
         });
 
         return toolSuccess({
-          downloaded: true,
-          name: cleanName,
-          hdriPath: targetFile,
-          folder: hdriDir
+          downloaded: resolved.downloaded,
+          alreadyExists: !resolved.downloaded,
+          name: resolved.name,
+          hdriPath: resolved.hdriPath,
+          bytes: resolved.bytes,
+          folder: resolved.folder
         });
       } catch (err) {
         return toolError(err);

@@ -95,12 +95,29 @@ def configure_render_settings(
     os.makedirs(color_dir, exist_ok=True)
     scene.render.filepath = os.path.join(color_dir, "frame_").replace("\\", "/")
 
-    # 6. Compositor Passes (Normalized Z-Depth)
-    if "depth" in passes or "mist" in passes:
+    # 6. Multi-Pass Compositor Routing (Depth, Mist, Shadow, Motion Vectors, Cryptomatte)
+    normalized_passes = [str(p).strip().lower() for p in passes if p]
+    supported_passes = {"depth", "mist", "shadow", "vector", "cryptomatte"}
+    requested_passes = [p for p in normalized_passes if p in supported_passes]
+    configured_passes = []
+    pass_paths = {}
+
+    if requested_passes:
         try:
             view_layer = scene.view_layers[0]
-            if hasattr(view_layer, "use_pass_z"):
+            if "depth" in requested_passes and hasattr(view_layer, "use_pass_z"):
                 view_layer.use_pass_z = True
+            if "mist" in requested_passes and hasattr(view_layer, "use_pass_mist"):
+                view_layer.use_pass_mist = True
+            if "shadow" in requested_passes:
+                if hasattr(view_layer, "use_pass_shadow_catcher"):
+                    view_layer.use_pass_shadow_catcher = True
+                if hasattr(view_layer, "use_pass_shadow"):
+                    view_layer.use_pass_shadow = True
+            if "vector" in requested_passes and hasattr(view_layer, "use_pass_vector"):
+                view_layer.use_pass_vector = True
+            if "cryptomatte" in requested_passes and hasattr(view_layer, "use_pass_cryptomatte_object"):
+                view_layer.use_pass_cryptomatte_object = True
 
             if hasattr(scene, "node_tree") and scene.node_tree is not None:
                 scene.use_nodes = True
@@ -116,30 +133,118 @@ def configure_render_settings(
                 # Composite output for main color sequence
                 comp_node = nodes.new("CompositorNodeComposite")
                 comp_node.location = (600, 0)
-                links.new(rl_node.outputs["Image"], comp_node.inputs["Image"])
+                if "Image" in rl_node.outputs:
+                    links.new(rl_node.outputs["Image"], comp_node.inputs["Image"])
 
-                if "depth" in passes and "Depth" in rl_node.outputs:
+                y_offset = -250
+
+                # A. Normalized Z-Depth Pass (16-bit BW PNG)
+                if "depth" in requested_passes and "Depth" in rl_node.outputs:
                     depth_dir = os.path.join(output_dir, "depth").replace("\\", "/")
                     os.makedirs(depth_dir, exist_ok=True)
 
-                    # Normalize depth: Map Range node to scale depth to 0.0 - 1.0
                     map_node = nodes.new("CompositorNodeMapRange")
-                    map_node.location = (300, -250)
+                    map_node.location = (300, y_offset)
                     map_node.inputs["From Min"].default_value = 0.5
                     map_node.inputs["From Max"].default_value = 25.0
                     map_node.inputs["To Min"].default_value = 0.0
                     map_node.inputs["To Max"].default_value = 1.0
                     links.new(rl_node.outputs["Depth"], map_node.inputs["Value"])
 
-                    # Separate File Output node for depth pass sequence
                     file_out = nodes.new("CompositorNodeOutputFile")
-                    file_out.location = (600, -250)
+                    file_out.location = (600, y_offset)
                     file_out.base_path = depth_dir
                     file_out.format.file_format = "PNG"
                     file_out.format.color_mode = "BW"
                     file_out.format.color_depth = "16"
                     file_out.file_slots[0].path = "depth_"
                     links.new(map_node.outputs["Value"], file_out.inputs[0])
+                    configured_passes.append("depth")
+                    pass_paths["depth"] = depth_dir
+                    y_offset -= 220
+
+                # B. Mist Pass (16-bit BW PNG)
+                if "mist" in requested_passes and "Mist" in rl_node.outputs:
+                    mist_dir = os.path.join(output_dir, "mist").replace("\\", "/")
+                    os.makedirs(mist_dir, exist_ok=True)
+
+                    mist_out = nodes.new("CompositorNodeOutputFile")
+                    mist_out.location = (600, y_offset)
+                    mist_out.base_path = mist_dir
+                    mist_out.format.file_format = "PNG"
+                    mist_out.format.color_mode = "BW"
+                    mist_out.format.color_depth = "16"
+                    mist_out.file_slots[0].path = "mist_"
+                    links.new(rl_node.outputs["Mist"], mist_out.inputs[0])
+                    configured_passes.append("mist")
+                    pass_paths["mist"] = mist_dir
+                    y_offset -= 220
+
+                # C. Shadow Catcher / Shadow Pass (16-bit RGBA PNG for Multiply blending in AE)
+                if "shadow" in requested_passes:
+                    shadow_socket_name = None
+                    if "Shadow Catcher" in rl_node.outputs:
+                        shadow_socket_name = "Shadow Catcher"
+                    elif "Shadow" in rl_node.outputs:
+                        shadow_socket_name = "Shadow"
+                    if shadow_socket_name:
+                        shadow_dir = os.path.join(output_dir, "shadow").replace("\\", "/")
+                        os.makedirs(shadow_dir, exist_ok=True)
+
+                        shadow_out = nodes.new("CompositorNodeOutputFile")
+                        shadow_out.location = (600, y_offset)
+                        shadow_out.base_path = shadow_dir
+                        shadow_out.format.file_format = "PNG"
+                        shadow_out.format.color_mode = "RGBA"
+                        shadow_out.format.color_depth = "16"
+                        shadow_out.file_slots[0].path = "shadow_"
+                        links.new(rl_node.outputs[shadow_socket_name], shadow_out.inputs[0])
+                        configured_passes.append("shadow")
+                        pass_paths["shadow"] = shadow_dir
+                        y_offset -= 220
+
+                # D. Optical Motion Vectors Pass (32-bit OpenEXR for RSMB / Vector Blur in AE)
+                if "vector" in requested_passes and "Vector" in rl_node.outputs:
+                    vector_dir = os.path.join(output_dir, "vector").replace("\\", "/")
+                    os.makedirs(vector_dir, exist_ok=True)
+
+                    vec_out = nodes.new("CompositorNodeOutputFile")
+                    vec_out.location = (600, y_offset)
+                    vec_out.base_path = vector_dir
+                    vec_out.format.file_format = "OPEN_EXR"
+                    vec_out.format.color_mode = "RGBA"
+                    vec_out.format.color_depth = "32"
+                    vec_out.file_slots[0].path = "vector_"
+                    links.new(rl_node.outputs["Vector"], vec_out.inputs[0])
+                    configured_passes.append("vector")
+                    pass_paths["vector"] = vector_dir
+                    y_offset -= 220
+
+                # E. Object Cryptomatte Pass (32-bit OpenEXR for lossless per-object mattes in AE)
+                if "cryptomatte" in requested_passes:
+                    crypto_socket_name = None
+                    if "CryptoObject00" in rl_node.outputs:
+                        crypto_socket_name = "CryptoObject00"
+                    else:
+                        for out_key in rl_node.outputs:
+                            if str(out_key).startswith("CryptoObject"):
+                                crypto_socket_name = out_key
+                                break
+                    if crypto_socket_name:
+                        crypto_dir = os.path.join(output_dir, "cryptomatte").replace("\\", "/")
+                        os.makedirs(crypto_dir, exist_ok=True)
+
+                        crypto_out = nodes.new("CompositorNodeOutputFile")
+                        crypto_out.location = (600, y_offset)
+                        crypto_out.base_path = crypto_dir
+                        crypto_out.format.file_format = "OPEN_EXR"
+                        crypto_out.format.color_mode = "RGBA"
+                        crypto_out.format.color_depth = "32"
+                        crypto_out.file_slots[0].path = "crypto_"
+                        links.new(rl_node.outputs[crypto_socket_name], crypto_out.inputs[0])
+                        configured_passes.append("cryptomatte")
+                        pass_paths["cryptomatte"] = crypto_dir
+                        y_offset -= 220
         except Exception as e_comp:
             print(f"[ae-bridge] Warning setting up compositor passes: {e_comp}", file=sys.stderr)
 
@@ -150,6 +255,8 @@ def configure_render_settings(
         "resolution": [scene.render.resolution_x, scene.render.resolution_y],
         "fps": scene.render.fps,
         "frames": [scene.frame_start, scene.frame_end],
+        "configuredPasses": configured_passes,
+        "passPaths": pass_paths,
     }
 
 

@@ -490,6 +490,7 @@ describe("Exhaustive Mocked Dispatcher Suite for Every Registered MCP Tool", () 
       },
       ae_import_blender_render: { folder: blenderRenderDir },
       ae_import_3d_asset: { filePath: sampleModelPath, renderMode: "ae_native" },
+      ae_setup_hdri_lighting: { preset: "cached_studio", intensity: 110 },
       blender_hdri_fetch: { name: "cached_studio" },
       blender_set_path: { path: mockState.fakeBlenderExe },
       blender_job_status: { jobId: "mock-blender-job-1" },

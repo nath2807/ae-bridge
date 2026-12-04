@@ -10,13 +10,16 @@ export function registerBlenderAETools(server: McpServer): void {
   // 1. ae_import_blender_render
   server.tool(
     "ae_import_blender_render",
-    "Import an exported Blender 3D render sequence (color pass + optional depth pass) into After Effects, sync camera trajectory keyframes from camera.json, and bind 3D tracking nulls.",
+    "Import an exported Blender 3D multi-pass render sequence (color pass + optional depth, shadow, motion vector, and cryptomatte passes) into After Effects, sync camera trajectory keyframes from camera.json, and bind 3D tracking nulls.",
     {
       jobId: z.string().optional().describe("Blender job ID to import from"),
       folder: z.string().optional().describe("Direct output directory containing color/ and camera.json"),
       compRef: compRefSchema.optional(),
       fps: z.number().positive().optional().describe("Playback frame rate conforming"),
       addDepthPass: z.boolean().default(true).describe("Whether to import and link the normalized Z-depth pass"),
+      addShadowPass: z.boolean().default(true).describe("Whether to import shadow/shadow-catcher pass (Multiply blend) when present"),
+      addVectorPass: z.boolean().default(true).describe("Whether to import 32-bit motion vector EXR pass when present"),
+      addCryptomattePass: z.boolean().default(true).describe("Whether to import 32-bit cryptomatte EXR pass when present"),
       syncCamera: z.boolean().default(true).describe("Whether to construct an AE 3D camera matching the Blender lens and trajectory"),
       startTime: z.number().min(0).optional().default(0).describe("In-point start time in comp (seconds)")
     },
@@ -37,25 +40,27 @@ export function registerBlenderAETools(server: McpServer): void {
           throw new Error(`Render folder not found. Please specify a valid jobId or folder path: ${renderFolder}`);
         }
 
+        const findFirstPassFrame = (subDirName: string, pattern = /\.(png|exr|tif|jpg)$/i): string | null => {
+          const dirPath = path.join(renderFolder!, subDirName).replace(/\\/g, "/");
+          if (!fs.existsSync(dirPath)) return null;
+          const files = fs.readdirSync(dirPath).filter((f) => pattern.test(f)).sort();
+          return files.length > 0 ? path.join(dirPath, files[0]).replace(/\\/g, "/") : null;
+        };
+
         const colorDir = path.join(renderFolder, "color").replace(/\\/g, "/");
         if (!fs.existsSync(colorDir)) {
           throw new Error(`Color pass directory not found at: ${colorDir}`);
         }
 
-        const colorFiles = fs.readdirSync(colorDir).filter((f) => /\.(png|exr|tif|jpg)$/i.test(f)).sort();
-        if (colorFiles.length === 0) {
+        const firstColorFile = findFirstPassFrame("color");
+        if (!firstColorFile) {
           throw new Error(`No rendered frames found in color directory: ${colorDir}`);
         }
-        const firstColorFile = path.join(colorDir, colorFiles[0]).replace(/\\/g, "/");
 
-        let firstDepthFile: string | null = null;
-        const depthDir = path.join(renderFolder, "depth").replace(/\\/g, "/");
-        if (params.addDepthPass && fs.existsSync(depthDir)) {
-          const depthFiles = fs.readdirSync(depthDir).filter((f) => /\.(png|exr|tif)$/i.test(f)).sort();
-          if (depthFiles.length > 0) {
-            firstDepthFile = path.join(depthDir, depthFiles[0]).replace(/\\/g, "/");
-          }
-        }
+        const firstDepthFile = params.addDepthPass ? findFirstPassFrame("depth", /\.(png|exr|tif)$/i) : null;
+        const firstShadowFile = params.addShadowPass ? findFirstPassFrame("shadow", /\.(png|exr|tif)$/i) : null;
+        const firstVectorFile = params.addVectorPass ? findFirstPassFrame("vector", /\.(exr|png|tif)$/i) : null;
+        const firstCryptomatteFile = params.addCryptomattePass ? findFirstPassFrame("cryptomatte", /\.(exr|png|tif)$/i) : null;
 
         let cameraData: any = null;
         const camJsonPath = path.join(renderFolder, "camera.json");
@@ -71,9 +76,15 @@ export function registerBlenderAETools(server: McpServer): void {
           compRef: params.compRef,
           colorFirstFrame: firstColorFile,
           depthFirstFrame: firstDepthFile,
+          shadowFirstFrame: firstShadowFile,
+          vectorFirstFrame: firstVectorFile,
+          cryptomatteFirstFrame: firstCryptomatteFile,
           cameraData,
           fps: params.fps,
           addDepthPass: params.addDepthPass,
+          addShadowPass: params.addShadowPass,
+          addVectorPass: params.addVectorPass,
+          addCryptomattePass: params.addCryptomattePass,
           syncCamera: params.syncCamera,
           startTime: params.startTime || 0
         });
@@ -128,8 +139,9 @@ export function registerBlenderAETools(server: McpServer): void {
 
         if (params.renderMode === "ae_native") {
           const importRes = await callAE("ae_import_files", {
-            files: [fullPath],
-            compRef: params.compRef
+            paths: [fullPath],
+            folderName: "3D Models",
+            asSequence: false
           });
           return toolSuccess({
             mode: "ae_native",

@@ -103,5 +103,77 @@ class TestBlenderCompatLayer(unittest.TestCase):
         self.assertEqual(sock.name, "Color")
 
 
+class TestBlenderMultiPassRender(unittest.TestCase):
+    def test_configure_multipass_compositor_outputs(self):
+        import tempfile
+        import render
+
+        with tempfile.TemporaryDirectory() as tmpdir:
+            scene = MagicMock()
+            view_layer = MagicMock()
+            scene.view_layers = [view_layer]
+
+            rl_node = MagicMock()
+            rl_node.outputs = {
+                "Image": MagicMock(),
+                "Depth": MagicMock(),
+                "Mist": MagicMock(),
+                "Shadow Catcher": MagicMock(),
+                "Vector": MagicMock(),
+                "CryptoObject00": MagicMock(),
+            }
+
+            created_nodes = []
+
+            def make_node(node_type):
+                if node_type == "CompositorNodeRLayers":
+                    return rl_node
+                n = MagicMock()
+                n.node_type = node_type
+                n.inputs = {
+                    "Image": MagicMock(),
+                    "Value": MagicMock(),
+                    "From Min": MagicMock(),
+                    "From Max": MagicMock(),
+                    "To Min": MagicMock(),
+                    "To Max": MagicMock(),
+                    0: MagicMock(),
+                }
+                n.outputs = {"Value": MagicMock()}
+                n.file_slots = [MagicMock()]
+                created_nodes.append(n)
+                return n
+
+            scene.node_tree.nodes.new.side_effect = make_node
+            mock_bpy.context.scene = scene
+
+            result = render.configure_render_settings(
+                engine="cycles",
+                quality="preview",
+                resolution=(1280, 720),
+                fps=30,
+                start_frame=1,
+                end_frame=10,
+                passes=["depth", "mist", "shadow", "vector", "cryptomatte"],
+                output_dir=tmpdir,
+            )
+
+            self.assertEqual(
+                set(result["configuredPasses"]),
+                {"depth", "mist", "shadow", "vector", "cryptomatte"},
+            )
+            self.assertTrue(view_layer.use_pass_z)
+            self.assertTrue(view_layer.use_pass_mist)
+            self.assertTrue(view_layer.use_pass_shadow_catcher)
+            self.assertTrue(view_layer.use_pass_vector)
+            self.assertTrue(view_layer.use_pass_cryptomatte_object)
+
+            file_outs = [n for n in created_nodes if n.node_type == "CompositorNodeOutputFile"]
+            self.assertEqual(len(file_outs), 5)
+            formats = [n.format.file_format for n in file_outs]
+            self.assertEqual(formats.count("PNG"), 3)
+            self.assertEqual(formats.count("OPEN_EXR"), 2)
+
+
 if __name__ == "__main__":
     unittest.main()

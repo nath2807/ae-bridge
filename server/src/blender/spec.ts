@@ -118,6 +118,14 @@ export const physicsSpecSchema = z.object({
   material: materialSpecSchema.optional().describe("Material specification for simulation shards/bodies")
 });
 
+export const renderPassEnum = z.enum([
+  "depth",
+  "mist",
+  "shadow",
+  "vector",
+  "cryptomatte"
+]);
+
 export const sceneSpecSchema = z.object({
   frames: z.object({
     start: z.number().int().min(1).default(1).describe("First frame number"),
@@ -138,7 +146,7 @@ export const sceneSpecSchema = z.object({
   objects: z.array(sceneObjectSchema).default([]).describe("List of 3D objects, typography, models, and primitives in the scene"),
   camera: cameraSpecSchema.default({ lens: 50.0, sensorWidth: 36.0, move: "pushIn", curve: "smooth" }).describe("Physical camera configuration and motion"),
   physics: z.array(physicsSpecSchema).optional().describe("Physical simulations to bake before rendering"),
-  passes: z.array(z.string()).default([]).describe("Auxiliary compositor render passes to export (e.g. ['depth', 'mist'])"),
+  passes: z.array(renderPassEnum).default([]).describe("Auxiliary compositor render passes to export ('depth', 'mist', 'shadow', 'vector', 'cryptomatte')"),
   exportCamera: z.boolean().default(true).describe("Whether to export per-frame camera matrix tracking data to camera.json")
 });
 

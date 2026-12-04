@@ -3,9 +3,9 @@
 > Auto-generated directly from the `ae-bridge` tool registry (`server/src/tools/registry.ts` + `server/src/tools/toolsets.ts`).
 > Do not edit manually — run `npm --prefix server run docs:tools` (or `npm --prefix server run docs`) to regenerate.
 
-Complete reference for all **230 MCP tools** organized across **12 domain toolsets**:
+Complete reference for all **231 MCP tools** organized across **12 domain toolsets**:
 - **Read-Only**: 65 tools
-- **Mutating**: 146 tools
+- **Mutating**: 147 tools
 - **Mutating (Destructive)**: 19 tools
 
 ## Toolset Selection (`AE_BRIDGE_TOOLSETS`)
@@ -29,7 +29,7 @@ Control which toolsets are exposed to MCP clients via the `AE_BRIDGE_TOOLSETS` e
 | [`shapes`](#toolset-shapes) | Yes | 7 | 1 | 5 | 1 | Vector shape layers, parametric primitives, Bezier paths, shape operators, and layer masks. |
 | [`effects`](#toolset-effects) | Yes | 19 | 4 | 13 | 2 | Native effects, Lumetri color grading, LUTs, cinematic look stacks, distortions, optical light effects, particle systems, procedural backgrounds, and compositing finish passes. |
 | [`animation`](#toolset-animation) | Yes | 25 | 5 | 19 | 1 | Property introspection, keyframes, expressions, motion presets, easing curves, layer staggering, expression controls/rigs, transitions, and time remapping/speed ramping. |
-| [`3D`](#toolset-3d) | Opt-in | 23 | 2 | 21 | 0 | 3D renderers, layer extrusion, PBR materials, 3D model import, 3D primitives, cameras/rigs/DoF, lighting rigs, environment lights, and preset 3D scenes. |
+| [`3D`](#toolset-3d) | Opt-in | 24 | 2 | 22 | 0 | 3D renderers, layer extrusion, PBR materials, 3D model import, 3D primitives, cameras/rigs/DoF, lighting rigs, environment lights, and preset 3D scenes. |
 | [`render`](#toolset-render) | Yes | 22 | 6 | 14 | 2 | AME/Render Queue rendering, non-blocking headless aerender jobs, frame/GIF export, draft/final quality presets, Essential Graphics, MOGRTs, and CSV batch versioning. |
 | [`audio`](#toolset-audio) | Opt-in | 14 | 2 | 11 | 1 | Audio gain, fades, dialogue ducking, audio-to-keyframes, composition/layer markers, beat detection, and audio-reactive visualizers. |
 | [`qa`](#toolset-qa) | Yes | 17 | 14 | 3 | 0 | Automated QA diagnostics, bounding boxes, timeline summaries, preview frames/contact sheets, computer vision optical metrics, and reference palette matching. |
@@ -2046,7 +2046,7 @@ Offset layer start times in sequence for natural cascading visual entrance and r
 
 **3D, Cameras & Lighting** — 3D renderers, layer extrusion, PBR materials, 3D model import, 3D primitives, cameras/rigs/DoF, lighting rigs, environment lights, and preset 3D scenes.
 
-**Default Enabled**: No (opt-in via `AE_BRIDGE_TOOLSETS`) · **Tools**: 23
+**Default Enabled**: No (opt-in via `AE_BRIDGE_TOOLSETS`) · **Tools**: 24
 
 | Tool | Classification | Description |
 |---|---|---|
@@ -2070,6 +2070,7 @@ Offset layer start times in sequence for natural cascading visual entrance and r
 | [`ae_setup_lighting`](#ae_setup_lighting) | Mutating | Deploy a complete 3D lighting rig preset ('threePoint', 'dramatic', 'neon', 'studio', 'sunset', 'moody', 'soft') with configured key, fill, rim lights and shadow parameters. |
 | [`ae_set_light`](#ae_set_light) | Mutating | Fine-tune light parameters (intensity, color, cone angle, cone feather, shadows, shadow darkness, shadow diffusion) on any light layer. |
 | [`ae_add_environment_light`](#ae_add_environment_light) | Mutating | Add an Image-Based Lighting (IBL) Environment Light to illuminate 3D models and extruded objects with HDR reflections (requires After Effects 24.0+ Advanced 3D; footage lightSource binding requires AE 24.3+). |
+| [`ae_setup_hdri_lighting`](#ae_setup_hdri_lighting) | Mutating | One-click Image-Based Lighting (IBL) for After Effects Advanced 3D (AE 24.0+/24.3+): resolves or downloads a CC0 Poly Haven HDRI (or uses a local .hdr/.exr), switches the comp to Advanced 3D GPU ('ADBE Calder'), imports the HDRI map, and binds it to an Environment Light layer. |
 | [`ae_create_3d_text`](#ae_create_3d_text) | Mutating | Generate a complete cinematic 3D extruded text scene with typography, bevels, physical materials, lighting rig, camera animation, and shadow-catching floor. |
 | [`ae_create_3d_scene`](#ae_create_3d_scene) | Mutating | Generate an authored high-level 3D motion graphics scene ('extrudedLogoReveal', 'floatingCards', 'cubeGrid', 'infiniteTunnel', 'layeredParallax', 'orbitingShowcase', 'helixText'). |
 | [`ae_list_3d_presets`](#ae_list_3d_presets) | Read-Only | List all available high-level 3D motion graphics scene presets with their design descriptions. |
@@ -2368,6 +2369,23 @@ Add an Image-Based Lighting (IBL) Environment Light to illuminate 3D models and 
 | `sourceName` | `string` | No | Project item name (or existing 2D layer name in the comp) to bind to lightLayer.lightSource (AE 24.3+) | - |
 | `intensity` | `number` | No | Environment lighting emission intensity percentage | `100` |
 | `castsShadows` | `boolean` | No | Optional flag to enable shadow casting on the environment light | - |
+
+### `ae_setup_hdri_lighting`
+
+**Toolset**: `3D` · **Classification**: Mutating · **Category**: Lighting & Shading
+
+One-click Image-Based Lighting (IBL) for After Effects Advanced 3D (AE 24.0+/24.3+): resolves or downloads a CC0 Poly Haven HDRI (or uses a local .hdr/.exr), switches the comp to Advanced 3D GPU ('ADBE Calder'), imports the HDRI map, and binds it to an Environment Light layer.
+
+| Parameter | Type | Required | Description | Default |
+|---|---|---|---|---|
+| `compRef` | `object` | No | Reference to a composition (by ID or name). If omitted, the active composition is used. | - |
+| `preset` | `string` | No | Studio HDRI alias ('studioSoft', 'studioDramatic', 'darkStudio', 'workshop', 'cityGlass', 'goldenSunset', 'naturalForest') or Poly Haven HDRI ID (e.g. 'studio_small_08') | `studio_small_08` |
+| `hdriPath` | `string` | No | Optional local .hdr or .exr file path (overrides preset and skips network fetch) | - |
+| `resolution` | `"1k" \| "2k"` | No | Poly Haven HDRI resolution when downloading | `1k` |
+| `intensity` | `number` | No | Environment light intensity percentage | `100` |
+| `castsShadows` | `boolean` | No | Enable soft HDR shadow casting on the environment light | `true` |
+| `name` | `string` | No | Layer name for the created Environment Light | `HDRI Environment Light` |
+| `ensureAdvanced3d` | `boolean` | No | Automatically switch the comp 3D renderer to Advanced 3D GPU ('ADBE Calder') | `true` |
 
 ### `ae_create_3d_text`
 
@@ -3196,7 +3214,7 @@ Closed-loop automated 3D scene exposure calibrator. Captures a frame, measures p
 | [`blender_physics_shot`](#blender_physics_shot) | Mutating | High-level generator: Simulate dynamic physical interactions (dropAndBounce, shatter, clothReveal, scatterFall, windFlag) and render. |
 | [`blender_hdri_fetch`](#blender_hdri_fetch) | Mutating | Download CC0 HDRIs from the public Poly Haven API into ~/.ae-bridge/hdri (or list available local and recommended HDRIs). |
 | [`blender_validate_spec`](#blender_validate_spec) | Read-Only | Pre-validate a Blender SceneSpec JSON payload against the full schema before launching a render job, checking object definitions, materials, lighting, and camera paths. |
-| [`ae_import_blender_render`](#ae_import_blender_render) | Mutating | Import an exported Blender 3D render sequence (color pass + optional depth pass) into After Effects, sync camera trajectory keyframes from camera.json, and bind 3D tracking nulls. |
+| [`ae_import_blender_render`](#ae_import_blender_render) | Mutating | Import an exported Blender 3D multi-pass render sequence (color pass + optional depth, shadow, motion vector, and cryptomatte passes) into After Effects, sync camera trajectory keyframes from camera.json, and bind 3D tracking nulls. |
 | [`ae_depth_effects`](#ae_depth_effects) | Mutating | Apply cinematic atmospheric depth effects (depth of field optical lens blur, distance fog, or depth mapping) driven by a Blender Z-depth pass layer. |
 | [`ae_import_3d_asset`](#ae_import_3d_asset) | Mutating | Import a 3D model asset (glTF/GLB, USD/USDA/USDC/USDZ, FBX, or OBJ) into After Effects or the Blender 3D pipeline with material extraction, lighting, and camera sync. |
 
@@ -3362,7 +3380,7 @@ Pre-validate a Blender SceneSpec JSON payload against the full schema before lau
 
 **Toolset**: `blender` · **Classification**: Mutating · **Category**: Blender AE Compositing & Sync
 
-Import an exported Blender 3D render sequence (color pass + optional depth pass) into After Effects, sync camera trajectory keyframes from camera.json, and bind 3D tracking nulls.
+Import an exported Blender 3D multi-pass render sequence (color pass + optional depth, shadow, motion vector, and cryptomatte passes) into After Effects, sync camera trajectory keyframes from camera.json, and bind 3D tracking nulls.
 
 | Parameter | Type | Required | Description | Default |
 |---|---|---|---|---|
@@ -3371,6 +3389,9 @@ Import an exported Blender 3D render sequence (color pass + optional depth pass)
 | `compRef` | `object` | No | Reference to a composition (by ID or name). If omitted, the active composition is used. | - |
 | `fps` | `number` | No | Playback frame rate conforming | - |
 | `addDepthPass` | `boolean` | No | Whether to import and link the normalized Z-depth pass | `true` |
+| `addShadowPass` | `boolean` | No | Whether to import shadow/shadow-catcher pass (Multiply blend) when present | `true` |
+| `addVectorPass` | `boolean` | No | Whether to import 32-bit motion vector EXR pass when present | `true` |
+| `addCryptomattePass` | `boolean` | No | Whether to import 32-bit cryptomatte EXR pass when present | `true` |
 | `syncCamera` | `boolean` | No | Whether to construct an AE 3D camera matching the Blender lens and trajectory | `true` |
 | `startTime` | `number` | No | In-point start time in comp (seconds) | `0` |
 

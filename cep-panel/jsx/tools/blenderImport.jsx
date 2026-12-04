@@ -54,6 +54,44 @@
                 } catch (eDepth) {}
             }
 
+            var shadowLayer = null;
+            if (params.shadowFirstFrame && params.addShadowPass !== false) {
+                try {
+                    var shadowFootage = importSequenceFile(params.shadowFirstFrame, fps);
+                    shadowLayer = comp.layers.add(shadowFootage);
+                    shadowLayer.name = "Blender Shadow Pass";
+                    shadowLayer.startTime = colorLayer.startTime;
+                    if (typeof BlendingMode !== "undefined" && BlendingMode.MULTIPLY !== undefined) {
+                        try { shadowLayer.blendingMode = BlendingMode.MULTIPLY; } catch (eSm) {}
+                    }
+                    shadowLayer.moveAfter(colorLayer);
+                } catch (eShadow) {}
+            }
+
+            var vectorLayer = null;
+            if (params.vectorFirstFrame && params.addVectorPass !== false) {
+                try {
+                    var vectorFootage = importSequenceFile(params.vectorFirstFrame, fps);
+                    vectorLayer = comp.layers.add(vectorFootage);
+                    vectorLayer.name = "Blender Motion Vectors";
+                    vectorLayer.startTime = colorLayer.startTime;
+                    vectorLayer.enabled = false; // Utility map for RSMB / Vector Blur
+                    vectorLayer.moveAfter(depthLayer || shadowLayer || colorLayer);
+                } catch (eVec) {}
+            }
+
+            var cryptomatteLayer = null;
+            if (params.cryptomatteFirstFrame && params.addCryptomattePass !== false) {
+                try {
+                    var cryptoFootage = importSequenceFile(params.cryptomatteFirstFrame, fps);
+                    cryptomatteLayer = comp.layers.add(cryptoFootage);
+                    cryptomatteLayer.name = "Blender Cryptomatte";
+                    cryptomatteLayer.startTime = colorLayer.startTime;
+                    cryptomatteLayer.enabled = false; // Utility map for Cryptomatte matte extraction
+                    cryptomatteLayer.moveAfter(vectorLayer || depthLayer || shadowLayer || colorLayer);
+                } catch (eCrypto) {}
+            }
+
             var createdCamera = null;
             var createdNulls = [];
 
@@ -123,6 +161,9 @@
                 compName: comp.name,
                 colorLayer: colorLayer.name,
                 depthLayer: depthLayer ? depthLayer.name : null,
+                shadowLayer: shadowLayer ? shadowLayer.name : null,
+                vectorLayer: vectorLayer ? vectorLayer.name : null,
+                cryptomatteLayer: cryptomatteLayer ? cryptomatteLayer.name : null,
                 camera: createdCamera,
                 nullCount: createdNulls.length,
                 nulls: createdNulls
