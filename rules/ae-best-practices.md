@@ -19,5 +19,9 @@ When automating Adobe After Effects or Blender via AE Bridge, agents MUST strict
    - Monitor job progress asynchronously with `ae_render_job_status`.
 
 5. **Blender Scene Spec Pre-Flight Validation:**
-   - ALWAYS validate complex 3D scene specifications with `blender_validate_spec` before calling `blender_render_job_start`.
+   - ALWAYS validate complex 3D scene specifications with `blender_validate_spec` before calling `blender_render`.
    - Ensure render resolution, frame rates, and camera targets match the target After Effects comp before starting long render jobs.
+
+6. **Toolset Discovery & Destructive Safety:**
+   - Call `list_toolsets` when a domain tool appears unavailable to verify which `AE_BRIDGE_TOOLSETS` are active.
+   - Destructive tools (`ae_cleanup_project`, `ae_reduce_project`, queue clears, etc.) require explicit `confirm: true` — always checkpoint with `ae_checkpoint` first.

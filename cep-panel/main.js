@@ -101,7 +101,7 @@
                     type: "auth",
                     token: token,
                     protocolVersion: 2,
-                    panelVersion: "1.3.0",
+                    panelVersion: "1.4.0",
                     capabilities: ["executeScript", "ping", "batch", "progress", "cancel"]
                 }));
             } catch (eSend) {
@@ -133,7 +133,7 @@
                     isAuthenticated = true;
                     reconnectDelay = 500; // Reset backoff on success
                     updateStatus("Connected (v" + (data.protocolVersion || 2) + ")", "#4caf50");
-                    addLog("✓ Authenticated with server (v" + (data.serverVersion || "1.3.0") + ")");
+                    addLog("✓ Authenticated with server (v" + (data.serverVersion || "1.4.0") + ")");
                     return;
                 }
 

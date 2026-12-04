@@ -4,7 +4,7 @@ All notable changes to the AE Bridge project are documented in this file.
 
 ---
 
-## [1.4.0] - Unreleased
+## [1.4.0] - 2026-12-04
 
 ### Added
 - **Phase 0 — Audit, Gap Analysis & Limitations:**

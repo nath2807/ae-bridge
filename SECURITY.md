@@ -29,6 +29,14 @@ export AE_BRIDGE_ALLOW_RAW_SCRIPTS="false"
 
 When set to `"false"`, `ae_execute_extendscript` rejects all execution attempts. AI agents can only interact with After Effects through predefined, sandboxed `ae_*` tool calls.
 
+### 5. Filesystem Path Containment (`AE_BRIDGE_ALLOWED_DIRS`)
+File-importing, file-exporting, MOGRT, CSV, and render tools support optional directory sandboxing via `AE_BRIDGE_ALLOWED_DIRS` (colon-separated on POSIX, semicolon-separated on Windows). When configured:
+- All target file paths are resolved with symlink traversal protection (`validateAllowedPath` in `server/src/utils/toolSafety.ts`).
+- Attempts to read from or write outside the configured directories are rejected before reaching After Effects.
+
+### 6. Destructive Operation Confirmation Guards
+Destructive tools (such as project reduction, cleanup, batch deletion, and queue clearing) enforce an explicit `confirm: true` guard (`requireDestructiveConfirm`) and are tagged as `destructive: true` in the central tool registry (`server/src/tools/toolsets.ts`).
+
 ---
 
 ## Reporting a Vulnerability

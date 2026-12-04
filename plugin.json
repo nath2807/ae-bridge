@@ -1,6 +1,6 @@
 {
   "name": "ae-bridge",
-  "version": "1.3.0",
+  "version": "1.4.0",
   "description": "Professional Adobe After Effects and Blender automation MCP bridge with non-blocking renders, design engine, scene graph, and computer vision QA.",
   "skills": [
     "skills/ae-bridge",

@@ -59,7 +59,9 @@ flowchart TD
 
 ## Core Capabilities
 
-- **Photoreal Blender 3D Bridge (v1.2.0–v1.3.0):** Headless Blender 4.2+ / 5.x integration with GPU acceleration (Cycles OptiX/CUDA & EEVEE Next), 14 PBR materials (chrome, gold, glass, carbon fiber, holographic thin film), studio cyclorama lighting, physics simulations (rigid bodies, shatter, cloth reveals), procedural Geometry Nodes, procedural turntable camera generator, pre-flight spec validation (`blender_validate_spec`), camera tracking sync (`camera.json`), and multi-pass Z-depth compositing in After Effects.
+- **Domain Toolsets & Safety Controls (v1.4.0):** **225 MCP tools** organized across **12 canonical domain toolsets** (`core`, `project`, `layers`, `text`, `shapes`, `effects`, `animation`, `3D`, `render`, `audio`, `qa`, `blender`) selectable via `AE_BRIDGE_TOOLSETS` with always-on `list_toolsets`, symlink-aware `AE_BRIDGE_ALLOWED_DIRS` path containment, explicit `confirm: true` destructive operation guards, and 5 production workflow skills (`social-reframe`, `lower-third`, `kinetic-text`, `cleanup-project`, `render-deliverables`).
+- **Expanded After Effects Coverage (v1.4.0):** Full Bezier masks & shape operators, TextDocument / box text / text-on-path / per-character styling, spatial keyframes & expression linting/autofix, track mattes & layer styles, Essential Graphics / MOGRT export, project hygiene & color management, render queue CRUD, and frame-diff comparison (`ae_compare_frames`).
+- **Photoreal Blender 3D Bridge (v1.2.0–v1.4.0):** Headless Blender 4.2+ / 5.x integration with GPU acceleration (Cycles OptiX/CUDA & EEVEE Next), 14 PBR materials (chrome, gold, glass, carbon fiber, holographic thin film), studio cyclorama lighting, physics simulations (rigid bodies, shatter, cloth reveals), procedural Geometry Nodes, procedural turntable camera generator, pre-flight spec validation (`blender_validate_spec`), camera tracking sync (`camera.json`), and multi-pass Z-depth compositing in After Effects.
 - **Reliability & Multi-Client Hub (v1.3.0):** Protocol v2 handshake, bidirectional ping/pong heartbeats, prioritized request queue (`system` > `user` > `batch`), single-instance PID Hub lockfile (`hub.lock`), IPC proxy server (`127.0.0.1:8766`) for multi-agent concurrency, and embedded HTTP bridge (`/health`, `/status`, `/call`).
 - **Non-Blocking Background Renders (v1.3.0):** Headless background `aerender` spawner (`ae_render_job_start`) with real-time frame progress parsing, percentage tracking, and abortable cancellation—rendering comps without locking the After Effects UI.
 - **Tool Profiles & Atomic Batching (v1.3.0):** Dynamic tool filtering via `AE_BRIDGE_PROFILE` (`minimal`, `standard`, `blender`, `full`), runtime discovery (`ae_search_tools`), and single round-trip atomic execution (`ae_batch`) wrapped in an ExtendScript undo group.
@@ -103,7 +105,7 @@ To manually specify or override the Blender binary:
 
 ### 1. Clone & Install Dependencies
 ```bash
-git clone https://github.com/<your-org>/ae-bridge.git
+git clone https://github.com/nath2807/ae-bridge.git
 cd ae-bridge
 npm --prefix server install
 npm --prefix server run build
@@ -243,7 +245,9 @@ Add the AE Bridge server to your client's configuration file:
 - [Design Engine & Styles Guide](docs/styles.md)
 - [Video Production Recipes](docs/recipes.md)
 - [Storyboard Specification](docs/storyboard.md)
-- [Complete Tools Reference (185 Tools)](docs/tools.md)
+- [Complete Tools Reference (225 Tools)](docs/tools.md)
+- [Capability Gap Analysis](docs/GAP_ANALYSIS.md)
+- [After Effects Scripting Limitations](docs/LIMITATIONS.md)
 - [Troubleshooting & FAQ](docs/troubleshooting.md)
 - [Contributing Tools](docs/contributing-tools.md)
 
@@ -255,6 +259,7 @@ Add the AE Bridge server to your client's configuration file:
 - [x] v1.1.0 Design Engine, Style Packs, Broadcast Finish Pass, Reference Matching
 - [x] v1.2.0 Blender 3D Bridge, PBR Materials, Physics, Z-Depth Pass, Camera Sync
 - [x] v1.3.0 Protocol v2, Multi-Client Hub, Non-Blocking aerender, Scene Graph, Vision Metrics, UXP Adapter, Antigravity Packaging
+- [x] v1.4.0 225 Tools across 12 Domain Toolsets, Masks/Shapes/Text/Project/Render/QA Expansion, 5 Workflow Skills, Exhaustive 321-Test Suite
 - [ ] Real-time audio waveform peak visualizer
 - [ ] GPU-accelerated frame streaming for conversational live review
 

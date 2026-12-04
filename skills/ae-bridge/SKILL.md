@@ -23,15 +23,19 @@ Ensure `connected: true`. If `connected: false`:
 
 ---
 
-## 2. Tool Profiles & Environment Selection
+## 2. Domain Toolsets & Environment Selection
 
-AE Bridge v1.3.0 supports dynamic tool profiles via the `AE_BRIDGE_PROFILE` environment variable:
+AE Bridge v1.4.0 exposes **225 tools** organized across **12 canonical domain toolsets** (`core`, `project`, `layers`, `text`, `shapes`, `effects`, `animation`, `3D`, `render`, `audio`, `qa`, `blender`) via `AE_BRIDGE_TOOLSETS` (e.g., `AE_BRIDGE_TOOLSETS=all` or `AE_BRIDGE_TOOLSETS=core,layers,text,shapes,qa`), with full backwards compatibility for `AE_BRIDGE_PROFILE`:
 - `minimal` (~24 tools): Core comps, layers, text, basic transforms, and render. Ideal for lightweight context windows.
-- `standard` (~85 tools, default): Full layer generation, motion curves, styles, finish pass, audio, and render.
+- `standard` (~85 tools): Full layer generation, motion curves, styles, finish pass, audio, and render.
 - `blender` (~38 tools): Dedicated 3D scene authoring, Blender rendering, and AE camera sync.
-- `full` (185 tools): Complete access including computer vision metrics, scene graph serialization, MOGRT data replacement, and kinetic typography.
+- `full` (225 tools): Complete access across all 12 domain toolsets, including shapes/masks, TextDocument CRUD, vision metrics, scene graph serialization, Essential Graphics/MOGRT, and kinetic typography.
 
-To search for tools in runtime:
+To inspect active toolsets or search for tools at runtime:
+```json
+// Call list_toolsets
+{}
+```
 ```json
 // Call ae_search_tools
 { "query": "curve" }
@@ -65,18 +69,18 @@ Follow this 7-step pipeline when authoring motion graphics from scratch:
 ### Step 2: Layer Construction
 - Background: `ae_add_solid` with deep cinematic or brand hex color.
 - Typography: `ae_add_text` with font family, size, color, and tracking.
-- Vector & Accents: `ae_create_shape` or `ae_import_file`.
+- Vector & Accents: `ae_add_shape` or `ae_import_files`.
 
 ### Step 3: Animation & Kinetic Motion Curves
-- Set keyframes: `ae_set_keyframe` on Position, Scale, or Opacity.
-- Apply natural motion curves: **never leave default linear interpolation**.
-  - `snappy`: Fast explosive burst with smooth ease-out.
+- Set keyframes: `ae_add_keyframes` on Position, Scale, or Opacity.
+- Apply natural motion curves (`ae_apply_motion_curve`): **never leave default linear interpolation**.
+  - `expoOut`: Fast explosive burst with smooth ease-out.
   - `smooth`: Symmetrical broadcast ease.
-  - `bounce`: Elastic organic rebound.
-- Stagger multi-element entrances: `ae_stagger_layers`.
+  - `elasticOut`: Elastic organic rebound.
+- Stagger multi-element entrances: `ae_stagger`.
 
 ### Step 4: Styling & Finish Pass
-- Apply cohesive palettes: `ae_apply_style` (e.g. `tech-cyber`, `warm-editorial`, `bold-hyper`).
+- Apply cohesive palettes: `ae_set_active_style` (e.g. `neonCyber`, `minimalPremium`, `brutalistBold`).
 - Enhance depth and filmic quality:
   ```json
   // Call ae_finish_pass
@@ -136,7 +140,7 @@ When executing multiple operations, bundle them into a single `ae_batch` call. T
   "calls": [
     { "tool": "ae_create_comp", "params": { "compName": "BatchComp", "duration": 5 } },
     { "tool": "ae_add_solid", "params": { "compName": "BatchComp", "name": "BG", "color": [0.05, 0.05, 0.08] } },
-    { "tool": "ae_add_text", "params": { "compName": "BatchComp", "text": "AE BRIDGE v1.3", "fontSize": 72 } }
+    { "tool": "ae_add_text", "params": { "compName": "BatchComp", "text": "AE BRIDGE v1.4", "fontSize": 72 } }
   ]
 }
 ```

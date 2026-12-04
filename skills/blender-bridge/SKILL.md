@@ -90,7 +90,7 @@ A Blender scene is declared via a JSON `SceneSpec`.
 
 2. **Submit Background Render Job:**
    ```json
-   // Call blender_render_job_start
+   // Call blender_render
    {
      "spec": { ... },
      "outputPath": "C:/Projects/Renders/BlenderTurntable/frame_####.png"

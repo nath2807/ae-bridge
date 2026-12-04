@@ -16,7 +16,7 @@ This guide walks through setting up AE Bridge on **Windows** and **macOS**.
 
 ### Step 1: Clone Repository & Build Server
 ```bash
-git clone https://github.com/<your-org>/ae-bridge.git
+git clone https://github.com/nath2807/ae-bridge.git
 cd ae-bridge
 npm --prefix server install
 npm --prefix server run build

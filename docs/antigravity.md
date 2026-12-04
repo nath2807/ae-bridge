@@ -41,16 +41,34 @@ In multi-agent environments, multiple Antigravity agents share a single connecti
 
 ---
 
-## 2. Tool Profiles (`AE_BRIDGE_PROFILE`)
+## 2. Domain Toolsets (`AE_BRIDGE_TOOLSETS`) & Legacy Profiles (`AE_BRIDGE_PROFILE`)
 
-Configure the tool surface to optimize agent context window usage:
+Configure the tool surface to optimize agent context window usage across **225 registered tools**:
+
+### Domain Toolsets (Recommended in v1.4.0+)
+Set `AE_BRIDGE_TOOLSETS` to a comma-separated list of any of the **12 canonical domain toolsets** (`core`, `project`, `layers`, `text`, `shapes`, `effects`, `animation`, `3D`, `render`, `audio`, `qa`, `blender`), or `all` for every tool:
+- `AE_BRIDGE_TOOLSETS=core,project,layers,text,shapes,qa`
+- `AE_BRIDGE_TOOLSETS=all` (all 225 tools)
+- Call `list_toolsets` at runtime to inspect active toolsets and tool counts.
+
+### Legacy Tool Profiles (`AE_BRIDGE_PROFILE`)
+When `AE_BRIDGE_TOOLSETS` is unset, `AE_BRIDGE_PROFILE` remains supported:
 
 | Profile | Tool Count | Intended Use Case |
 | :--- | :--- | :--- |
 | `minimal` | ~24 | Quick comps, text editing, basic transforms, and render |
-| `standard` | ~85 | Full motion graphics, styling, curves, audio, and finish passes (default) |
+| `standard` | ~85 | Full motion graphics, styling, curves, audio, and finish passes |
 | `blender` | ~38 | 3D scene authoring, Blender rendering, and AE camera sync |
-| `full` | 185 | All features: computer vision metrics, scene graph, MOGRT data, captions |
+| `full` | 225 | Complete tool surface across all 12 domain toolsets |
+
+### Bundled Antigravity Skills (`plugin.json`)
+- `ae-bridge`: Core After Effects production pipeline and error recovery
+- `blender-bridge`: Headless 3D scene authoring, camera sync, and Z-depth compositing
+- `social-reframe`: Multi-aspect social reframing (9:16, 1:1, 4:5) with visual QA
+- `lower-third`: Broadcast lower-third design and Essential Graphics / MOGRT export
+- `kinetic-text`: Kinetic typography, audio beat sync, and caption animation
+- `cleanup-project`: Project hygiene, expression linting/autofix, and asset auditing
+- `render-deliverables`: Pre-flight QA, render queue orchestration, and multi-format export
 
 ---
 
