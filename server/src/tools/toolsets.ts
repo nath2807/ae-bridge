@@ -646,6 +646,39 @@ export function isToolAllowedInSurface(
   return surface.enabledToolsets.includes(toolMeta.toolset);
 }
 
+export interface McpToolAnnotations {
+  title?: string;
+  readOnlyHint: boolean;
+  destructiveHint: boolean;
+  idempotentHint: boolean;
+  openWorldHint: boolean;
+}
+
+const OPEN_WORLD_TOOLS = new Set<string>([
+  "blender_hdri_fetch",
+  "ae_setup_hdri_lighting"
+]);
+
+/**
+ * Derives official MCP ToolAnnotations directly from the central TOOL_METADATA registry
+ * so MCP clients (Antigravity, Claude, Cursor, VS Code) can accurately classify
+ * read-only inspections vs mutating/destructive operations.
+ */
+export function buildToolAnnotations(toolName: string): McpToolAnnotations {
+  const meta = getToolMetadata(toolName);
+  const readOnly = meta ? meta.readOnly : false;
+  const destructive = meta ? meta.destructive : false;
+  const openWorld = OPEN_WORLD_TOOLS.has(toolName);
+
+  return {
+    title: toolName,
+    readOnlyHint: readOnly,
+    destructiveHint: destructive,
+    idempotentHint: readOnly,
+    openWorldHint: openWorld
+  };
+}
+
 export function createToolSurfaceFilter(
   server: McpServer,
   surface: ResolvedToolSurface = resolveToolSurface()
@@ -654,10 +687,19 @@ export function createToolSurfaceFilter(
     get(target, prop, receiver) {
       if (prop === "tool") {
         return (name: string, ...args: any[]) => {
-          if (isToolAllowedInSurface(name, surface)) {
-            return (target.tool as any)(name, ...args);
+          if (!isToolAllowedInSurface(name, surface)) {
+            return undefined;
           }
-          return undefined;
+          const annotations = buildToolAnnotations(name);
+          // Inject MCP ToolAnnotations into standard McpServer.tool overloads:
+          // (name, description, paramsSchema, cb) -> (name, description, paramsSchema, annotations, cb)
+          if (args.length === 3 && typeof args[0] === "string" && typeof args[2] === "function") {
+            return (target.tool as any)(name, args[0], args[1], annotations, args[2]);
+          }
+          if (args.length === 2 && typeof args[0] === "string" && typeof args[1] === "function") {
+            return (target.tool as any)(name, args[0], {}, annotations, args[1]);
+          }
+          return (target.tool as any)(name, ...args);
         };
       }
       const val = Reflect.get(target, prop, receiver);

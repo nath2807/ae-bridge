@@ -800,6 +800,63 @@ export function handleConfig(options: ConfigOptions): void {
   console.log(`  ✓ Successfully updated '${client}' MCP configuration: ${targetPath}`);
 }
 
+export interface UninstallResult {
+  removedPaths: string[];
+  notFoundPaths: string[];
+  extensionsDir: string;
+}
+
+export async function handleUninstall(options?: {
+  extensionsDir?: string;
+  silent?: boolean;
+}): Promise<UninstallResult> {
+  const log = (...m: any[]) => {
+    if (!options?.silent) console.log(...m);
+  };
+  log("\n🗑️  Uninstalling AE Bridge CEP Extension...\n");
+  const platform = os.platform();
+
+  let extensionsDir = options?.extensionsDir;
+  if (!extensionsDir) {
+    if (platform === "win32") {
+      const appData = process.env.APPDATA || path.join(os.homedir(), "AppData", "Roaming");
+      extensionsDir = path.join(appData, "Adobe", "CEP", "extensions");
+    } else if (platform === "darwin") {
+      extensionsDir = path.join(os.homedir(), "Library", "Application Support", "Adobe", "CEP", "extensions");
+    } else {
+      extensionsDir = path.join(os.homedir(), ".adobe", "CEP", "extensions");
+    }
+  }
+
+  const targets = [
+    path.join(extensionsDir, CANONICAL_EXTENSION_NAME),
+    path.join(extensionsDir, "ae-bridge")
+  ];
+
+  const removedPaths: string[] = [];
+  const notFoundPaths: string[] = [];
+
+  for (const target of targets) {
+    const stat = fs.lstatSync(target, { throwIfNoEntry: false });
+    if (stat) {
+      removeJunctionOrLinkSafe(target);
+      removedPaths.push(target);
+      log(`  ✓ Removed extension link/folder: ${target}`);
+    } else {
+      notFoundPaths.push(target);
+    }
+  }
+
+  if (removedPaths.length === 0) {
+    log(`  ℹ No installed AE Bridge extension links found in ${extensionsDir}`);
+  } else {
+    log("\n✅ AE Bridge CEP extension removed. Restart After Effects to complete uninstall.\n");
+    log("  Note: User state/tokens in $AE_BRIDGE_HOME (~/.ae-bridge) were preserved.");
+  }
+
+  return { removedPaths, notFoundPaths, extensionsDir };
+}
+
 function printUsage(): void {
   console.log(`
 AE Bridge CLI — The Adobe After Effects MCP Bridge (v${VERSION})
@@ -807,6 +864,7 @@ AE Bridge CLI — The Adobe After Effects MCP Bridge (v${VERSION})
 USAGE:
   ae-bridge                           Start the MCP server over stdio
   ae-bridge install                   Install the CEP panel extension and set debug modes
+  ae-bridge uninstall                 Remove the installed CEP panel extension link safely
   ae-bridge doctor [--json]           Inspect system dependencies, ports, and panel connectivity
   ae-bridge config --client <name>    Output or install MCP client configuration
 
@@ -843,6 +901,10 @@ async function main(): Promise<void> {
   switch (command) {
     case "install":
       await handleInstall();
+      break;
+
+    case "uninstall":
+      await handleUninstall();
       break;
 
     case "doctor": {

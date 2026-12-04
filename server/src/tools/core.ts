@@ -109,6 +109,21 @@ export function registerCoreTools(server: McpServer): void {
       ).min(1).describe("Ordered array of tool calls to execute sequentially")
     },
     async ({ calls }) => {
+      if (process.env.AE_BRIDGE_ALLOW_RAW_SCRIPTS === "false") {
+        const blockedMethods = new Set(["executeScript", "ae_execute_extendscript", "ae_eval_script"]);
+        const forbidden = calls.find((c) => blockedMethods.has(c.tool));
+        if (forbidden) {
+          return {
+            content: [
+              {
+                type: "text",
+                text: `Batch rejected: '${forbidden.tool}' is disabled by configuration (AE_BRIDGE_ALLOW_RAW_SCRIPTS=false).`
+              }
+            ],
+            isError: true
+          };
+        }
+      }
       try {
         const result = await callAE("batch", { calls });
         return {

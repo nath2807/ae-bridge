@@ -1,7 +1,15 @@
 import http from "http";
 import crypto from "crypto";
 import { callAE, getBridgeStatus, CallPriority } from "../bridge.js";
+import { listRenderJobs, cancelRenderJob } from "../render/jobs.js";
+import { listBlenderJobs, cancelBlenderJob } from "../blender/jobs.js";
 import { logger } from "../utils/logger.js";
+
+const RAW_SCRIPT_METHODS = new Set([
+  "executeScript",
+  "ae_execute_extendscript",
+  "ae_eval_script"
+]);
 
 function timingSafeTokenCompare(received: unknown, expected: string): boolean {
   if (typeof received !== "string") return false;
@@ -14,14 +22,40 @@ function timingSafeTokenCompare(received: unknown, expected: string): boolean {
 }
 
 /**
- * Starts an optional lightweight HTTP bridge server allowing external, remote,
- * or browser-based AI agents to query status and dispatch calls over HTTP POST.
+ * Validates HTTP Origin headers to prevent cross-site requests from arbitrary websites
+ * while permitting local loopback clients and Adobe CEP panels (`file://` / `"null"`).
+ */
+export function isAllowedHttpOrigin(origin: string | undefined): boolean {
+  if (!origin) return true;
+  const trimmed = origin.trim();
+  if (trimmed === "null" || trimmed.startsWith("file://")) return true;
+  try {
+    const parsed = new URL(trimmed);
+    const host = parsed.hostname.toLowerCase();
+    return host === "127.0.0.1" || host === "localhost" || host === "::1" || host === "[::1]";
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Starts an optional lightweight HTTP bridge server allowing authorized local clients
+ * and the CEP Panel 2.0 Control Room to query status, monitor jobs, and dispatch calls.
  */
 export function startHttpBridge(port: number, expectedToken: string): Promise<http.Server> {
   return new Promise((resolve, reject) => {
     const server = http.createServer(async (req, res) => {
-      // CORS headers for authorized local/web environments
-      res.setHeader("Access-Control-Allow-Origin", "*");
+      const origin = req.headers.origin;
+      if (!isAllowedHttpOrigin(origin)) {
+        res.writeHead(403, { "Content-Type": "application/json" });
+        res.end(JSON.stringify({ ok: false, error: "Forbidden: Cross-origin requests from non-loopback origins are blocked." }));
+        return;
+      }
+
+      if (origin) {
+        res.setHeader("Access-Control-Allow-Origin", origin);
+        res.setHeader("Vary", "Origin");
+      }
       res.setHeader("Access-Control-Allow-Methods", "GET, POST, OPTIONS");
       res.setHeader("Access-Control-Allow-Headers", "Content-Type, Authorization, X-AE-Bridge-Token");
 
@@ -54,6 +88,54 @@ export function startHttpBridge(port: number, expectedToken: string): Promise<ht
         return;
       }
 
+      // Endpoint: GET /jobs — lists active & recent aerender + Blender background jobs for CEP Panel 2.0
+      if (req.method === "GET" && url.pathname === "/jobs") {
+        const renderJobs = listRenderJobs();
+        const blenderJobs = listBlenderJobs();
+        res.writeHead(200, { "Content-Type": "application/json" });
+        res.end(
+          JSON.stringify(
+            {
+              ok: true,
+              renderJobs,
+              blenderJobs
+            },
+            null,
+            2
+          )
+        );
+        return;
+      }
+
+      // Endpoint: POST /jobs/cancel — cancel an active aerender or Blender job
+      if (req.method === "POST" && url.pathname === "/jobs/cancel") {
+        let body = "";
+        req.on("data", (chunk) => {
+          body += chunk.toString();
+        });
+        req.on("end", () => {
+          try {
+            const payload = JSON.parse(body || "{}");
+            const { jobId, type = "render" } = payload;
+            if (!jobId || typeof jobId !== "string") {
+              res.writeHead(400, { "Content-Type": "application/json" });
+              res.end(JSON.stringify({ ok: false, error: "Missing required 'jobId' parameter" }));
+              return;
+            }
+            const cancelled =
+              type === "blender"
+                ? Boolean(cancelBlenderJob(jobId))
+                : Boolean(cancelRenderJob(jobId));
+            res.writeHead(200, { "Content-Type": "application/json" });
+            res.end(JSON.stringify({ ok: true, jobId, type, cancelled }));
+          } catch (err: any) {
+            res.writeHead(500, { "Content-Type": "application/json" });
+            res.end(JSON.stringify({ ok: false, error: err.message || String(err) }));
+          }
+        });
+        return;
+      }
+
       // Endpoint: POST /call
       if (req.method === "POST" && url.pathname === "/call") {
         let body = "";
@@ -66,10 +148,38 @@ export function startHttpBridge(port: number, expectedToken: string): Promise<ht
             const payload = JSON.parse(body || "{}");
             const { method, params = {}, priority = "user", timeoutMs = 60000 } = payload;
 
-            if (!method) {
+            if (!method || typeof method !== "string") {
               res.writeHead(400, { "Content-Type": "application/json" });
               res.end(JSON.stringify({ ok: false, error: "Missing required 'method' parameter" }));
               return;
+            }
+
+            if (process.env.AE_BRIDGE_ALLOW_RAW_SCRIPTS === "false") {
+              if (RAW_SCRIPT_METHODS.has(method)) {
+                res.writeHead(403, { "Content-Type": "application/json" });
+                res.end(
+                  JSON.stringify({
+                    ok: false,
+                    error: `Method '${method}' is disabled by configuration (AE_BRIDGE_ALLOW_RAW_SCRIPTS=false).`
+                  })
+                );
+                return;
+              }
+              if ((method === "batch" || method === "ae_batch") && Array.isArray(params?.calls)) {
+                const blocked = params.calls.find(
+                  (c: any) => c && RAW_SCRIPT_METHODS.has(String(c.tool || c.method || ""))
+                );
+                if (blocked) {
+                  res.writeHead(403, { "Content-Type": "application/json" });
+                  res.end(
+                    JSON.stringify({
+                      ok: false,
+                      error: "Batch rejected: raw ExtendScript execution is disabled (AE_BRIDGE_ALLOW_RAW_SCRIPTS=false)."
+                    })
+                  );
+                  return;
+                }
+              }
             }
 
             const result = await callAE(method, params, {

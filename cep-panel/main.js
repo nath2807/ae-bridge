@@ -159,52 +159,77 @@
                 }
 
                 var id = data.id;
-                var method = data.method;
+                var method = String(data.method || "");
                 var params = data.params || {};
+
+                if (!/^[A-Za-z0-9_]+$/.test(method)) {
+                    addLog("✗ Rejected invalid method name");
+                    if (ws && ws.readyState === WebSocket.OPEN) {
+                        ws.send(JSON.stringify({
+                            id: id,
+                            ok: false,
+                            error: "Invalid method name: only alphanumeric and underscore characters are allowed."
+                        }));
+                    }
+                    return;
+                }
 
                 addLog("Command: " + method);
 
-                var callStr = 'aeBridge.dispatch("' + method + '","' + encodeURIComponent(JSON.stringify(params)) + '")';
+                function dispatchToExtendScript() {
+                    var callStr = "aeBridge.dispatch(" + JSON.stringify(method) + "," + JSON.stringify(encodeURIComponent(JSON.stringify(params))) + ")";
 
-                csInterface.evalScript(callStr, function (rawResult) {
-                    if (rawResult === "EvalScript error." || !rawResult) {
-                        addLog("EvalScript error on: " + method);
-                        if (ws && ws.readyState === WebSocket.OPEN) {
-                            ws.send(JSON.stringify({
-                                id: id,
-                                ok: false,
-                                error: "EvalScript error."
-                            }));
+                    csInterface.evalScript(callStr, function (rawResult) {
+                        if (rawResult === "EvalScript error." || !rawResult) {
+                            addLog("EvalScript error on: " + method);
+                            if (ws && ws.readyState === WebSocket.OPEN) {
+                                ws.send(JSON.stringify({
+                                    id: id,
+                                    ok: false,
+                                    error: "EvalScript error."
+                                }));
+                            }
+                            return;
                         }
-                        return;
-                    }
 
-                    try {
-                        var parsed = JSON.parse(rawResult);
-                        addLog((parsed.ok ? "✓ " : "✗ ") + method);
-                        if (ws && ws.readyState === WebSocket.OPEN) {
-                            ws.send(JSON.stringify({
-                                id: id,
-                                ok: !!parsed.ok,
-                                result: parsed.result,
-                                error: parsed.error,
-                                errorName: parsed.errorName,
-                                line: parsed.line,
-                                file: parsed.file,
-                                stack: parsed.stack
-                            }));
+                        try {
+                            var parsed = JSON.parse(rawResult);
+                            addLog((parsed.ok ? "✓ " : "✗ ") + method);
+                            if (ws && ws.readyState === WebSocket.OPEN) {
+                                ws.send(JSON.stringify({
+                                    id: id,
+                                    ok: !!parsed.ok,
+                                    result: parsed.result,
+                                    error: parsed.error,
+                                    errorName: parsed.errorName,
+                                    line: parsed.line,
+                                    file: parsed.file,
+                                    stack: parsed.stack
+                                }));
+                            }
+                        } catch (e) {
+                            addLog("JSON error: " + e.message);
+                            if (ws && ws.readyState === WebSocket.OPEN) {
+                                ws.send(JSON.stringify({
+                                    id: id,
+                                    ok: false,
+                                    error: "Failed to parse ExtendScript response: " + e.message
+                                }));
+                            }
                         }
-                    } catch (e) {
-                        addLog("JSON error: " + e.message);
-                        if (ws && ws.readyState === WebSocket.OPEN) {
-                            ws.send(JSON.stringify({
-                                id: id,
-                                ok: false,
-                                error: "Failed to parse ExtendScript response: " + e.message
-                            }));
-                        }
-                    }
-                });
+                    });
+                }
+
+                // Full hot-reload: when ae_reload_tools is invoked, reload dispatcher.jsx too
+                // so changes to dispatcher.jsx and json.jsx take effect without restarting AE.
+                if (method === "ae_reload_tools" || method === "reloadTools") {
+                    csInterface.evalScript("$.evalFile(File(" + JSON.stringify(cleanPath) + "))", function () {
+                        addLog("↻ Reloaded dispatcher.jsx");
+                        dispatchToExtendScript();
+                    });
+                } else {
+                    dispatchToExtendScript();
+                }
             } catch (err) {
                 addLog("Parse error: " + err.message);
             }

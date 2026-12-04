@@ -311,6 +311,33 @@ export function cancelBlenderJob(jobId: string): boolean {
 }
 
 /**
+ * Lists all known Blender jobs (active in-memory and persisted on disk), sorted newest first.
+ */
+export function listBlenderJobs(limit = 30): JobRecord[] {
+  const byId = new Map<string, JobRecord>();
+  for (const [id, active] of activeJobs.entries()) {
+    byId.set(id, active.job);
+  }
+  try {
+    const dir = getJobsStorageDir();
+    if (fs.existsSync(dir)) {
+      for (const file of fs.readdirSync(dir)) {
+        if (!file.endsWith(".json")) continue;
+        try {
+          const parsed = JSON.parse(fs.readFileSync(path.join(dir, file), "utf-8")) as JobRecord;
+          if (parsed && parsed.id && !byId.has(parsed.id)) {
+            byId.set(parsed.id, parsed);
+          }
+        } catch {}
+      }
+    }
+  } catch {}
+  return Array.from(byId.values())
+    .sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0))
+    .slice(0, Math.max(1, limit));
+}
+
+/**
  * Kills all active Blender child processes, updates their status to cancelled,
  * and flushes state to disk. Used during server shutdown.
  */
