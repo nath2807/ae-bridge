@@ -1,0 +1,61 @@
+{
+  "id": "animatedStatCounter",
+  "name": "KPI Stat Counter Card",
+  "description": "High-impact editorial KPI card featuring oversized metric figure, unit badge, and explanatory caption.",
+  "tags": ["kpi", "stat", "data", "infographic", "card"],
+  "parameters": {
+    "METRIC": "10.4X",
+    "UNIT": "RENDER THROUGHPUT",
+    "CAPTION": "GPU-accelerated motion graphics pipeline"
+  },
+  "sceneGraph": {
+    "version": "2.0",
+    "comp": {
+      "name": "KPI_Stat_Counter",
+      "width": 1920,
+      "height": 1080,
+      "duration": 6,
+      "frameRate": 30,
+      "pixelAspect": 1,
+      "bgColor": [0.04, 0.045, 0.06]
+    },
+    "layers": [
+      {
+        "index": 1,
+        "name": "Stat_Metric",
+        "type": "text",
+        "inPoint": 0,
+        "outPoint": 6,
+        "transform": { "position": [960, 515], "scale": [100, 100], "opacity": 100 },
+        "text": { "content": "{{METRIC}}", "fontSize": 168, "fillColor": [0.35, 0.92, 0.68] }
+      },
+      {
+        "index": 2,
+        "name": "Stat_Unit",
+        "type": "text",
+        "inPoint": 0,
+        "outPoint": 6,
+        "transform": { "position": [960, 605], "scale": [100, 100], "opacity": 92 },
+        "text": { "content": "{{UNIT}}", "fontSize": 32, "fillColor": [0.95, 0.96, 0.98] }
+      },
+      {
+        "index": 3,
+        "name": "Stat_Caption",
+        "type": "text",
+        "inPoint": 0,
+        "outPoint": 6,
+        "transform": { "position": [960, 660], "scale": [100, 100], "opacity": 70 },
+        "text": { "content": "{{CAPTION}}", "fontSize": 26, "fillColor": [0.68, 0.72, 0.8] }
+      },
+      {
+        "index": 4,
+        "name": "Stat_Card_Surface",
+        "type": "solid",
+        "inPoint": 0,
+        "outPoint": 6,
+        "transform": { "position": [960, 540], "scale": [100, 100], "opacity": 90 },
+        "solid": { "color": [0.08, 0.1, 0.14], "width": 840, "height": 420 }
+      }
+    ]
+  }
+}

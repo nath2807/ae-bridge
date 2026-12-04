@@ -3,9 +3,9 @@
 > Auto-generated directly from the `ae-bridge` tool registry (`server/src/tools/registry.ts` + `server/src/tools/toolsets.ts`).
 > Do not edit manually — run `npm --prefix server run docs:tools` (or `npm --prefix server run docs`) to regenerate.
 
-Complete reference for all **231 MCP tools** organized across **12 domain toolsets**:
-- **Read-Only**: 65 tools
-- **Mutating**: 147 tools
+Complete reference for all **236 MCP tools** organized across **12 domain toolsets**:
+- **Read-Only**: 67 tools
+- **Mutating**: 150 tools
 - **Mutating (Destructive)**: 19 tools
 
 ## Toolset Selection (`AE_BRIDGE_TOOLSETS`)
@@ -23,11 +23,11 @@ Control which toolsets are exposed to MCP clients via the `AE_BRIDGE_TOOLSETS` e
 | Toolset | Default | Tools | Read-Only | Mutating | Destructive | Description |
 |---|:---:|---:|---:|---:|---:|---|
 | [`core`](#toolset-core) | Yes | 9 | 6 | 1 | 2 | Bridge connectivity diagnostics, tool discovery (list_toolsets, ae_search_tools, ae_list_profiles), batching, undo, and raw ExtendScript fallback. |
-| [`project`](#toolset-project) | Yes | 47 | 15 | 25 | 7 | Project lifecycle, checkpoints, footage/asset management, compositions, social aspect-ratio variants, scene graph import/export, and Director workflows (brand kits, styles, storyboards, recipes). |
+| [`project`](#toolset-project) | Yes | 50 | 16 | 27 | 7 | Project lifecycle, checkpoints, footage/asset management, compositions, social aspect-ratio variants, scene graph import/export, and Director workflows (brand kits, styles, storyboards, recipes). |
 | [`layers`](#toolset-layers) | Yes | 18 | 2 | 14 | 2 | Solid/null layer creation, layer switches, transforms, stacking order, and timeline editing (trim, split, sequence, ripple delete, fit, EDL assembly). |
 | [`text`](#toolset-text) | Yes | 12 | 3 | 9 | 0 | Text layers, title cards, lower thirds, text animators, audio transcription, and kinetic captions. |
 | [`shapes`](#toolset-shapes) | Yes | 7 | 1 | 5 | 1 | Vector shape layers, parametric primitives, Bezier paths, shape operators, and layer masks. |
-| [`effects`](#toolset-effects) | Yes | 19 | 4 | 13 | 2 | Native effects, Lumetri color grading, LUTs, cinematic look stacks, distortions, optical light effects, particle systems, procedural backgrounds, and compositing finish passes. |
+| [`effects`](#toolset-effects) | Yes | 21 | 5 | 14 | 2 | Native effects, Lumetri color grading, LUTs, cinematic look stacks, distortions, optical light effects, particle systems, procedural backgrounds, and compositing finish passes. |
 | [`animation`](#toolset-animation) | Yes | 25 | 5 | 19 | 1 | Property introspection, keyframes, expressions, motion presets, easing curves, layer staggering, expression controls/rigs, transitions, and time remapping/speed ramping. |
 | [`3D`](#toolset-3d) | Opt-in | 24 | 2 | 22 | 0 | 3D renderers, layer extrusion, PBR materials, 3D model import, 3D primitives, cameras/rigs/DoF, lighting rigs, environment lights, and preset 3D scenes. |
 | [`render`](#toolset-render) | Yes | 22 | 6 | 14 | 2 | AME/Render Queue rendering, non-blocking headless aerender jobs, frame/GIF export, draft/final quality presets, Essential Graphics, MOGRTs, and CSV batch versioning. |
@@ -144,7 +144,7 @@ Undo the last action (or multiple actions) in After Effects.
 
 **Project, Comps & Media** — Project lifecycle, checkpoints, footage/asset management, compositions, social aspect-ratio variants, scene graph import/export, and Director workflows (brand kits, styles, storyboards, recipes).
 
-**Default Enabled**: Yes · **Tools**: 47
+**Default Enabled**: Yes · **Tools**: 50
 
 | Tool | Classification | Description |
 |---|---|---|
@@ -195,6 +195,9 @@ Undo the last action (or multiple actions) in After Effects.
 | [`ae_set_active_style`](#ae_set_active_style) | Mutating | Set the globally active design style used across storyboards, titles, motion curves, and finishing passes. Persisted in ~/.ae-bridge/state.json. |
 | [`ae_export_scene_graph`](#ae_export_scene_graph) | Read-Only | Export an entire After Effects composition into a clean, portable JSON scene graph (comp settings, layer stack, types, transforms, text styles, solids, effects, and parenting relationships). |
 | [`ae_apply_scene_graph`](#ae_apply_scene_graph) | Mutating | Construct or reconstruct a composition from a portable JSON scene graph schema inside a single undo group. |
+| [`ae_list_components`](#ae_list_components) | Read-Only | List reusable motion graphics components available in the built-in AE Bridge library (hudCallout, cinematicTitleLockup, animatedStatCounter, glassCardOverlay) and user-saved components in ~/.ae-bridge/components. |
+| [`ae_save_component`](#ae_save_component) | Mutating | Export an After Effects composition into a reusable, parameterized component JSON file stored in ~/.ae-bridge/components for one-click reuse across future projects. |
+| [`ae_insert_component`](#ae_insert_component) | Mutating | Instantiate a built-in or user-saved reusable motion graphics component into After Effects with customizable {{TOKEN}} text/parameter overrides. |
 
 ### `ae_create_comp`
 
@@ -725,6 +728,44 @@ Construct or reconstruct a composition from a portable JSON scene graph schema i
 | Parameter | Type | Required | Description | Default |
 |---|---|---|---|---|
 | `scene` | `object` | **Yes** | Scene graph payload describing the composition and its layers | - |
+
+### `ae_list_components`
+
+**Toolset**: `project` · **Classification**: Read-Only · **Category**: Studio Preset Vault & Components
+
+List reusable motion graphics components available in the built-in AE Bridge library (hudCallout, cinematicTitleLockup, animatedStatCounter, glassCardOverlay) and user-saved components in ~/.ae-bridge/components.
+
+| Parameter | Type | Required | Description | Default |
+|---|---|---|---|---|
+| `search` | `string` | No | Optional case-insensitive filter across ID, name, description, or tags | - |
+| `source` | `"all" \| "builtin" \| "user"` | No | Filter by component source | `all` |
+
+### `ae_save_component`
+
+**Toolset**: `project` · **Classification**: Mutating · **Category**: Studio Preset Vault & Components
+
+Export an After Effects composition into a reusable, parameterized component JSON file stored in ~/.ae-bridge/components for one-click reuse across future projects.
+
+| Parameter | Type | Required | Description | Default |
+|---|---|---|---|---|
+| `compRef` | `object` | No | Reference to a composition (by ID or name). If omitted, the active composition is used. | - |
+| `name` | `string` | **Yes** | Component identifier / slug (e.g. 'brandLowerThird', 'clientOpener') | - |
+| `title` | `string` | No | Human-readable component display title | - |
+| `description` | `string` | No | Short description of the component | `` |
+| `tags` | `array` | No | Search tags for the component library | `` |
+| `parameters` | `object` | No | Optional default placeholder values (e.g. { TITLE: 'Hello' }) | - |
+
+### `ae_insert_component`
+
+**Toolset**: `project` · **Classification**: Mutating · **Category**: Studio Preset Vault & Components
+
+Instantiate a built-in or user-saved reusable motion graphics component into After Effects with customizable {{TOKEN}} text/parameter overrides.
+
+| Parameter | Type | Required | Description | Default |
+|---|---|---|---|---|
+| `name` | `string` | **Yes** | Component ID ('hudCallout', 'cinematicTitleLockup', 'animatedStatCounter', 'glassCardOverlay', or a user-saved component ID) | - |
+| `compName` | `string` | No | Optional custom name for the created After Effects composition | - |
+| `overrides` | `object` | No | Key-value overrides for component placeholders (e.g. { TITLE: 'LAUNCH DAY', SUBTITLE: 'Q4 Keynote' }) | - |
 
 ---
 
@@ -1416,7 +1457,7 @@ Add and configure a Shape Layer path operator (trim, repeater, merge, wiggle, of
 
 **Effects, Color & Finishing** — Native effects, Lumetri color grading, LUTs, cinematic look stacks, distortions, optical light effects, particle systems, procedural backgrounds, and compositing finish passes.
 
-**Default Enabled**: Yes · **Tools**: 19
+**Default Enabled**: Yes · **Tools**: 21
 
 | Tool | Classification | Description |
 |---|---|---|
@@ -1439,6 +1480,8 @@ Add and configure a Shape Layer path operator (trim, repeater, merge, wiggle, of
 | [`ae_add_light_effect`](#ae_add_light_effect) | Mutating | Add cinematic volumetric light rays, optical lens flares, metallic light sweeps, god rays, or radial shines ('lightRays', 'lensFlare', 'lightSweep', 'godRays', 'shine'). |
 | [`ae_finish_pass`](#ae_finish_pass) | Mutating | Apply a high-end compositing finishing pass on top of a composition in a toggleable 'FINISH' group (depth haze, light wrap, bloom & glow, chromatic aberration, film grain matched to resolution, vignette, color grade matching style palette, optional halation and anamorphic streak flare, foreground dust particles and background atmosphere). |
 | [`ae_remove_finish_pass`](#ae_remove_finish_pass) | Mutating (Destructive) | Remove all finishing pass adjustment layers, particles, and controllers from a composition. |
+| [`ae_list_presets`](#ae_list_presets) | Read-Only | List curated built-in studio effect presets (Glassmorphism, Neon Tube Glow, Kodak 2383 Film, VHS CRT, Liquid Chrome, Editorial Polish) plus any discovered .ffx presets in ~/.ae-bridge/presets or a custom directory. |
+| [`ae_apply_studio_preset`](#ae_apply_studio_preset) | Mutating | Apply a curated studio preset from the AE Bridge Preset Vault (or a matching .ffx file from ~/.ae-bridge/presets) onto a layer with optional intensity scaling. |
 
 ### `ae_list_installed_effects`
 
@@ -1677,6 +1720,31 @@ Remove all finishing pass adjustment layers, particles, and controllers from a c
 | Parameter | Type | Required | Description | Default |
 |---|---|---|---|---|
 | `compRef` | `object` | No | Reference to a composition (by ID or name). If omitted, the active composition is used. | - |
+
+### `ae_list_presets`
+
+**Toolset**: `effects` · **Classification**: Read-Only · **Category**: Studio Preset Vault & Components
+
+List curated built-in studio effect presets (Glassmorphism, Neon Tube Glow, Kodak 2383 Film, VHS CRT, Liquid Chrome, Editorial Polish) plus any discovered .ffx presets in ~/.ae-bridge/presets or a custom directory.
+
+| Parameter | Type | Required | Description | Default |
+|---|---|---|---|---|
+| `category` | `string` | No | Optional preset category filter ('ui', 'stylize', 'color', 'retro', 'metallic', 'finishing') | - |
+| `search` | `string` | No | Optional case-insensitive keyword filter | - |
+| `extraDir` | `string` | No | Optional additional directory path to scan for .ffx preset files | - |
+
+### `ae_apply_studio_preset`
+
+**Toolset**: `effects` · **Classification**: Mutating · **Category**: Studio Preset Vault & Components
+
+Apply a curated studio preset from the AE Bridge Preset Vault (or a matching .ffx file from ~/.ae-bridge/presets) onto a layer with optional intensity scaling.
+
+| Parameter | Type | Required | Description | Default |
+|---|---|---|---|---|
+| `compRef` | `object` | No | Reference to a composition (by ID or name). If omitted, the active composition is used. | - |
+| `layerRef` | `object` | **Yes** | Target layer to receive the studio preset | - |
+| `preset` | `string` | **Yes** | Studio preset ID ('glassmorphismCard', 'neonTubeGlow', 'kodak2383Film', 'vhsCrtRetro', 'liquidChromeText', 'editorialCleanPolish') or .ffx preset ID | - |
+| `intensity` | `number` | No | Effect intensity multiplier (default 1.0) | `1` |
 
 ---
 

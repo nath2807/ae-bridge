@@ -1,0 +1,70 @@
+{
+  "id": "cinematicTitleLockup",
+  "name": "Cinematic Hero Title Lockup",
+  "description": "Centered feature-film title lockup with eyebrow kicker, bold hero display headline, metallic accent rule, and subtitle.",
+  "tags": ["title", "cinematic", "hero", "lockup", "opener"],
+  "parameters": {
+    "EYEBROW": "AE BRIDGE STUDIO PRESENTS",
+    "TITLE": "HORIZON ZERO",
+    "SUBTITLE": "AN ORIGINAL MOTION PICTURE"
+  },
+  "sceneGraph": {
+    "version": "2.0",
+    "comp": {
+      "name": "Cinematic_Title_Lockup",
+      "width": 1920,
+      "height": 1080,
+      "duration": 8,
+      "frameRate": 30,
+      "pixelAspect": 1,
+      "bgColor": [0.02, 0.025, 0.04]
+    },
+    "layers": [
+      {
+        "index": 1,
+        "name": "Title_Eyebrow",
+        "type": "text",
+        "inPoint": 0,
+        "outPoint": 8,
+        "transform": { "position": [960, 420], "scale": [100, 100], "opacity": 82 },
+        "text": { "content": "{{EYEBROW}}", "fontSize": 28, "fillColor": [0.88, 0.72, 0.36] }
+      },
+      {
+        "index": 2,
+        "name": "Title_Hero",
+        "type": "text",
+        "inPoint": 0,
+        "outPoint": 8,
+        "transform": { "position": [960, 540], "scale": [100, 100], "opacity": 100 },
+        "text": { "content": "{{TITLE}}", "fontSize": 132, "fillColor": [0.98, 0.98, 1.0] }
+      },
+      {
+        "index": 3,
+        "name": "Title_Rule",
+        "type": "solid",
+        "inPoint": 0,
+        "outPoint": 8,
+        "transform": { "position": [960, 608], "scale": [100, 100], "opacity": 92 },
+        "solid": { "color": [0.88, 0.72, 0.36], "width": 360, "height": 4 }
+      },
+      {
+        "index": 4,
+        "name": "Title_Subtitle",
+        "type": "text",
+        "inPoint": 0,
+        "outPoint": 8,
+        "transform": { "position": [960, 668], "scale": [100, 100], "opacity": 84 },
+        "text": { "content": "{{SUBTITLE}}", "fontSize": 34, "fillColor": [0.76, 0.8, 0.88] }
+      },
+      {
+        "index": 5,
+        "name": "BG_Deep_Slate",
+        "type": "solid",
+        "inPoint": 0,
+        "outPoint": 8,
+        "transform": { "position": [960, 540], "scale": [100, 100], "opacity": 100 },
+        "solid": { "color": [0.025, 0.03, 0.05], "width": 1920, "height": 1080 }
+      }
+    ]
+  }
+}

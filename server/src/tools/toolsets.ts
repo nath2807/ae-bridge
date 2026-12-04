@@ -175,7 +175,7 @@ export const TOOL_METADATA: Record<string, ToolMetadata> = {
   list_toolsets: meta("core", true),
   ae_undo: meta("core", false),
 
-  // ---- project (47 tools) ----
+  // ---- project (50 tools) ----
   ae_save_project: meta("project", false),
   ae_open_project: meta("project", false, true),
   ae_new_project: meta("project", false, true),
@@ -223,6 +223,9 @@ export const TOOL_METADATA: Record<string, ToolMetadata> = {
   ae_list_recipes: meta("project", true),
   ae_get_recipe: meta("project", true),
   ae_run_recipe: meta("project", false),
+  ae_list_components: meta("project", true),
+  ae_save_component: meta("project", false),
+  ae_insert_component: meta("project", false),
 
   // ---- layers (18 tools) ----
   ae_add_solid: meta("layers", false),
@@ -267,7 +270,7 @@ export const TOOL_METADATA: Record<string, ToolMetadata> = {
   ae_add_shape_path: meta("shapes", false),
   ae_add_shape_operator: meta("shapes", false),
 
-  // ---- effects (19 tools) ----
+  // ---- effects (21 tools) ----
   ae_list_installed_effects: meta("effects", true),
   ae_add_effect: meta("effects", false),
   ae_set_effect_property: meta("effects", false),
@@ -287,6 +290,8 @@ export const TOOL_METADATA: Record<string, ToolMetadata> = {
   ae_create_background: meta("effects", false),
   ae_finish_pass: meta("effects", false),
   ae_remove_finish_pass: meta("effects", false, true),
+  ae_list_presets: meta("effects", true),
+  ae_apply_studio_preset: meta("effects", false),
 
   // ---- animation (25 tools) ----
   ae_list_properties: meta("animation", true),

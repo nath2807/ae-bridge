@@ -1,0 +1,224 @@
+{
+  "version": "2.0.0",
+  "presets": [
+    {
+      "id": "glassmorphismCard",
+      "name": "Glassmorphism Frosted Card",
+      "category": "ui",
+      "description": "Soft translucent frosted glass panel effect with subtle edge elevation shadow and brightness lift.",
+      "tags": ["glass", "ui", "blur", "card", "modern"],
+      "layerSettings": {
+        "opacity": 88
+      },
+      "effects": [
+        {
+          "effect": "ADBE Gaussian Blur 2",
+          "properties": {
+            "Blurriness": 28,
+            "Repeat Edge Pixels": 1
+          },
+          "scaleProperties": ["Blurriness"]
+        },
+        {
+          "effect": "ADBE Brightness & Contrast 2",
+          "properties": {
+            "Brightness": 14,
+            "Contrast": 8
+          },
+          "scaleProperties": ["Brightness", "Contrast"]
+        },
+        {
+          "effect": "ADBE Drop Shadow",
+          "properties": {
+            "Opacity": 115,
+            "Distance": 18,
+            "Softness": 42
+          },
+          "scaleProperties": ["Softness"]
+        }
+      ]
+    },
+    {
+      "id": "neonTubeGlow",
+      "name": "Dual-Stage Neon Tube Glow",
+      "category": "stylize",
+      "description": "Two-stage hot core + wide atmospheric bloom glow inspired by real gas-discharge neon signage.",
+      "tags": ["neon", "glow", "cyberpunk", "title", "bloom"],
+      "layerSettings": {
+        "blendingMode": "screen"
+      },
+      "effects": [
+        {
+          "effect": "ADBE Glo2",
+          "properties": {
+            "Glow Threshold": 45,
+            "Glow Radius": 18,
+            "Glow Intensity": 1.4
+          },
+          "scaleProperties": ["Glow Intensity"]
+        },
+        {
+          "effect": "ADBE Glo2",
+          "properties": {
+            "Glow Threshold": 25,
+            "Glow Radius": 95,
+            "Glow Intensity": 0.75
+          },
+          "scaleProperties": ["Glow Intensity", "Glow Radius"]
+        }
+      ]
+    },
+    {
+      "id": "kodak2383Film",
+      "name": "Kodak 2383 Cinema Film Print",
+      "category": "color",
+      "description": "Cinematic print-film contrast punch, restrained saturation, optical sharpening, and fine 35mm organic grain.",
+      "tags": ["film", "cinema", "grade", "grain", "kodak"],
+      "effects": [
+        {
+          "effect": "ADBE Brightness & Contrast 2",
+          "properties": {
+            "Brightness": -4,
+            "Contrast": 18
+          },
+          "scaleProperties": ["Contrast"]
+        },
+        {
+          "effect": "ADBE Vibrance",
+          "properties": {
+            "Vibrance": 16,
+            "Saturation": -6
+          },
+          "scaleProperties": ["Vibrance"]
+        },
+        {
+          "effect": "ADBE Unsharp Mask2",
+          "properties": {
+            "Amount": 42,
+            "Radius": 1.4
+          },
+          "scaleProperties": ["Amount"]
+        },
+        {
+          "effect": "ADBE Noise2",
+          "properties": {
+            "Amount of Noise": 4.5,
+            "Use Color Noise": 0
+          },
+          "scaleProperties": ["Amount of Noise"]
+        }
+      ]
+    },
+    {
+      "id": "vhsCrtRetro",
+      "name": "Analog VHS / CRT Retro",
+      "category": "retro",
+      "description": "CRT scanline modulation, horizontal analog softening, and magnetic tape static grain.",
+      "tags": ["vhs", "crt", "retro", "glitch", "analog"],
+      "effects": [
+        {
+          "effect": "ADBE Box Blur2",
+          "properties": {
+            "Blur Radius": 1.6,
+            "Iterations": 2
+          },
+          "scaleProperties": ["Blur Radius"]
+        },
+        {
+          "effect": "ADBE Venetian Blinds",
+          "properties": {
+            "Transition Completion": 12,
+            "Direction": 90,
+            "Width": 6
+          },
+          "scaleProperties": ["Transition Completion"]
+        },
+        {
+          "effect": "ADBE Noise2",
+          "properties": {
+            "Amount of Noise": 11,
+            "Use Color Noise": 1
+          },
+          "scaleProperties": ["Amount of Noise"]
+        }
+      ]
+    },
+    {
+      "id": "liquidChromeText",
+      "name": "Liquid Chrome Specular",
+      "category": "metallic",
+      "description": "High-contrast beveled metallic sheen with specular highlight bloom and grounding contact shadow.",
+      "tags": ["chrome", "metal", "specular", "3d", "title"],
+      "effects": [
+        {
+          "effect": "ADBE Bevel Alpha",
+          "properties": {
+            "Edge Thickness": 4.5,
+            "Light Intensity": 0.85
+          },
+          "scaleProperties": ["Edge Thickness", "Light Intensity"]
+        },
+        {
+          "effect": "ADBE Brightness & Contrast 2",
+          "properties": {
+            "Brightness": 6,
+            "Contrast": 26
+          },
+          "scaleProperties": ["Contrast"]
+        },
+        {
+          "effect": "ADBE Glo2",
+          "properties": {
+            "Glow Threshold": 72,
+            "Glow Radius": 24,
+            "Glow Intensity": 0.9
+          },
+          "scaleProperties": ["Glow Intensity"]
+        },
+        {
+          "effect": "ADBE Drop Shadow",
+          "properties": {
+            "Opacity": 140,
+            "Distance": 14,
+            "Softness": 24
+          },
+          "scaleProperties": ["Softness"]
+        }
+      ]
+    },
+    {
+      "id": "editorialCleanPolish",
+      "name": "Editorial Clean Polish",
+      "category": "finishing",
+      "description": "Subtle agency finishing pass with crisp micro-contrast, soft highlight halation, and balanced saturation.",
+      "tags": ["editorial", "clean", "polish", "corporate", "broadcast"],
+      "effects": [
+        {
+          "effect": "ADBE Unsharp Mask2",
+          "properties": {
+            "Amount": 32,
+            "Radius": 1.2
+          },
+          "scaleProperties": ["Amount"]
+        },
+        {
+          "effect": "ADBE Vibrance",
+          "properties": {
+            "Vibrance": 10,
+            "Saturation": 2
+          },
+          "scaleProperties": ["Vibrance"]
+        },
+        {
+          "effect": "ADBE Glo2",
+          "properties": {
+            "Glow Threshold": 84,
+            "Glow Radius": 36,
+            "Glow Intensity": 0.35
+          },
+          "scaleProperties": ["Glow Intensity"]
+        }
+      ]
+    }
+  ]
+}

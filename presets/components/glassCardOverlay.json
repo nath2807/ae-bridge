@@ -1,0 +1,67 @@
+{
+  "id": "glassCardOverlay",
+  "name": "Frosted Glass Info Card Overlay",
+  "description": "Modern Apple/SaaS-style translucent glassmorphic overlay card with tag pill, heading, and body copy.",
+  "tags": ["glass", "card", "saas", "ui", "overlay"],
+  "parameters": {
+    "TAG": "NEW IN V2.0",
+    "HEADING": "Studio Preset Vault",
+    "BODY": "Drop reusable broadcast components into any timeline in one call."
+  },
+  "sceneGraph": {
+    "version": "2.0",
+    "comp": {
+      "name": "Glass_Card_Overlay",
+      "width": 1920,
+      "height": 1080,
+      "duration": 6,
+      "frameRate": 30,
+      "pixelAspect": 1,
+      "bgColor": [0.05, 0.06, 0.1]
+    },
+    "layers": [
+      {
+        "index": 1,
+        "name": "Glass_Tag",
+        "type": "text",
+        "inPoint": 0,
+        "outPoint": 6,
+        "transform": { "position": [440, 745], "scale": [100, 100], "opacity": 95 },
+        "text": { "content": "{{TAG}}", "fontSize": 22, "fillColor": [0.55, 0.78, 1.0] }
+      },
+      {
+        "index": 2,
+        "name": "Glass_Heading",
+        "type": "text",
+        "inPoint": 0,
+        "outPoint": 6,
+        "transform": { "position": [440, 810], "scale": [100, 100], "opacity": 100 },
+        "text": { "content": "{{HEADING}}", "fontSize": 52, "fillColor": [1.0, 1.0, 1.0] }
+      },
+      {
+        "index": 3,
+        "name": "Glass_Body",
+        "type": "text",
+        "inPoint": 0,
+        "outPoint": 6,
+        "transform": { "position": [440, 868], "scale": [100, 100], "opacity": 82 },
+        "text": { "content": "{{BODY}}", "fontSize": 26, "fillColor": [0.82, 0.86, 0.94] }
+      },
+      {
+        "index": 4,
+        "name": "Glass_Surface",
+        "type": "solid",
+        "inPoint": 0,
+        "outPoint": 6,
+        "transform": { "position": [760, 810], "scale": [100, 100], "opacity": 80 },
+        "solid": { "color": [0.12, 0.16, 0.24], "width": 720, "height": 230 },
+        "effects": [
+          {
+            "matchName": "ADBE Drop Shadow",
+            "properties": { "Opacity": 110, "Distance": 18, "Softness": 44 }
+          }
+        ]
+      }
+    ]
+  }
+}

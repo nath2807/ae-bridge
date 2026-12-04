@@ -1,0 +1,70 @@
+{
+  "id": "hudCallout",
+  "name": "HUD Telemetry Callout",
+  "description": "Broadcast/sci-fi technical telemetry callout overlay with label, primary metric readout, accent bar, and subtext.",
+  "tags": ["hud", "callout", "tech", "overlay", "telemetry"],
+  "parameters": {
+    "LABEL": "SYSTEM STATUS",
+    "VALUE": "99.8% NOMINAL",
+    "SUBTEXT": "TELEMETRY LOCK // CH-04"
+  },
+  "sceneGraph": {
+    "version": "2.0",
+    "comp": {
+      "name": "HUD_Callout_Component",
+      "width": 1920,
+      "height": 1080,
+      "duration": 6,
+      "frameRate": 30,
+      "pixelAspect": 1,
+      "bgColor": [0.03, 0.05, 0.08]
+    },
+    "layers": [
+      {
+        "index": 1,
+        "name": "HUD_Label",
+        "type": "text",
+        "inPoint": 0,
+        "outPoint": 6,
+        "transform": { "position": [380, 445], "scale": [100, 100], "opacity": 90 },
+        "text": { "content": "{{LABEL}}", "fontSize": 26, "fillColor": [0.22, 0.85, 0.98] }
+      },
+      {
+        "index": 2,
+        "name": "HUD_Value",
+        "type": "text",
+        "inPoint": 0,
+        "outPoint": 6,
+        "transform": { "position": [380, 515], "scale": [100, 100], "opacity": 100 },
+        "text": { "content": "{{VALUE}}", "fontSize": 64, "fillColor": [0.96, 0.98, 1.0] }
+      },
+      {
+        "index": 3,
+        "name": "HUD_Subtext",
+        "type": "text",
+        "inPoint": 0,
+        "outPoint": 6,
+        "transform": { "position": [380, 565], "scale": [100, 100], "opacity": 72 },
+        "text": { "content": "{{SUBTEXT}}", "fontSize": 22, "fillColor": [0.68, 0.78, 0.88] }
+      },
+      {
+        "index": 4,
+        "name": "HUD_Accent_Bar",
+        "type": "solid",
+        "inPoint": 0,
+        "outPoint": 6,
+        "transform": { "position": [350, 505], "scale": [100, 100], "opacity": 100 },
+        "solid": { "color": [0.15, 0.85, 1.0], "width": 8, "height": 170 }
+      },
+      {
+        "index": 5,
+        "name": "HUD_Panel_Backdrop",
+        "type": "solid",
+        "inPoint": 0,
+        "outPoint": 6,
+        "transform": { "position": [620, 505], "scale": [100, 100], "opacity": 78 },
+        "solid": { "color": [0.06, 0.09, 0.14], "width": 580, "height": 190 }
+      }
+    ]
+  }
+}

@@ -148,6 +148,9 @@ const LOCAL_ONLY_TOOLS = new Set<string>([
   "ae_list_recipes",
   "ae_get_recipe",
   "ae_storyboard_schema",
+  // Studio Preset Vault & Components local catalogs
+  "ae_list_presets",
+  "ae_list_components",
   // Blender CLI/local tools
   "blender_status",
   "blender_set_path",
@@ -550,6 +553,19 @@ describe("Exhaustive Mocked Dispatcher Suite for Every Registered MCP Tool", () 
       ae_apply_preset: {
         layerRef: { index: 1 },
         presetPath: samplePresetPath
+      },
+      ae_apply_studio_preset: {
+        layerRef: { index: 1 },
+        preset: "neonTubeGlow",
+        intensity: 1.0
+      },
+      ae_save_component: {
+        name: "testSavedComponent",
+        description: "Hermetic test component"
+      },
+      ae_insert_component: {
+        name: "hudCallout",
+        overrides: { LABEL: "TEST", VALUE: "100%" }
       },
       ae_update_effect: {
         layerRef: { index: 1 },
