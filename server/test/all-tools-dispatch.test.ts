@@ -129,8 +129,10 @@ const LOCAL_ONLY_TOOLS = new Set<string>([
   "ae_search_tools",
   "ae_list_profiles",
   "list_toolsets",
-  // Local disk/sharp/transcript tools
+  // Local disk/sharp/transcript/audio-DSP tools
   "ae_transcribe_audio",
+  "ae_analyze_audio_pcm",
+  "ae_generate_sfx",
   "ae_analyze_reference",
   "ae_create_style_from_reference",
   "ae_render_status",
@@ -173,6 +175,7 @@ describe("Exhaustive Mocked Dispatcher Suite for Every Registered MCP Tool", () 
   let sampleRefImagePath: string;
   let sampleModelPath: string;
   let samplePresetPath: string;
+  let sampleWavPath: string;
   let blenderRenderDir: string;
 
   let server: McpServer;
@@ -227,6 +230,29 @@ describe("Exhaustive Mocked Dispatcher Suite for Every Registered MCP Tool", () 
 
     samplePresetPath = path.join(tmpRoot, "sample_preset.ffx");
     fs.writeFileSync(samplePresetPath, "MOCK_FFX_PRESET", "utf-8");
+
+    // Generate a valid minimal stereo 16-bit WAV fixture for native PCM audio DSP tests
+    sampleWavPath = path.join(tmpRoot, "sample_beat.wav");
+    {
+      const sr = 22050;
+      const frames = 2205;
+      const dataSize = frames * 4;
+      const wav = Buffer.alloc(44 + dataSize);
+      wav.write("RIFF", 0, "ascii");
+      wav.writeUInt32LE(36 + dataSize, 4);
+      wav.write("WAVE", 8, "ascii");
+      wav.write("fmt ", 12, "ascii");
+      wav.writeUInt32LE(16, 16);
+      wav.writeUInt16LE(1, 20);
+      wav.writeUInt16LE(2, 22);
+      wav.writeUInt32LE(sr, 24);
+      wav.writeUInt32LE(sr * 4, 28);
+      wav.writeUInt16LE(4, 32);
+      wav.writeUInt16LE(16, 34);
+      wav.write("data", 36, "ascii");
+      wav.writeUInt32LE(dataSize, 40);
+      fs.writeFileSync(sampleWavPath, wav);
+    }
 
     // Prepare mock Blender directories & artifacts
     blenderRenderDir = path.join(tmpRoot, "blender-render");
@@ -435,6 +461,20 @@ describe("Exhaustive Mocked Dispatcher Suite for Every Registered MCP Tool", () 
     const overrides: Record<string, Record<string, unknown>> = {
       ae_transcribe_audio: {
         rawTranscript: "1\n00:00:00,500 --> 00:00:02,000\nHello AE Bridge"
+      },
+      ae_analyze_audio_pcm: {
+        filePath: sampleWavPath,
+        applyMarkers: false
+      },
+      ae_generate_sfx: {
+        type: "hit",
+        duration: 0.2,
+        outputDir: path.join(tmpRoot, "sfx")
+      },
+      ae_spot_sfx: {
+        autoDetect: false,
+        cues: [{ time: 1.0, type: "hit", levelDb: -6 }],
+        outputDir: path.join(tmpRoot, "sfx")
       },
       ae_batch_csv_replace: {
         csvData: "id,Title,Accent\nv1,Hello,#FF0000\nv2,World,#00FF00"

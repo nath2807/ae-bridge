@@ -760,6 +760,144 @@
         });
     }
 
+    // 10. ae_detect_comp_impact_cues (read-only helper for auto SFX spotting)
+    function detectCompImpactCues(params) {
+        params = params || {};
+        var comp = findComp(params.compRef);
+        var cues = [];
+        var maxCues = (params.maxCues && Number(params.maxCues) > 0) ? Math.min(40, Number(params.maxCues)) : 20;
+
+        for (var i = 1; i <= comp.numLayers; i++) {
+            var l = comp.layer(i);
+            if (!l || !l.enabled) continue;
+            if (l instanceof CameraLayer || l instanceof LightLayer) continue;
+            if (l.nullLayer || l.adjustmentLayer) continue;
+            var lName = l.name || ("Layer " + i);
+            if (lName.indexOf("FINISH") === 0 || lName.indexOf("BG") === 0 || lName.indexOf("SFX_") === 0 || lName.indexOf("Cinema_Bar") === 0 || lName.indexOf("Floor") === 0) {
+                continue;
+            }
+
+            var hasAnim = false;
+            var landingTime = null;
+            var startAnimTime = null;
+            try {
+                var pos = l.transform && l.transform.position;
+                var scl = l.transform && l.transform.scale;
+                if (pos && pos.numKeys >= 2) {
+                    hasAnim = true;
+                    startAnimTime = pos.keyTime(1);
+                    landingTime = pos.keyTime(2);
+                } else if (scl && scl.numKeys >= 2) {
+                    hasAnim = true;
+                    startAnimTime = scl.keyTime(1);
+                    landingTime = scl.keyTime(2);
+                }
+            } catch (eAnim) {}
+
+            if (hasAnim && landingTime !== null) {
+                cues.push({
+                    time: landingTime,
+                    startTime: startAnimTime !== null ? startAnimTime : l.inPoint,
+                    layerName: lName,
+                    layerIndex: l.index,
+                    suggestedType: (l instanceof TextLayer) ? "hit" : "whoosh"
+                });
+            } else if (l.inPoint > 0.05 && l.inPoint < comp.duration) {
+                cues.push({
+                    time: l.inPoint,
+                    startTime: l.inPoint,
+                    layerName: lName,
+                    layerIndex: l.index,
+                    suggestedType: "whoosh"
+                });
+            }
+        }
+
+        cues.sort(function (a, b) { return a.time - b.time; });
+        if (cues.length > maxCues) {
+            cues = cues.slice(0, maxCues);
+        }
+
+        return {
+            compId: comp.id,
+            compName: comp.name,
+            duration: comp.duration,
+            cueCount: cues.length,
+            cues: cues
+        };
+    }
+
+    // 11. ae_spot_sfx_layers (imports synthesized WAVs into an SFX bin and spots them onto the comp)
+    function spotSfxLayers(params) {
+        return withUndo("AE Bridge: ae_spot_sfx", function () {
+            if (!params || !params.items || !(params.items instanceof Array) || params.items.length === 0) {
+                throw new Error("items array is required for ae_spot_sfx_layers.");
+            }
+            var comp = findComp(params.compRef);
+            var sfxFolder = null;
+            for (var f = 1; f <= app.project.numItems; f++) {
+                var it = app.project.items[f];
+                if (it instanceof FolderItem && it.name === "SFX") {
+                    sfxFolder = it;
+                    break;
+                }
+            }
+            if (!sfxFolder) {
+                sfxFolder = app.project.items.addFolder("SFX");
+            }
+
+            var importedCache = {};
+            var placed = [];
+
+            for (var i = 0; i < params.items.length; i++) {
+                var spec = params.items[i];
+                if (!spec || !spec.filePath) continue;
+                var fPath = cleanPath(spec.filePath);
+                var footage = importedCache[fPath] || null;
+                if (!footage) {
+                    var fileObj = new File(fPath);
+                    if (!fileObj.exists) {
+                        throw new Error("SFX WAV file not found: " + fPath);
+                    }
+                    var io = new ImportOptions(fileObj);
+                    footage = app.project.importFile(io);
+                    try { footage.parentFolder = sfxFolder; } catch (eFld) {}
+                    importedCache[fPath] = footage;
+                }
+
+                var audioLayer = comp.layers.add(footage);
+                var cueTime = Number(spec.startTime !== undefined ? spec.startTime : spec.time) || 0;
+                if (cueTime < 0) cueTime = 0;
+                audioLayer.startTime = cueTime;
+                audioLayer.name = spec.name ? String(spec.name) : ("SFX_" + (spec.type || "cue") + "_" + (i + 1));
+
+                var levelDb = (spec.levelDb !== undefined && !isNaN(Number(spec.levelDb))) ? Number(spec.levelDb) : -6;
+                try {
+                    var audioLevels = audioLayer.property("ADBE Audio Group").property("ADBE Audio Levels");
+                    if (audioLevels) {
+                        audioLevels.setValue([levelDb, levelDb]);
+                    }
+                } catch (eLvl) {}
+
+                placed.push({
+                    layerIndex: audioLayer.index,
+                    layerName: audioLayer.name,
+                    type: spec.type || "sfx",
+                    startTime: audioLayer.startTime,
+                    levelDb: levelDb,
+                    filePath: fPath
+                });
+            }
+
+            return {
+                compId: comp.id,
+                compName: comp.name,
+                placedCount: placed.length,
+                layers: placed
+            };
+        });
+    }
+
     // Register on aeBridge.handlers
     var h = $.global.aeBridge.handlers;
     h.ae_set_audio_level = setAudioLevel;
@@ -780,4 +918,6 @@
     h.removeMarkers = removeMarkers;
     h.ae_cut_to_markers = cutToMarkers;
     h.cutToMarkers = cutToMarkers;
+    h.ae_detect_comp_impact_cues = detectCompImpactCues;
+    h.ae_spot_sfx_layers = spotSfxLayers;
 })();

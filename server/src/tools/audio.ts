@@ -1,7 +1,9 @@
 import { z } from "zod";
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { callAE } from "../bridge.js";
-import { requireDestructiveConfirm } from "../utils/toolSafety.js";
+import { requireDestructiveConfirm, validateAllowedPath } from "../utils/toolSafety.js";
+import { decodeAudioFileToPcm, analyzePcmBuffer } from "../audio/dsp.js";
+import { SFX_TYPES, generateSfxWavFile, type SfxType } from "../audio/sfx.js";
 import { compRefSchema, layerRefSchema, toolSuccess, toolError } from "./schemas.js";
 
 function createAudioLevelDbSchema() {
@@ -256,6 +258,185 @@ export function registerAudioTools(server: McpServer): void {
       try {
         const result = await callAE("ae_cut_to_markers", params);
         return toolSuccess(result);
+      } catch (err) {
+        return toolError(err);
+      }
+    }
+  );
+
+  // 10. ae_analyze_audio_pcm (v2.0 locale-independent native PCM/FFT audio DSP)
+  server.tool(
+    "ae_analyze_audio_pcm",
+    "Locale-independent native PCM/FFT audio analysis (WAV natively, or MP3/M4A/AAC/MP4 via FFmpeg). Extracts exact BPM, beat timestamps, major drop instants, and sub-bass/mid/high frequency band curves without relying on After Effects UI menu strings. Optionally writes beat markers into a composition.",
+    {
+      filePath: z.string().min(1).describe("Absolute path to the audio or video file to analyze (.wav natively, or .mp3/.m4a/.mp4 via FFmpeg)"),
+      sensitivity: z.number().min(0.05).max(1).optional().default(0.5).describe("Onset detection sensitivity 0.05-1.0 (default 0.5)"),
+      minGapSec: z.number().min(0.08).max(5).optional().default(0.22).describe("Minimum spacing between detected beats in seconds (default 0.22)"),
+      maxCurvePoints: z.number().int().min(10).max(600).optional().default(120).describe("Maximum frequency-band curve samples to return (default 120)"),
+      applyMarkers: z.boolean().optional().default(false).describe("When true, automatically adds detected beat markers to compRef via ae_add_markers"),
+      compRef: compRefSchema.optional()
+    },
+    async (params) => {
+      try {
+        const safePath = validateAllowedPath(params.filePath);
+        const pcm = await decodeAudioFileToPcm(safePath);
+        const analysis = analyzePcmBuffer(pcm, safePath, {
+          sensitivity: params.sensitivity,
+          minGapSec: params.minGapSec,
+          maxCurvePoints: params.maxCurvePoints
+        });
+
+        let markersApplied: unknown = null;
+        if (params.applyMarkers && analysis.beats.length > 0) {
+          const dropSet = new Set(analysis.drops.map((d) => d.time));
+          const markers = analysis.beats.map((b, idx) => ({
+            time: b.time,
+            comment: dropSet.has(b.time) ? `Drop ${idx + 1}` : `Beat ${idx + 1}`
+          }));
+          markersApplied = await callAE("ae_add_markers", {
+            compRef: params.compRef,
+            markers
+          });
+        }
+
+        return toolSuccess({
+          ...analysis,
+          beatCount: analysis.beats.length,
+          dropCount: analysis.drops.length,
+          markersApplied
+        });
+      } catch (err) {
+        return toolError(err);
+      }
+    }
+  );
+
+  // 11. ae_generate_sfx (v2.0 zero-dependency procedural cinema sound effect synthesizer)
+  server.tool(
+    "ae_generate_sfx",
+    "Synthesize a broadcast-quality 48kHz stereo 16-bit WAV cinema sound effect ('subDrop', 'whoosh', 'riser', 'hit', 'click', 'shimmer') directly to disk with zero external dependencies.",
+    {
+      type: z.enum(SFX_TYPES).describe("Procedural SFX archetype ('subDrop', 'whoosh', 'riser', 'hit', 'click', 'shimmer')"),
+      duration: z.number().min(0.05).max(8).optional().describe("Optional duration in seconds"),
+      outputDir: z.string().optional().describe("Optional output directory (defaults to $AE_BRIDGE_HOME/sfx)"),
+      fileName: z.string().optional().describe("Optional output filename (.wav)"),
+      seed: z.number().int().optional().describe("Optional deterministic PRNG seed")
+    },
+    async (params) => {
+      try {
+        let safeOutDir = params.outputDir;
+        if (safeOutDir) {
+          safeOutDir = validateAllowedPath(safeOutDir);
+        }
+        const generated = generateSfxWavFile(params.type as SfxType, {
+          outputDir: safeOutDir,
+          fileName: params.fileName,
+          duration: params.duration,
+          seed: params.seed
+        });
+        return toolSuccess(generated);
+      } catch (err) {
+        return toolError(err);
+      }
+    }
+  );
+
+  // 12. ae_spot_sfx (v2.0 automated sound-design spotting onto After Effects comp timelines)
+  server.tool(
+    "ae_spot_sfx",
+    "Automatically generate and spot synchronized procedural cinema sound effects ('subDrop', 'whoosh', 'riser', 'hit', 'click', 'shimmer') onto an After Effects composition timeline—either from explicit cues or automatically detected from animated layer landings/entrances.",
+    {
+      compRef: compRefSchema.optional(),
+      autoDetect: z.boolean().optional().default(true).describe("When true and cues are omitted, scans animated layers in the comp to auto-detect impact/entrance timestamps"),
+      cues: z.array(
+        z.object({
+          time: z.number().min(0).describe("Target visual impact timestamp in seconds"),
+          type: z.enum(SFX_TYPES).describe("SFX preset type"),
+          levelDb: z.number().min(-60).max(12).optional().default(-6).describe("Audio level in dB (default -6 dB)"),
+          duration: z.number().min(0.05).max(8).optional().describe("Optional SFX duration override in seconds"),
+          name: z.string().optional().describe("Optional custom layer name")
+        })
+      ).optional().describe("Explicit SFX cue list. If omitted and autoDetect=true, cues are discovered from comp animations."),
+      defaultLevelDb: z.number().min(-60).max(12).optional().default(-6).describe("Default audio gain in dB for auto-detected cues (default -6 dB)"),
+      maxAutoCues: z.number().int().min(1).max(40).optional().default(16).describe("Maximum number of auto-detected cues to spot (default 16)"),
+      outputDir: z.string().optional().describe("Optional directory for generated WAV files (defaults to $AE_BRIDGE_HOME/sfx)")
+    },
+    async (params) => {
+      try {
+        let safeOutDir = params.outputDir;
+        if (safeOutDir) {
+          safeOutDir = validateAllowedPath(safeOutDir);
+        }
+
+        let cueList = params.cues ? [...params.cues] : [];
+        let autoDetectedFromComp = false;
+
+        if (cueList.length === 0 && params.autoDetect !== false) {
+          const detected = (await callAE("ae_detect_comp_impact_cues", {
+            compRef: params.compRef,
+            maxCues: params.maxAutoCues ?? 16
+          })) as { cues?: Array<{ time: number; layerName: string; suggestedType: SfxType }> };
+
+          autoDetectedFromComp = true;
+          const rawCues = Array.isArray(detected?.cues) ? detected.cues : [];
+          cueList = rawCues.map((c, idx) => ({
+            time: c.time,
+            type: (SFX_TYPES.includes(c.suggestedType) ? c.suggestedType : "hit") as SfxType,
+            levelDb: params.defaultLevelDb ?? -6,
+            name: `SFX_${c.suggestedType || "hit"}_${idx + 1}_${c.layerName}`.slice(0, 48)
+          }));
+        }
+
+        if (cueList.length === 0) {
+          return toolSuccess({
+            autoDetectedFromComp,
+            placedCount: 0,
+            message: "No explicit cues provided and no animated impact cues detected in the composition.",
+            layers: []
+          });
+        }
+
+        // Synthesize unique WAV per (type, duration) so AE reuses identical footage items cleanly
+        const synthCache = new Map<string, ReturnType<typeof generateSfxWavFile>>();
+        const spotItems = cueList.map((cue, idx) => {
+          const cacheKey = `${cue.type}:${cue.duration ?? "default"}`;
+          let wav = synthCache.get(cacheKey);
+          if (!wav) {
+            wav = generateSfxWavFile(cue.type, {
+              outputDir: safeOutDir,
+              fileName: `ae_bridge_${cue.type}_${cue.duration ?? "std"}.wav`,
+              duration: cue.duration,
+              seed: 1000 + idx * 73
+            });
+            synthCache.set(cacheKey, wav);
+          }
+          // Align the SFX's peak impact instant directly to the target visual cue time
+          const alignedStart = Math.max(0, Number((cue.time - wav.peakTimeOffset).toFixed(4)));
+          return {
+            filePath: wav.filePath,
+            time: cue.time,
+            startTime: alignedStart,
+            type: cue.type,
+            levelDb: cue.levelDb ?? params.defaultLevelDb ?? -6,
+            name: cue.name || `SFX_${cue.type}_${idx + 1}`
+          };
+        });
+
+        const placed = await callAE("ae_spot_sfx_layers", {
+          compRef: params.compRef,
+          items: spotItems
+        });
+
+        return toolSuccess({
+          autoDetectedFromComp,
+          synthesizedFiles: Array.from(synthCache.values()).map((w) => ({
+            type: w.type,
+            filePath: w.filePath,
+            duration: w.duration,
+            peakTimeOffset: w.peakTimeOffset
+          })),
+          placement: placed
+        });
       } catch (err) {
         return toolError(err);
       }

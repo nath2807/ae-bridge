@@ -3,9 +3,9 @@
 > Auto-generated directly from the `ae-bridge` tool registry (`server/src/tools/registry.ts` + `server/src/tools/toolsets.ts`).
 > Do not edit manually — run `npm --prefix server run docs:tools` (or `npm --prefix server run docs`) to regenerate.
 
-Complete reference for all **225 MCP tools** organized across **12 domain toolsets**:
+Complete reference for all **228 MCP tools** organized across **12 domain toolsets**:
 - **Read-Only**: 64 tools
-- **Mutating**: 142 tools
+- **Mutating**: 145 tools
 - **Mutating (Destructive)**: 19 tools
 
 ## Toolset Selection (`AE_BRIDGE_TOOLSETS`)
@@ -31,7 +31,7 @@ Control which toolsets are exposed to MCP clients via the `AE_BRIDGE_TOOLSETS` e
 | [`animation`](#toolset-animation) | Yes | 25 | 5 | 19 | 1 | Property introspection, keyframes, expressions, motion presets, easing curves, layer staggering, expression controls/rigs, transitions, and time remapping/speed ramping. |
 | [`3D`](#toolset-3d) | Opt-in | 23 | 2 | 21 | 0 | 3D renderers, layer extrusion, PBR materials, 3D model import, 3D primitives, cameras/rigs/DoF, lighting rigs, environment lights, and preset 3D scenes. |
 | [`render`](#toolset-render) | Yes | 22 | 6 | 14 | 2 | AME/Render Queue rendering, non-blocking headless aerender jobs, frame/GIF export, draft/final quality presets, Essential Graphics, MOGRTs, and CSV batch versioning. |
-| [`audio`](#toolset-audio) | Opt-in | 11 | 2 | 8 | 1 | Audio gain, fades, dialogue ducking, audio-to-keyframes, composition/layer markers, beat detection, and audio-reactive visualizers. |
+| [`audio`](#toolset-audio) | Opt-in | 14 | 2 | 11 | 1 | Audio gain, fades, dialogue ducking, audio-to-keyframes, composition/layer markers, beat detection, and audio-reactive visualizers. |
 | [`qa`](#toolset-qa) | Yes | 15 | 13 | 2 | 0 | Automated QA diagnostics, bounding boxes, timeline summaries, preview frames/contact sheets, computer vision optical metrics, and reference palette matching. |
 | [`blender`](#toolset-blender) | Opt-in | 17 | 5 | 11 | 1 | Headless Blender photoreal 3D rendering, SceneSpec validation, Poly Haven HDRIs, and Blender-to-AE depth/camera synchronization. |
 
@@ -2722,7 +2722,7 @@ Switch After Effects render quality mode between 'draft' (8bpc, 1/2 resolution f
 
 **Audio & Markers** — Audio gain, fades, dialogue ducking, audio-to-keyframes, composition/layer markers, beat detection, and audio-reactive visualizers.
 
-**Default Enabled**: No (opt-in via `AE_BRIDGE_TOOLSETS`) · **Tools**: 11
+**Default Enabled**: No (opt-in via `AE_BRIDGE_TOOLSETS`) · **Tools**: 14
 
 | Tool | Classification | Description |
 |---|---|---|
@@ -2735,6 +2735,9 @@ Switch After Effects render quality mode between 'draft' (8bpc, 1/2 resolution f
 | [`ae_list_markers`](#ae_list_markers) | Read-Only | Read-only listing of all markers on a composition (default) or specific layer, returning index, time, duration, comment, chapter, url, frameTarget, cuePointName, and MarkerValue parameters. |
 | [`ae_remove_markers`](#ae_remove_markers) | Mutating (Destructive) | Destructively remove markers from a composition or specific layer by 1-based indices, inclusive time range (startTime/endTime), or all=true. Requires confirm=true. |
 | [`ae_cut_to_markers`](#ae_cut_to_markers) | Mutating | Automatically snap and sequence an array of video clips to composition markers (rhythm/beat synchronization). |
+| [`ae_analyze_audio_pcm`](#ae_analyze_audio_pcm) | Mutating | Locale-independent native PCM/FFT audio analysis (WAV natively, or MP3/M4A/AAC/MP4 via FFmpeg). Extracts exact BPM, beat timestamps, major drop instants, and sub-bass/mid/high frequency band curves without relying on After Effects UI menu strings. Optionally writes beat markers into a composition. |
+| [`ae_generate_sfx`](#ae_generate_sfx) | Mutating | Synthesize a broadcast-quality 48kHz stereo 16-bit WAV cinema sound effect ('subDrop', 'whoosh', 'riser', 'hit', 'click', 'shimmer') directly to disk with zero external dependencies. |
+| [`ae_spot_sfx`](#ae_spot_sfx) | Mutating | Automatically generate and spot synchronized procedural cinema sound effects ('subDrop', 'whoosh', 'riser', 'hit', 'click', 'shimmer') onto an After Effects composition timeline—either from explicit cues or automatically detected from animated layer landings/entrances. |
 | [`ae_add_audio_visualizer`](#ae_add_audio_visualizer) | Mutating | Generate an animated reactive audio visualizer ('spectrum', 'waveform', or 'circularSpectrum') synchronized to an audio or video track. |
 | [`ae_detect_beats`](#ae_detect_beats) | Mutating | Perform volume peak detection and rhythmic beat analysis on an audio track. Estimates BPM, extracts beat timestamps using adaptive standard-deviation thresholding, and optionally creates After Effects comp markers on every detected beat. |
 
@@ -2850,6 +2853,50 @@ Automatically snap and sequence an array of video clips to composition markers (
 |---|---|---|---|---|
 | `compRef` | `object` | No | Reference to a composition (by ID or name). If omitted, the active composition is used. | - |
 | `layerRefs` | `array` | **Yes** | Ordered array of video clip layers to snap to comp beat markers | - |
+
+### `ae_analyze_audio_pcm`
+
+**Toolset**: `audio` · **Classification**: Mutating · **Category**: Audio Management
+
+Locale-independent native PCM/FFT audio analysis (WAV natively, or MP3/M4A/AAC/MP4 via FFmpeg). Extracts exact BPM, beat timestamps, major drop instants, and sub-bass/mid/high frequency band curves without relying on After Effects UI menu strings. Optionally writes beat markers into a composition.
+
+| Parameter | Type | Required | Description | Default |
+|---|---|---|---|---|
+| `filePath` | `string` | **Yes** | Absolute path to the audio or video file to analyze (.wav natively, or .mp3/.m4a/.mp4 via FFmpeg) | - |
+| `sensitivity` | `number` | No | Onset detection sensitivity 0.05-1.0 (default 0.5) | `0.5` |
+| `minGapSec` | `number` | No | Minimum spacing between detected beats in seconds (default 0.22) | `0.22` |
+| `maxCurvePoints` | `integer` | No | Maximum frequency-band curve samples to return (default 120) | `120` |
+| `applyMarkers` | `boolean` | No | When true, automatically adds detected beat markers to compRef via ae_add_markers | `false` |
+| `compRef` | `object` | No | Reference to a composition (by ID or name). If omitted, the active composition is used. | - |
+
+### `ae_generate_sfx`
+
+**Toolset**: `audio` · **Classification**: Mutating · **Category**: Audio Management
+
+Synthesize a broadcast-quality 48kHz stereo 16-bit WAV cinema sound effect ('subDrop', 'whoosh', 'riser', 'hit', 'click', 'shimmer') directly to disk with zero external dependencies.
+
+| Parameter | Type | Required | Description | Default |
+|---|---|---|---|---|
+| `type` | `"subDrop" \| "whoosh" \| "riser" \| "hit" \| "click" \| "shimmer"` | **Yes** | Procedural SFX archetype ('subDrop', 'whoosh', 'riser', 'hit', 'click', 'shimmer') | - |
+| `duration` | `number` | No | Optional duration in seconds | - |
+| `outputDir` | `string` | No | Optional output directory (defaults to $AE_BRIDGE_HOME/sfx) | - |
+| `fileName` | `string` | No | Optional output filename (.wav) | - |
+| `seed` | `integer` | No | Optional deterministic PRNG seed | - |
+
+### `ae_spot_sfx`
+
+**Toolset**: `audio` · **Classification**: Mutating · **Category**: Audio Management
+
+Automatically generate and spot synchronized procedural cinema sound effects ('subDrop', 'whoosh', 'riser', 'hit', 'click', 'shimmer') onto an After Effects composition timeline—either from explicit cues or automatically detected from animated layer landings/entrances.
+
+| Parameter | Type | Required | Description | Default |
+|---|---|---|---|---|
+| `compRef` | `object` | No | Reference to a composition (by ID or name). If omitted, the active composition is used. | - |
+| `autoDetect` | `boolean` | No | When true and cues are omitted, scans animated layers in the comp to auto-detect impact/entrance timestamps | `true` |
+| `cues` | `array` | No | Explicit SFX cue list. If omitted and autoDetect=true, cues are discovered from comp animations. | - |
+| `defaultLevelDb` | `number` | No | Default audio gain in dB for auto-detected cues (default -6 dB) | `-6` |
+| `maxAutoCues` | `integer` | No | Maximum number of auto-detected cues to spot (default 16) | `16` |
+| `outputDir` | `string` | No | Optional directory for generated WAV files (defaults to $AE_BRIDGE_HOME/sfx) | - |
 
 ### `ae_add_audio_visualizer`
 

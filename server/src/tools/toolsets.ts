@@ -364,7 +364,7 @@ export const TOOL_METADATA: Record<string, ToolMetadata> = {
   ae_render_mogrt: meta("render", false),
   ae_batch_csv_replace: meta("render", false),
 
-  // ---- audio (11 tools) ----
+  // ---- audio (14 tools) ----
   ae_set_audio_level: meta("audio", false),
   ae_get_audio_levels: meta("audio", true),
   ae_fade_audio: meta("audio", false),
@@ -376,6 +376,9 @@ export const TOOL_METADATA: Record<string, ToolMetadata> = {
   ae_cut_to_markers: meta("audio", false),
   ae_detect_beats: meta("audio", false),
   ae_add_audio_visualizer: meta("audio", false),
+  ae_analyze_audio_pcm: meta("audio", false),
+  ae_generate_sfx: meta("audio", false),
+  ae_spot_sfx: meta("audio", false),
 
   // ---- qa (15 tools) ----
   ae_get_layer_bounds: meta("qa", true),
