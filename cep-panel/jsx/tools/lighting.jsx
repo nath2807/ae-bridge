@@ -350,6 +350,100 @@
         });
     }
 
+    function lightTypeToString(lt) {
+        try {
+            if (typeof LightType !== "undefined") {
+                if (lt === LightType.PARALLEL) return "parallel";
+                if (lt === LightType.SPOT) return "spot";
+                if (lt === LightType.POINT) return "point";
+                if (lt === LightType.AMBIENT) return "ambient";
+                if (typeof LightType.ENVIRONMENT !== "undefined" && lt === LightType.ENVIRONMENT) return "environment";
+            }
+        } catch (e) {}
+        return "unknown";
+    }
+
+    function listLightsSummary(params) {
+        var comp = findComp(params ? params.compRef : null);
+        var lights = [];
+        for (var i = 1; i <= comp.numLayers; i++) {
+            var l = comp.layer(i);
+            if (!l || !(l instanceof LightLayer)) continue;
+            var intensity = 100;
+            try {
+                var opts = l.property("ADBE Light Options Group");
+                if (opts && opts.property("ADBE Light Intensity")) {
+                    intensity = Number(opts.property("ADBE Light Intensity").value);
+                }
+            } catch (eInt) {}
+            lights.push({
+                index: l.index,
+                name: l.name,
+                enabled: !!l.enabled,
+                lightType: lightTypeToString(l.lightType),
+                intensity: intensity
+            });
+        }
+        return {
+            compId: comp.id,
+            compName: comp.name,
+            lightCount: lights.length,
+            lights: lights
+        };
+    }
+
+    function scaleSceneLights(params) {
+        return withUndo("AE Bridge: ae_auto_expose_3d", function () {
+            if (!params || params.factor === undefined || isNaN(Number(params.factor))) {
+                throw new Error("factor is required for ae_scale_scene_lights.");
+            }
+            var comp = findComp(params.compRef);
+            var factor = Number(params.factor);
+            if (factor <= 0) {
+                throw new Error("factor must be positive.");
+            }
+            var minIntensity = (params.minIntensity !== undefined) ? Number(params.minIntensity) : 5;
+            var maxIntensity = (params.maxIntensity !== undefined) ? Number(params.maxIntensity) : 1000;
+            var updated = [];
+
+            for (var i = 1; i <= comp.numLayers; i++) {
+                var l = comp.layer(i);
+                if (!l || !(l instanceof LightLayer) || !l.enabled) continue;
+                try {
+                    var opts = l.property("ADBE Light Options Group");
+                    var intProp = opts ? opts.property("ADBE Light Intensity") : null;
+                    if (!intProp) continue;
+                    var prevVal = Number(intProp.value);
+                    var nextVal = Math.round(Math.max(minIntensity, Math.min(maxIntensity, prevVal * factor)) * 10) / 10;
+                    if (intProp.numKeys > 0) {
+                        for (var k = 1; k <= intProp.numKeys; k++) {
+                            var kv = Number(intProp.keyValue(k));
+                            var nkv = Math.round(Math.max(minIntensity, Math.min(maxIntensity, kv * factor)) * 10) / 10;
+                            intProp.setValueAtKey(k, nkv);
+                        }
+                    } else {
+                        intProp.setValue(nextVal);
+                    }
+                    updated.push({
+                        index: l.index,
+                        name: l.name,
+                        lightType: lightTypeToString(l.lightType),
+                        previousIntensity: prevVal,
+                        newIntensity: nextVal
+                    });
+                } catch (eSc) {}
+            }
+
+            return {
+                compId: comp.id,
+                compName: comp.name,
+                factor: factor,
+                updatedCount: updated.length,
+                lights: updated
+            };
+        });
+    }
+
     // Register on aeBridge.handlers
     var h = $.global.aeBridge.handlers;
     h.ae_setup_lighting = setupLighting;
@@ -358,4 +452,6 @@
     h.setLight = setLight;
     h.ae_add_environment_light = addEnvironmentLight;
     h.addEnvironmentLight = addEnvironmentLight;
+    h.ae_list_lights_summary = listLightsSummary;
+    h.ae_scale_scene_lights = scaleSceneLights;
 })();

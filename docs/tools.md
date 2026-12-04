@@ -3,9 +3,9 @@
 > Auto-generated directly from the `ae-bridge` tool registry (`server/src/tools/registry.ts` + `server/src/tools/toolsets.ts`).
 > Do not edit manually — run `npm --prefix server run docs:tools` (or `npm --prefix server run docs`) to regenerate.
 
-Complete reference for all **228 MCP tools** organized across **12 domain toolsets**:
-- **Read-Only**: 64 tools
-- **Mutating**: 145 tools
+Complete reference for all **230 MCP tools** organized across **12 domain toolsets**:
+- **Read-Only**: 65 tools
+- **Mutating**: 146 tools
 - **Mutating (Destructive)**: 19 tools
 
 ## Toolset Selection (`AE_BRIDGE_TOOLSETS`)
@@ -32,7 +32,7 @@ Control which toolsets are exposed to MCP clients via the `AE_BRIDGE_TOOLSETS` e
 | [`3D`](#toolset-3d) | Opt-in | 23 | 2 | 21 | 0 | 3D renderers, layer extrusion, PBR materials, 3D model import, 3D primitives, cameras/rigs/DoF, lighting rigs, environment lights, and preset 3D scenes. |
 | [`render`](#toolset-render) | Yes | 22 | 6 | 14 | 2 | AME/Render Queue rendering, non-blocking headless aerender jobs, frame/GIF export, draft/final quality presets, Essential Graphics, MOGRTs, and CSV batch versioning. |
 | [`audio`](#toolset-audio) | Opt-in | 14 | 2 | 11 | 1 | Audio gain, fades, dialogue ducking, audio-to-keyframes, composition/layer markers, beat detection, and audio-reactive visualizers. |
-| [`qa`](#toolset-qa) | Yes | 15 | 13 | 2 | 0 | Automated QA diagnostics, bounding boxes, timeline summaries, preview frames/contact sheets, computer vision optical metrics, and reference palette matching. |
+| [`qa`](#toolset-qa) | Yes | 17 | 14 | 3 | 0 | Automated QA diagnostics, bounding boxes, timeline summaries, preview frames/contact sheets, computer vision optical metrics, and reference palette matching. |
 | [`blender`](#toolset-blender) | Opt-in | 17 | 5 | 11 | 1 | Headless Blender photoreal 3D rendering, SceneSpec validation, Poly Haven HDRIs, and Blender-to-AE depth/camera synchronization. |
 
 ---
@@ -2933,7 +2933,7 @@ Perform volume peak detection and rhythmic beat analysis on an audio track. Esti
 
 **QA, Preview & Vision** — Automated QA diagnostics, bounding boxes, timeline summaries, preview frames/contact sheets, computer vision optical metrics, and reference palette matching.
 
-**Default Enabled**: Yes · **Tools**: 15
+**Default Enabled**: Yes · **Tools**: 17
 
 | Tool | Classification | Description |
 |---|---|---|
@@ -2952,6 +2952,8 @@ Perform volume peak detection and rhythmic beat analysis on an audio track. Esti
 | [`ae_create_style_from_reference`](#ae_create_style_from_reference) | Mutating | Analyze a reference image and author a new persistent style JSON in the /styles directory conforming to the style schema. |
 | [`ae_measure_frame`](#ae_measure_frame) | Read-Only | Perform optical computer vision analysis on a rendered composition frame: mean brightness, RMS contrast, perceptual blur detection, clipping percentages, and dominant colors. |
 | [`ae_measure_comp`](#ae_measure_comp) | Read-Only | Evaluate temporal optical stability and dynamic range across multiple sample times of a composition, flagging flicker, clipped frames, and contrast drops. |
+| [`ae_preview_motion`](#ae_preview_motion) | Read-Only | Capture a motion burst across a composition time span, analyze frame-to-frame optical motion deltas (detecting frozen holds, pacing smoothness, and abrupt flicker/pops), render a horizontal motion filmstrip (returned inline as an image), and optionally encode a lightweight MP4 preview clip when FFmpeg is installed. |
+| [`ae_auto_expose_3d`](#ae_auto_expose_3d) | Mutating | Closed-loop automated 3D scene exposure calibrator. Captures a frame, measures perceptual luminance and highlight clipping, inspects active 3D lights, and scales scene light intensities toward a target aesthetic profile ('darkCinematic', 'balanced', 'brightStudio'). Supports dryRun preview. |
 
 ### `ae_preview_frame`
 
@@ -3137,6 +3139,38 @@ Evaluate temporal optical stability and dynamic range across multiple sample tim
 |---|---|---|---|---|
 | `compRef` | `object` | No | Reference to a composition (by ID or name). If omitted, the active composition is used. | - |
 | `sampleCount` | `integer` | No | Number of sample points across composition duration (default 5) | `5` |
+
+### `ae_preview_motion`
+
+**Toolset**: `qa` · **Classification**: Read-Only · **Category**: Computer Vision & Quality
+
+Capture a motion burst across a composition time span, analyze frame-to-frame optical motion deltas (detecting frozen holds, pacing smoothness, and abrupt flicker/pops), render a horizontal motion filmstrip (returned inline as an image), and optionally encode a lightweight MP4 preview clip when FFmpeg is installed.
+
+| Parameter | Type | Required | Description | Default |
+|---|---|---|---|---|
+| `compRef` | `object` | No | Reference to a composition (by ID or name). If omitted, the active composition is used. | - |
+| `startTime` | `number` | No | Start time in seconds (defaults to 0) | - |
+| `endTime` | `number` | No | End time in seconds (defaults to comp duration) | - |
+| `frameCount` | `integer` | No | Number of frames to sample in the motion burst (default 8) | `8` |
+| `thumbWidth` | `integer` | No | Width of each filmstrip frame in pixels (default 320) | `320` |
+| `format` | `"strip" \| "mp4"` | No | Output format: 'strip' (zero-dependency PNG motion filmstrip) or 'mp4' (requires FFmpeg, falls back to strip) | `strip` |
+| `outputPath` | `string` | No | Optional output path for the rendered filmstrip or MP4 clip | - |
+| `fps` | `number` | No | Playback FPS when encoding an MP4 micro-clip (default 8) | `8` |
+| `includeImage` | `boolean` | No | Return the motion filmstrip inline as an MCP image payload (default true) | `true` |
+
+### `ae_auto_expose_3d`
+
+**Toolset**: `qa` · **Classification**: Mutating · **Category**: Computer Vision & Quality
+
+Closed-loop automated 3D scene exposure calibrator. Captures a frame, measures perceptual luminance and highlight clipping, inspects active 3D lights, and scales scene light intensities toward a target aesthetic profile ('darkCinematic', 'balanced', 'brightStudio'). Supports dryRun preview.
+
+| Parameter | Type | Required | Description | Default |
+|---|---|---|---|---|
+| `compRef` | `object` | No | Reference to a composition (by ID or name). If omitted, the active composition is used. | - |
+| `time` | `number` | No | Composition timestamp in seconds to evaluate exposure (defaults to comp midpoint) | - |
+| `profile` | `"darkCinematic" \| "balanced" \| "brightStudio"` | No | Target exposure profile (default 'darkCinematic') | `darkCinematic` |
+| `maxIterations` | `integer` | No | Maximum calibration iterations (default 2) | `2` |
+| `dryRun` | `boolean` | No | When true, measures exposure and computes recommended multiplier without mutating AE lights | `false` |
 
 ---
 

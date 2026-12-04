@@ -380,7 +380,7 @@ export const TOOL_METADATA: Record<string, ToolMetadata> = {
   ae_generate_sfx: meta("audio", false),
   ae_spot_sfx: meta("audio", false),
 
-  // ---- qa (15 tools) ----
+  // ---- qa (17 tools) ----
   ae_get_layer_bounds: meta("qa", true),
   ae_qa_check: meta("qa", true),
   ae_timeline_summary: meta("qa", true),
@@ -392,6 +392,8 @@ export const TOOL_METADATA: Record<string, ToolMetadata> = {
   ae_set_preview_time: meta("qa", false),
   ae_measure_frame: meta("qa", true),
   ae_measure_comp: meta("qa", true),
+  ae_preview_motion: meta("qa", true),
+  ae_auto_expose_3d: meta("qa", false),
   ae_analyze_reference: meta("qa", true),
   ae_compare_to_reference: meta("qa", true),
   ae_create_style_from_reference: meta("qa", false),

@@ -524,6 +524,8 @@ describe("Exhaustive Mocked Dispatcher Suite for Every Registered MCP Tool", () 
       ae_contact_sheet: { count: 2, columns: 2, maxWidth: 256 },
       ae_preview_clip: { itemId: 1, count: 2 },
       ae_measure_comp: { sampleCount: 2 },
+      ae_preview_motion: { frameCount: 4, thumbWidth: 160, format: "strip", includeImage: false },
+      ae_auto_expose_3d: { profile: "darkCinematic", maxIterations: 1, dryRun: true },
       ae_build_storyboard: {
         storyboard: {
           title: "Hermetic Test Storyboard",
