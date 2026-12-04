@@ -43,12 +43,12 @@ In multi-agent environments, multiple Antigravity agents share a single connecti
 
 ## 2. Domain Toolsets (`AE_BRIDGE_TOOLSETS`) & Legacy Profiles (`AE_BRIDGE_PROFILE`)
 
-Configure the tool surface to optimize agent context window usage across **236 registered tools** (all emitting official MCP `ToolAnnotations` for least-privilege host approval):
+Configure the tool surface to optimize agent context window usage across **245 registered tools** (all emitting official MCP `ToolAnnotations` for least-privilege host approval):
 
-### Domain Toolsets (Recommended in v1.4.0–v2.0.0)
+### Domain Toolsets (Recommended in v1.4.0–v2.1.0)
 Set `AE_BRIDGE_TOOLSETS` to a comma-separated list of any of the **12 canonical domain toolsets** (`core`, `project`, `layers`, `text`, `shapes`, `effects`, `animation`, `3D`, `render`, `audio`, `qa`, `blender`), or `all` for every tool:
 - `AE_BRIDGE_TOOLSETS=core,project,layers,text,shapes,qa`
-- `AE_BRIDGE_TOOLSETS=all` (all 236 tools)
+- `AE_BRIDGE_TOOLSETS=all` (all 245 tools)
 - Call `list_toolsets` at runtime to inspect active toolsets and tool counts.
 
 ### Legacy Tool Profiles (`AE_BRIDGE_PROFILE`)
@@ -59,7 +59,7 @@ When `AE_BRIDGE_TOOLSETS` is unset, `AE_BRIDGE_PROFILE` remains supported:
 | `minimal` | ~24 | Quick comps, text editing, basic transforms, and render |
 | `standard` | ~85 | Full motion graphics, styling, curves, audio, and finish passes |
 | `blender` | ~38 | 3D scene authoring, Blender rendering, and AE camera sync |
-| `full` | 236 | Complete tool surface across all 12 domain toolsets |
+| `full` | 245 | Complete tool surface across all 12 domain toolsets |
 
 ### Bundled Antigravity Skills (`plugin.json`)
 - `ae-bridge`: Core After Effects production pipeline and error recovery

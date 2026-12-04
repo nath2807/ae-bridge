@@ -59,14 +59,19 @@ flowchart TD
 
 ## Core Capabilities
 
-- **AE Bridge v2.0.0 Ultimate Capabilities (236 MCP Tools):**
+- **AE Bridge v2.1.0 Scriptable Gap-Closure & Production Suite (245 MCP Tools):**
+  - **Layered PSD/AI Import & 2.5D Photo Parallax:** Multi-layer `.psd`/`.ai` composition import (`ae_import_layered`, `importAs` on `ae_import_files`) and mathematically frustum-compensated 2.5D parallax camera rigs (`ae_create_parallax_scene`).
+  - **Pro VFX Chroma-Keying, Light Wrap & Color Match:** Multi-stage `Keylight 1.2` + `Advanced Spill Suppressor` + `Simple Choker` (`ae_key_screen`), native per-layer VFX light wrap (`ae_add_light_wrap`), optical shot-to-shot `sharp` -> Lumetri color matching (`ae_match_color`), and native AE audio FX presets (`ae_add_audio_effect`).
+  - **Native Zero-Dependency Lottie JSON Export:** Export shapes, fills, strokes, animated trim paths, text, solids, nulls, parenting, and eased keyframes directly to Lottie v5.9.6 JSON (`ae_export_lottie`) with zero third-party plugins.
+  - **Complete Vector & Animation Polish:** Full Shape Layer operators (`zigZag`, `puckerBloat`, `twist`, `wiggleTransform` + `trim`/`repeater`/`merge`/`wiggle`/`offset`/`roundCorners`), linear/radial shape gradients (`ae_add_shape_gradient`), 1-node/2-node cameras, layer `autoOrient`, `perCharacter3D` text, and `ae_loop_property` (`loopOut`/`loopIn`).
+- **AE Bridge v2.0.0 Ultimate Capabilities:**
   - **Interactive CEP Panel 2.0 Control Room:** 4-tab Adobe-Spectrum panel (`Live` searchable log + 1-click JSX hot-reload, `Jobs` live `aerender`/Blender progress & cancellation via `AE_BRIDGE_HTTP_PORT`, `Checkpoints` manager, and `Controls` Draft/Final toggle & Save Project).
   - **Zero-Eval Security & MCP ToolAnnotations:** RFC 8259 zero-`eval` ExtendScript JSON parser with prototype-pollution protection, escaped CEP dispatch, unified `AE_BRIDGE_ALLOW_RAW_SCRIPTS=false` blocking across `ae_batch` and HTTP `/call`, loopback-only CORS, `ae-bridge uninstall`, and official MCP `ToolAnnotations` (`readOnlyHint`, `destructiveHint`, `idempotentHint`, `openWorldHint`) on all 236 tools.
   - **Native Audio PCM/FFT & Procedural Cinema SFX:** Zero-dependency WAV decoder (+ FFmpeg fallback), Radix-2 FFT spectral flux beat/drop/BPM analysis (`ae_analyze_audio_pcm`), procedural 48 kHz cinema SFX generator (`ae_generate_sfx`), and automated motion-cue SFX spotting (`ae_spot_sfx`).
   - **Video-Native Motion QA & Auto-Exposure 3D:** Multi-frame motion burst capture, optical freeze/pop detection, horizontal JPEG filmstrip + optional micro-MP4 clip (`ae_preview_motion`), and closed-loop 3D light intensity auto-calibration (`ae_auto_expose_3d`).
   - **One-Click HDRI 3D IBL & Multi-Pass Blender Pipeline:** `ae_setup_hdri_lighting` for After Effects Advanced 3D GPU (`ADBE Calder`) + extended Blender compositor passes (`depth`, `mist`, `shadow`, `vector` 32-bit EXR, `cryptomatte` 32-bit EXR) auto-imported cleanly into After Effects.
   - **Curated Studio Preset Vault & Reusable Component Library:** 6 native broadcast studio presets (`ae_list_presets`, `ae_apply_studio_preset` with `.ffx` override support) and parameterized scene-graph components (`ae_list_components`, `ae_save_component`, `ae_insert_component` with `{{TOKEN}}` substitution).
-- **Domain Toolsets & Safety Controls (v1.4.0–v2.0.0):** **236 MCP tools** organized across **12 canonical domain toolsets** (`core`, `project`, `layers`, `text`, `shapes`, `effects`, `animation`, `3D`, `render`, `audio`, `qa`, `blender`) selectable via `AE_BRIDGE_TOOLSETS` with always-on `list_toolsets`, symlink-aware `AE_BRIDGE_ALLOWED_DIRS` path containment, explicit `confirm: true` destructive operation guards, and 7 production workflow skills (`ae-bridge`, `blender-bridge`, `social-reframe`, `lower-third`, `kinetic-text`, `cleanup-project`, `render-deliverables`).
+- **Domain Toolsets & Safety Controls (v1.4.0–v2.1.0):** **245 MCP tools** organized across **12 canonical domain toolsets** (`core`, `project`, `layers`, `text`, `shapes`, `effects`, `animation`, `3D`, `render`, `audio`, `qa`, `blender`) selectable via `AE_BRIDGE_TOOLSETS` with always-on `list_toolsets`, symlink-aware `AE_BRIDGE_ALLOWED_DIRS` path containment, explicit `confirm: true` destructive operation guards, and 7 production workflow skills (`ae-bridge`, `blender-bridge`, `social-reframe`, `lower-third`, `kinetic-text`, `cleanup-project`, `render-deliverables`).
 - **Expanded After Effects Coverage (v1.4.0):** Full Bezier masks & shape operators, TextDocument / box text / text-on-path / per-character styling, spatial keyframes & expression linting/autofix, track mattes & layer styles, Essential Graphics / MOGRT export, project hygiene & color management, render queue CRUD, and frame-diff comparison (`ae_compare_frames`).
 - **Photoreal Blender 3D Bridge (v1.2.0–v2.0.0):** Headless Blender 4.2+ / 5.x integration with GPU acceleration (Cycles OptiX/CUDA & EEVEE Next), 14 PBR materials (chrome, gold, glass, carbon fiber, holographic thin film), studio cyclorama lighting, physics simulations (rigid bodies, shatter, cloth reveals), procedural Geometry Nodes, procedural turntable camera generator, pre-flight spec validation (`blender_validate_spec`), camera tracking sync (`camera.json`), and multi-pass compositing (Color, Z-Depth, Mist, Shadow, Motion Vectors, Cryptomatte) in After Effects.
 - **Reliability & Multi-Client Hub (v1.3.0):** Protocol v2 handshake, bidirectional ping/pong heartbeats, prioritized request queue (`system` > `user` > `batch`), single-instance PID Hub lockfile (`hub.lock`), IPC proxy server (`127.0.0.1:8766`) for multi-agent concurrency, and embedded HTTP bridge (`/health`, `/status`, `/call`).
@@ -255,7 +260,7 @@ Add the AE Bridge server to your client's configuration file:
 - [Design Engine & Styles Guide](docs/styles.md)
 - [Video Production Recipes](docs/recipes.md)
 - [Storyboard Specification](docs/storyboard.md)
-- [Complete Tools Reference (236 Tools)](docs/tools.md)
+- [Complete Tools Reference (245 Tools)](docs/tools.md)
 - [Capability Gap Analysis](docs/GAP_ANALYSIS.md)
 - [After Effects Scripting Limitations](docs/LIMITATIONS.md)
 - [Troubleshooting & FAQ](docs/troubleshooting.md)
@@ -271,6 +276,7 @@ Add the AE Bridge server to your client's configuration file:
 - [x] v1.3.0 Protocol v2, Multi-Client Hub, Non-Blocking aerender, Scene Graph, Vision Metrics, UXP Adapter, Antigravity Packaging
 - [x] v1.4.0 225 Tools across 12 Domain Toolsets, Masks/Shapes/Text/Project/Render/QA Expansion, 5 Workflow Skills, Exhaustive 321-Test Suite
 - [x] v2.0.0 236 Tools, Zero-Eval JSON & MCP ToolAnnotations, Native Audio PCM/FFT & Procedural SFX, Motion QA & Auto-Expose 3D, Auto-HDRI IBL & Multi-Pass Blender, Studio Preset Vault & Components, CEP Panel 2.0 Control Room
+- [x] v2.1.0 245 Tools: Layered PSD/AI Import, 2.5D Photo Parallax, Complete Shape Operators & Gradients, Chroma Keying & Light Wrap, Shot-to-Shot Color Match, Audio FX Presets, 1-Node Camera / Layer Auto-Orient / Per-Char 3D / Loop Helper, Native Zero-Dep Lottie JSON Exporter
 - [ ] Live WebRTC / GPU-accelerated viewport streaming for conversational live review
 
 ---

@@ -442,4 +442,50 @@ export function registerAudioTools(server: McpServer): void {
       }
     }
   );
+
+  // 13. ae_add_audio_effect
+  server.tool(
+    "ae_add_audio_effect",
+    "Apply a native After Effects audio effect (Parametric EQ, Reverb, High-Low Pass, Delay, Bass & Treble, Flange & Chorus, Stereo Mixer, Tone) with optional broadcast sound-design presets.",
+    {
+      compRef: compRefSchema.optional(),
+      layerRef: layerRefSchema.describe("Target audio or AV layer"),
+      effect: z
+        .enum([
+          "parametricEq",
+          "reverb",
+          "highLowPass",
+          "delay",
+          "bassTreble",
+          "flangeChorus",
+          "stereoMixer",
+          "tone"
+        ])
+        .optional()
+        .describe("Native AE audio effect type (automatically inferred if preset is provided)"),
+      preset: z
+        .enum([
+          "none",
+          "voiceBroadcast",
+          "cinematicRoom",
+          "underwaterMuffle",
+          "telephoneRadio",
+          "subBoost",
+          "wideEcho"
+        ])
+        .optional()
+        .default("none")
+        .describe("Curated audio effect preset"),
+      name: z.string().optional().describe("Optional display name for the audio effect"),
+      properties: z.record(z.number()).optional().describe("Optional direct parameter overrides (e.g. { 'Wet Out': 25, 'Cutoff Frequency': 500 })")
+    },
+    async (params) => {
+      try {
+        const result = await callAE("ae_add_audio_effect", params);
+        return toolSuccess(result);
+      } catch (err) {
+        return toolError(err);
+      }
+    }
+  );
 }

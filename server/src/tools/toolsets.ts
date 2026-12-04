@@ -175,7 +175,7 @@ export const TOOL_METADATA: Record<string, ToolMetadata> = {
   list_toolsets: meta("core", true),
   ae_undo: meta("core", false),
 
-  // ---- project (50 tools) ----
+  // ---- project (51 tools) ----
   ae_save_project: meta("project", false),
   ae_open_project: meta("project", false, true),
   ae_new_project: meta("project", false, true),
@@ -193,6 +193,7 @@ export const TOOL_METADATA: Record<string, ToolMetadata> = {
   ae_manage_project_item: meta("project", false),
   ae_close_project: meta("project", false, true),
   ae_import_files: meta("project", false),
+  ae_import_layered: meta("project", false),
   ae_import_folder: meta("project", false),
   ae_list_footage: meta("project", true),
   ae_interpret_footage: meta("project", false),
@@ -261,7 +262,7 @@ export const TOOL_METADATA: Record<string, ToolMetadata> = {
   ae_transcribe_audio: meta("text", true),
   ae_kinetic_captions: meta("text", false),
 
-  // ---- shapes (7 tools) ----
+  // ---- shapes (8 tools) ----
   ae_add_shape: meta("shapes", false),
   ae_list_masks: meta("shapes", true),
   ae_add_mask: meta("shapes", false),
@@ -269,8 +270,9 @@ export const TOOL_METADATA: Record<string, ToolMetadata> = {
   ae_remove_mask: meta("shapes", false, true),
   ae_add_shape_path: meta("shapes", false),
   ae_add_shape_operator: meta("shapes", false),
+  ae_add_shape_gradient: meta("shapes", false),
 
-  // ---- effects (21 tools) ----
+  // ---- effects (24 tools) ----
   ae_list_installed_effects: meta("effects", true),
   ae_add_effect: meta("effects", false),
   ae_set_effect_property: meta("effects", false),
@@ -278,7 +280,10 @@ export const TOOL_METADATA: Record<string, ToolMetadata> = {
   ae_apply_preset: meta("effects", false),
   ae_update_effect: meta("effects", false),
   ae_remove_effect: meta("effects", false, true),
+  ae_key_screen: meta("effects", false),
+  ae_add_light_wrap: meta("effects", false),
   ae_color_grade: meta("effects", false),
+  ae_match_color: meta("effects", false),
   ae_apply_lut: meta("effects", false),
   ae_add_adjustment_grade: meta("effects", false),
   ae_apply_look: meta("effects", false),
@@ -293,7 +298,7 @@ export const TOOL_METADATA: Record<string, ToolMetadata> = {
   ae_list_presets: meta("effects", true),
   ae_apply_studio_preset: meta("effects", false),
 
-  // ---- animation (25 tools) ----
+  // ---- animation (26 tools) ----
   ae_list_properties: meta("animation", true),
   ae_get_property: meta("animation", true),
   ae_set_property: meta("animation", false),
@@ -301,6 +306,7 @@ export const TOOL_METADATA: Record<string, ToolMetadata> = {
   ae_set_spatial_keyframe: meta("animation", false),
   ae_remove_keyframes: meta("animation", false, true),
   ae_set_expression: meta("animation", false),
+  ae_loop_property: meta("animation", false),
   ae_autofix_expressions: meta("animation", false),
   ae_animate: meta("animation", false),
   ae_describe_property_tree: meta("animation", true),
@@ -320,7 +326,7 @@ export const TOOL_METADATA: Record<string, ToolMetadata> = {
   ae_freeze_frame: meta("animation", false),
   ae_set_frame_blending: meta("animation", false),
 
-  // ---- 3D (24 tools) ----
+  // ---- 3D (25 tools) ----
   ae_add_camera: meta("3D", false),
   ae_add_light: meta("3D", false),
   ae_set_3d_renderer: meta("3D", false),
@@ -331,6 +337,7 @@ export const TOOL_METADATA: Record<string, ToolMetadata> = {
   ae_import_3d_model: meta("3D", false),
   ae_create_3d_primitive: meta("3D", false),
   ae_arrange_3d: meta("3D", false),
+  ae_create_parallax_scene: meta("3D", false),
   ae_camera_rig: meta("3D", false),
   ae_camera_move: meta("3D", false),
   ae_camera_look_at: meta("3D", false),
@@ -346,7 +353,7 @@ export const TOOL_METADATA: Record<string, ToolMetadata> = {
   ae_create_3d_scene: meta("3D", false),
   ae_list_3d_presets: meta("3D", true),
 
-  // ---- render (22 tools) ----
+  // ---- render (23 tools) ----
   ae_list_output_templates: meta("render", true),
   ae_list_render_queue: meta("render", true),
   ae_manage_render_queue: meta("render", false, true),
@@ -360,6 +367,7 @@ export const TOOL_METADATA: Record<string, ToolMetadata> = {
   ae_render_job_list: meta("render", true),
   ae_export_frame: meta("render", false),
   ae_export_gif: meta("render", false),
+  ae_export_lottie: meta("render", false),
   ae_set_quality_mode: meta("render", false),
   ae_add_to_essential_graphics: meta("render", false),
   ae_list_essential_properties: meta("render", true),
@@ -370,7 +378,7 @@ export const TOOL_METADATA: Record<string, ToolMetadata> = {
   ae_render_mogrt: meta("render", false),
   ae_batch_csv_replace: meta("render", false),
 
-  // ---- audio (14 tools) ----
+  // ---- audio (15 tools) ----
   ae_set_audio_level: meta("audio", false),
   ae_get_audio_levels: meta("audio", true),
   ae_fade_audio: meta("audio", false),
@@ -385,6 +393,7 @@ export const TOOL_METADATA: Record<string, ToolMetadata> = {
   ae_analyze_audio_pcm: meta("audio", false),
   ae_generate_sfx: meta("audio", false),
   ae_spot_sfx: meta("audio", false),
+  ae_add_audio_effect: meta("audio", false),
 
   // ---- qa (17 tools) ----
   ae_get_layer_bounds: meta("qa", true),

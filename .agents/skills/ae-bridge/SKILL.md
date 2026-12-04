@@ -25,11 +25,11 @@ Ensure `connected: true`. If `connected: false`:
 
 ## 2. Domain Toolsets & Environment Selection
 
-AE Bridge v2.0.0 exposes **236 tools** organized across **12 canonical domain toolsets** (`core`, `project`, `layers`, `text`, `shapes`, `effects`, `animation`, `3D`, `render`, `audio`, `qa`, `blender`) via `AE_BRIDGE_TOOLSETS` (e.g., `AE_BRIDGE_TOOLSETS=all` or `AE_BRIDGE_TOOLSETS=core,layers,text,shapes,qa`), with official MCP `ToolAnnotations` and full backwards compatibility for `AE_BRIDGE_PROFILE`:
+AE Bridge v2.1.0 exposes **245 tools** organized across **12 canonical domain toolsets** (`core`, `project`, `layers`, `text`, `shapes`, `effects`, `animation`, `3D`, `render`, `audio`, `qa`, `blender`) via `AE_BRIDGE_TOOLSETS` (e.g., `AE_BRIDGE_TOOLSETS=all` or `AE_BRIDGE_TOOLSETS=core,layers,text,shapes,qa`), with official MCP `ToolAnnotations` and full backwards compatibility for `AE_BRIDGE_PROFILE`:
 - `minimal` (~24 tools): Core comps, layers, text, basic transforms, and render. Ideal for lightweight context windows.
 - `standard` (~85 tools): Full layer generation, motion curves, styles, finish pass, audio, and render.
 - `blender` (~38 tools): Dedicated 3D scene authoring, Blender rendering, and AE camera sync.
-- `full` (236 tools): Complete access across all 12 domain toolsets, including native PCM/FFT audio DSP & procedural SFX spotting, video-native motion QA & 3D auto-exposure, one-click HDRI IBL, multi-pass Blender compositing, Studio Preset Vault & reusable components, shapes/masks, TextDocument CRUD, Essential Graphics/MOGRT, and kinetic typography.
+- `full` (245 tools): Complete access across all 12 domain toolsets, including layered PSD/AI import, 2.5D photo parallax, chroma keying & light wrap, shot-to-shot color matching, native Lottie JSON export, native PCM/FFT audio DSP & SFX spotting, video-native motion QA & 3D auto-exposure, one-click HDRI IBL, multi-pass Blender compositing, Studio Preset Vault & reusable components, full shape operators/gradients, TextDocument CRUD, Essential Graphics/MOGRT, and kinetic typography.
 
 To inspect active toolsets or search for tools at runtime:
 ```json
@@ -141,7 +141,7 @@ When executing multiple operations, bundle them into a single `ae_batch` call. T
   "calls": [
     { "tool": "ae_create_comp", "params": { "compName": "BatchComp", "duration": 5 } },
     { "tool": "ae_add_solid", "params": { "compName": "BatchComp", "name": "BG", "color": [0.05, 0.05, 0.08] } },
-    { "tool": "ae_add_text", "params": { "compName": "BatchComp", "text": "AE BRIDGE v2.0", "fontSize": 72 } }
+    { "tool": "ae_add_text", "params": { "compName": "BatchComp", "text": "AE BRIDGE v2.1", "fontSize": 72 } }
   ]
 }
 ```

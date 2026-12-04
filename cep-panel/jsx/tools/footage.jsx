@@ -20,6 +20,7 @@
             }
 
             var asSequence = !!params.asSequence;
+            var importAsMode = params.importAs ? String(params.importAs).toLowerCase() : null;
             var imported = [];
 
             for (var i = 0; i < params.paths.length; i++) {
@@ -32,6 +33,15 @@
                 var io = new ImportOptions(file);
                 if (asSequence) {
                     io.sequence = true;
+                }
+                if (importAsMode && typeof ImportAsType !== "undefined") {
+                    if (importAsMode === "comp" && io.canImportAs(ImportAsType.COMP)) {
+                        io.importAs = ImportAsType.COMP;
+                    } else if ((importAsMode === "compcroppedlayers" || importAsMode === "comp_cropped_layers") && io.canImportAs(ImportAsType.COMP_CROPPED_LAYERS)) {
+                        io.importAs = ImportAsType.COMP_CROPPED_LAYERS;
+                    } else if (importAsMode === "footage" && io.canImportAs(ImportAsType.FOOTAGE)) {
+                        io.importAs = ImportAsType.FOOTAGE;
+                    }
                 }
 
                 var item = app.project.importFile(io);
@@ -429,6 +439,94 @@
         });
     }
 
+    function importLayered(params) {
+        return withUndo("AE Bridge: ae_import_layered", function () {
+            if (!params || !params.filePath) {
+                throw new Error("filePath is required for ae_import_layered.");
+            }
+            if (!app.project) {
+                throw new Error("No active After Effects project found.");
+            }
+
+            var rawPath = cleanPath(params.filePath);
+            var file = new File(rawPath);
+            if (!file.exists) {
+                throw new Error("Layered artwork file not found at path: '" + rawPath + "'.");
+            }
+
+            var io = new ImportOptions(file);
+            var reqMode = params.importAs ? String(params.importAs).toLowerCase() : "compcroppedlayers";
+            var appliedMode = "footage";
+
+            if (typeof ImportAsType !== "undefined") {
+                if ((reqMode === "compcroppedlayers" || reqMode === "comp_cropped_layers") && io.canImportAs(ImportAsType.COMP_CROPPED_LAYERS)) {
+                    io.importAs = ImportAsType.COMP_CROPPED_LAYERS;
+                    appliedMode = "compCroppedLayers";
+                } else if (reqMode === "comp" && io.canImportAs(ImportAsType.COMP)) {
+                    io.importAs = ImportAsType.COMP;
+                    appliedMode = "comp";
+                } else if (io.canImportAs(ImportAsType.COMP_CROPPED_LAYERS)) {
+                    io.importAs = ImportAsType.COMP_CROPPED_LAYERS;
+                    appliedMode = "compCroppedLayers";
+                } else if (io.canImportAs(ImportAsType.COMP)) {
+                    io.importAs = ImportAsType.COMP;
+                    appliedMode = "comp";
+                } else {
+                    throw new Error("File '" + rawPath + "' cannot be imported as a layered composition. Supported formats include multi-layer .psd and .ai files.");
+                }
+            }
+
+            var item = app.project.importFile(io);
+            if (!item) {
+                throw new Error("After Effects failed to import layered file: '" + rawPath + "'.");
+            }
+
+            var targetFolder = null;
+            if (params.folderName) {
+                targetFolder = findFolder(params.folderName, true);
+                try { item.parentFolder = targetFolder; } catch (eFld) {}
+            }
+
+            var isComp = (item instanceof CompItem);
+            if (isComp && params.compName) {
+                item.name = String(params.compName);
+            }
+            if (isComp && params.openComp !== false) {
+                try { item.openInViewer(); } catch (eOpen) {}
+            }
+
+            var layers = [];
+            if (isComp) {
+                for (var i = 1; i <= item.numLayers; i++) {
+                    var l = item.layer(i);
+                    layers.push({
+                        index: l.index,
+                        name: l.name,
+                        enabled: !!l.enabled,
+                        width: l.width || 0,
+                        height: l.height || 0
+                    });
+                }
+            }
+
+            return {
+                imported: true,
+                importAs: appliedMode,
+                isComp: isComp,
+                itemId: item.id,
+                compId: isComp ? item.id : null,
+                compName: item.name,
+                width: item.width || 0,
+                height: item.height || 0,
+                duration: item.duration || 0,
+                frameRate: item.frameRate || 0,
+                folder: targetFolder ? targetFolder.name : null,
+                numLayers: isComp ? item.numLayers : 0,
+                layers: layers
+            };
+        });
+    }
+
     // Register on aeBridge.handlers
     var h = $.global.aeBridge.handlers;
     h.ae_import_files = importFiles;
@@ -445,4 +543,6 @@
     h.setProxy = setProxy;
     h.ae_create_comp_from_footage = createCompFromFootage;
     h.createCompFromFootage = createCompFromFootage;
+    h.ae_import_layered = importLayered;
+    h.importLayered = importLayered;
 })();

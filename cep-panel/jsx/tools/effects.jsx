@@ -421,6 +421,214 @@
         });
     }
 
+    function setEffectPropSafe(fx, names, val) {
+        if (!fx) return false;
+        for (var i = 0; i < names.length; i++) {
+            try {
+                var prop = fx.property(names[i]);
+                if (prop) {
+                    prop.setValue(val);
+                    return true;
+                }
+            } catch (e) {}
+        }
+        return false;
+    }
+
+    function keyScreen(params) {
+        return withUndo("AE Bridge: ae_key_screen", function () {
+            if (!params || !params.layerRef) {
+                throw new Error("layerRef is required for ae_key_screen.");
+            }
+            var comp = findComp(params.compRef);
+            var layer = findLayer(comp, params.layerRef);
+            var fxParade = layer.property("ADBE Effect Parade");
+            if (!fxParade) {
+                throw new Error("Layer '" + layer.name + "' does not support effects.");
+            }
+
+            var rawColor = params.screenColor !== undefined ? params.screenColor : "green";
+            var screenRgb = [0.0, 0.694, 0.251]; // broadcast chroma green #00B140
+            if (typeof rawColor === "string") {
+                var lower = rawColor.toLowerCase();
+                if (lower === "green") screenRgb = [0.0, 0.694, 0.251];
+                else if (lower === "blue") screenRgb = [0.0, 0.278, 0.733];
+                else screenRgb = toColor(rawColor);
+            } else {
+                screenRgb = toColor(rawColor);
+            }
+
+            var keyerFx = null;
+            var keyerUsed = null;
+            var keyerCandidates = [
+                { match: "Keylight 906", label: "Keylight (1.2)" },
+                { match: "Keylight (1.2)", label: "Keylight (1.2)" },
+                { match: "ADBE Linear Color Key2", label: "Linear Color Key" },
+                { match: "ADBE Color Key", label: "Color Key" }
+            ];
+            for (var k = 0; k < keyerCandidates.length; k++) {
+                try {
+                    if (fxParade.canAddProperty(keyerCandidates[k].match)) {
+                        keyerFx = fxParade.addProperty(keyerCandidates[k].match);
+                        if (keyerFx) {
+                            keyerUsed = keyerCandidates[k].label;
+                            break;
+                        }
+                    }
+                } catch (eK) {}
+            }
+            if (!keyerFx) {
+                throw new Error("No supported chroma keyer effect (Keylight / Linear Color Key / Color Key) is available in this After Effects installation.");
+            }
+
+            var screenGain = (params.screenGain !== undefined) ? Number(params.screenGain) : 100;
+            var screenBalance = (params.screenBalance !== undefined) ? Number(params.screenBalance) : 50;
+            var clipBlack = (params.clipBlack !== undefined) ? Number(params.clipBlack) : 8;
+            var clipWhite = (params.clipWhite !== undefined) ? Number(params.clipWhite) : 92;
+            var screenShrinkGrow = (params.screenShrinkGrow !== undefined) ? Number(params.screenShrinkGrow) : -0.5;
+            var screenSoftness = (params.screenSoftness !== undefined) ? Number(params.screenSoftness) : 0.5;
+
+            if (keyerUsed === "Keylight (1.2)") {
+                setEffectPropSafe(keyerFx, ["Screen Colour", "Screen Color", "Keylight 906-0006"], screenRgb);
+                setEffectPropSafe(keyerFx, ["Screen Gain", "Keylight 906-0007"], screenGain);
+                setEffectPropSafe(keyerFx, ["Screen Balance", "Keylight 906-0008"], screenBalance);
+                setEffectPropSafe(keyerFx, ["Clip Black", "Keylight 906-0014"], clipBlack);
+                setEffectPropSafe(keyerFx, ["Clip White", "Keylight 906-0015"], clipWhite);
+                setEffectPropSafe(keyerFx, ["Screen Shrink/Grow", "Keylight 906-0018"], screenShrinkGrow);
+                setEffectPropSafe(keyerFx, ["Screen Softness", "Keylight 906-0019"], screenSoftness);
+            } else {
+                setEffectPropSafe(keyerFx, ["Key Color", "Color"], screenRgb);
+                setEffectPropSafe(keyerFx, ["Matching Tolerance", "Color Tolerance"], Math.max(5, Math.min(100, screenGain * 0.25)));
+                setEffectPropSafe(keyerFx, ["Matching Softness", "Edge Feather"], Math.max(0, screenSoftness * 4));
+            }
+
+            var appliedEffects = [keyerUsed];
+
+            // Optional Advanced Spill Suppressor
+            if (params.despill !== false) {
+                try {
+                    if (fxParade.canAddProperty("ADBE Spill2")) {
+                        var spillFx = fxParade.addProperty("ADBE Spill2");
+                        if (spillFx) {
+                            setEffectPropSafe(spillFx, ["Key Color", "ADBE Spill2-0002"], screenRgb);
+                            appliedEffects.push("Advanced Spill Suppressor");
+                        }
+                    }
+                } catch (eSpill) {}
+            }
+
+            // Optional Simple Choker for fine edge cleanup
+            if (params.edgeChoke !== undefined && Number(params.edgeChoke) !== 0) {
+                try {
+                    if (fxParade.canAddProperty("ADBE Simple Choker")) {
+                        var chokeFx = fxParade.addProperty("ADBE Simple Choker");
+                        if (chokeFx) {
+                            setEffectPropSafe(chokeFx, ["Choke Matte", "ADBE Simple Choker-0001"], Number(params.edgeChoke));
+                            appliedEffects.push("Simple Choker");
+                        }
+                    }
+                } catch (eChoke) {}
+            }
+
+            return {
+                compId: comp.id,
+                compName: comp.name,
+                layerIndex: layer.index,
+                layerName: layer.name,
+                keyerUsed: keyerUsed,
+                screenColor: screenRgb,
+                appliedEffects: appliedEffects,
+                settings: {
+                    screenGain: screenGain,
+                    screenBalance: screenBalance,
+                    clipBlack: clipBlack,
+                    clipWhite: clipWhite,
+                    screenShrinkGrow: screenShrinkGrow,
+                    screenSoftness: screenSoftness,
+                    despill: params.despill !== false,
+                    edgeChoke: params.edgeChoke || 0
+                }
+            };
+        });
+    }
+
+    function addLightWrap(params) {
+        return withUndo("AE Bridge: ae_add_light_wrap", function () {
+            if (!params || !params.foregroundLayerRef || !params.backgroundLayerRef) {
+                throw new Error("foregroundLayerRef and backgroundLayerRef are required for ae_add_light_wrap.");
+            }
+            var comp = findComp(params.compRef);
+            var fgLayer = findLayer(comp, params.foregroundLayerRef);
+            var bgLayer = findLayer(comp, params.backgroundLayerRef);
+
+            var wrapLayer = bgLayer.duplicate();
+            wrapLayer.name = params.name ? String(params.name) : ("LightWrap_" + fgLayer.name);
+            wrapLayer.moveBefore(fgLayer);
+
+            if (typeof BlendingMode !== "undefined" && BlendingMode.SCREEN !== undefined) {
+                try { wrapLayer.blendingMode = BlendingMode.SCREEN; } catch (eBm) {}
+            }
+
+            var intensity = (params.intensity !== undefined) ? Number(params.intensity) : 45;
+            try {
+                wrapLayer.property("ADBE Transform Group").property("ADBE Opacity").setValue(Math.max(0, Math.min(100, intensity)));
+            } catch (eOp) {}
+
+            var fxParade = wrapLayer.property("ADBE Effect Parade");
+            var blurRadius = (params.blurRadius !== undefined) ? Number(params.blurRadius) : 35;
+            var edgeSoftness = (params.edgeSoftness !== undefined) ? Number(params.edgeSoftness) : 18;
+            var applied = [];
+
+            // 1. Pre-blur background spill color
+            try {
+                var bgBlur = fxParade.addProperty("ADBE Gaussian Blur 2");
+                bgBlur.name = "LightWrap BG Blur";
+                setEffectPropSafe(bgBlur, ["Blurriness", "ADBE Gaussian Blur 2-0001"], blurRadius);
+                setEffectPropSafe(bgBlur, ["Repeat Edge Pixels", "ADBE Gaussian Blur 2-0003"], 1);
+                applied.push("BG Blur");
+            } catch (eB1) {}
+
+            // 2. Cut inverted alpha hole from foreground silhouette
+            try {
+                var invMatte = fxParade.addProperty("ADBE Set Matte3");
+                invMatte.name = "LightWrap Inverted Matte";
+                setEffectPropSafe(invMatte, ["Take Matte From Layer", "ADBE Set Matte3-0001"], fgLayer.index);
+                setEffectPropSafe(invMatte, ["Invert Matte", "ADBE Set Matte3-0003"], 1);
+                applied.push("Inverted Set Matte");
+            } catch (eM1) {}
+
+            // 3. Feather the outer background inward across the silhouette edge
+            try {
+                var wrapBlur = fxParade.addProperty("ADBE Gaussian Blur 2");
+                wrapBlur.name = "LightWrap Edge Feather";
+                setEffectPropSafe(wrapBlur, ["Blurriness", "ADBE Gaussian Blur 2-0001"], edgeSoftness);
+                applied.push("Edge Feather Blur");
+            } catch (eB2) {}
+
+            // 4. Clip strictly inside the foreground silhouette alpha
+            try {
+                var clipMatte = fxParade.addProperty("ADBE Set Matte3");
+                clipMatte.name = "LightWrap Clip To Foreground";
+                setEffectPropSafe(clipMatte, ["Take Matte From Layer", "ADBE Set Matte3-0001"], fgLayer.index);
+                setEffectPropSafe(clipMatte, ["Invert Matte", "ADBE Set Matte3-0003"], 0);
+                applied.push("Clip Set Matte");
+            } catch (eM2) {}
+
+            return {
+                compId: comp.id,
+                compName: comp.name,
+                wrapLayerIndex: wrapLayer.index,
+                wrapLayerName: wrapLayer.name,
+                foregroundLayer: fgLayer.name,
+                backgroundLayer: bgLayer.name,
+                intensity: intensity,
+                blurRadius: blurRadius,
+                edgeSoftness: edgeSoftness,
+                effectsApplied: applied
+            };
+        });
+    }
+
     // Register handlers on aeBridge.handlers
     var h = $.global.aeBridge.handlers;
     h.ae_list_installed_effects = listInstalledEffects;
@@ -437,4 +645,8 @@
     h.updateEffect = updateEffect;
     h.ae_remove_effect = removeEffect;
     h.removeEffect = removeEffect;
+    h.ae_key_screen = keyScreen;
+    h.keyScreen = keyScreen;
+    h.ae_add_light_wrap = addLightWrap;
+    h.addLightWrap = addLightWrap;
 })();

@@ -1,7 +1,7 @@
 {
   "name": "ae-bridge",
-  "version": "2.0.0",
-  "description": "Professional Adobe After Effects and Blender automation MCP bridge (236 tools) with CEP Panel 2.0 Control Room, native PCM/FFT audio DSP & SFX spotting, video-native motion QA, auto-exposure 3D, one-click HDRI IBL, multi-pass Blender compositing, and Studio Preset Vault.",
+  "version": "2.1.0",
+  "description": "Professional Adobe After Effects and Blender automation MCP bridge (245 tools) with CEP Panel 2.0 Control Room, layered PSD/AI import, 2.5D photo parallax, chroma keying & light wrap, shot-to-shot color matching, native Lottie JSON export, native PCM/FFT audio DSP & SFX spotting, motion QA, HDRI IBL, and Studio Preset Vault.",
   "skills": [
     "skills/ae-bridge",
     "skills/blender-bridge",

@@ -6,6 +6,7 @@ import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import sharp from "sharp";
 import { callAE } from "../bridge.js";
 import { compRefSchema, toolSuccess, toolError } from "./schemas.js";
+import { compileSceneGraphToLottie, type SceneGraphInput } from "../lottie/exporter.js";
 import { startRenderJob, getRenderJob, cancelRenderJob, listRenderJobs } from "../render/jobs.js";
 import { validateAllowedPath, requireDestructiveConfirm } from "../utils/toolSafety.js";
 
@@ -813,6 +814,66 @@ export function registerRenderTools(server: McpServer): void {
           templateName: params.templateName
         });
         return toolSuccess(result);
+      } catch (err) {
+        return toolError(err);
+      }
+    }
+  );
+
+  // 14. ae_export_lottie
+  server.tool(
+    "ae_export_lottie",
+    "Export an After Effects composition directly to web/mobile Lottie JSON (v5.9.6) without requiring Bodymovin/third-party plugins—serializing shapes (rect, ellipse, polystar, Bezier paths, fills, strokes, trim paths), text, solids, nulls, parenting, and eased transform keyframes.",
+    {
+      compRef: compRefSchema.optional(),
+      outputPath: z
+        .string()
+        .optional()
+        .describe("Destination .json file path (defaults to <renderDir>/<compName>.lottie.json)"),
+      pretty: z.boolean().optional().default(false).describe("Pretty-print JSON output (default false for compact web bundles)"),
+      includeHiddenLayers: z.boolean().optional().default(false).describe("Include disabled/hidden layers in the exported Lottie JSON")
+    },
+    async (params) => {
+      try {
+        const sceneGraph = (await callAE("ae_export_scene_graph", {
+          compRef: params.compRef,
+          includeKeyframes: true,
+          includeShapes: true
+        })) as SceneGraphInput;
+
+        const compiled = compileSceneGraphToLottie(sceneGraph, {
+          includeHiddenLayers: params.includeHiddenLayers
+        });
+
+        const safeName = String(sceneGraph?.comp?.name || "animation").replace(/[<>:"/\\|?*]/g, "_");
+        let targetPath = params.outputPath
+          ? params.outputPath
+          : path.join(getDefaultRenderDir(), `${safeName}.lottie.json`);
+
+        if (isAllowedDirsConfigured() || params.outputPath) {
+          targetPath = enforceAllowedPathIfConfigured(targetPath);
+        }
+        targetPath = path.resolve(targetPath);
+        fs.mkdirSync(path.dirname(targetPath), { recursive: true });
+
+        const jsonStr = params.pretty
+          ? JSON.stringify(compiled.lottie, null, 2)
+          : JSON.stringify(compiled.lottie);
+        fs.writeFileSync(targetPath, jsonStr, "utf-8");
+
+        return toolSuccess({
+          exported: true,
+          outputPath: targetPath.replace(/\\/g, "/"),
+          bytes: Buffer.byteLength(jsonStr, "utf-8"),
+          lottieVersion: "5.9.6",
+          width: compiled.lottie.w,
+          height: compiled.lottie.h,
+          frameRate: compiled.lottie.fr,
+          totalFrames: compiled.lottie.op,
+          layersExported: compiled.layersExported,
+          animatedProperties: compiled.animatedProperties,
+          warnings: compiled.warnings
+        });
       } catch (err) {
         return toolError(err);
       }

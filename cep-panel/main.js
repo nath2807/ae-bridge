@@ -1,5 +1,5 @@
 (function () {
-    var PANEL_VERSION = "2.0.0";
+    var PANEL_VERSION = "2.1.0";
     var MAX_LOGS = 30;
     var csInterface = new CSInterface();
 

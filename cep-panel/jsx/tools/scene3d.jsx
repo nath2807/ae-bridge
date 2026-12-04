@@ -644,6 +644,166 @@
         });
     }
 
+    function createParallaxScene(params) {
+        return withUndo("AE Bridge: ae_create_parallax_scene", function () {
+            var p = params || {};
+            var comp = findComp(p.compRef);
+            var targetLayers = [];
+
+            if (p.layerRefs && p.layerRefs instanceof Array && p.layerRefs.length > 0) {
+                for (var r = 0; r < p.layerRefs.length; r++) {
+                    targetLayers.push(findLayer(comp, p.layerRefs[r]));
+                }
+            } else {
+                for (var i = 1; i <= comp.numLayers; i++) {
+                    var lyr = comp.layer(i);
+                    if (!lyr || !lyr.enabled) continue;
+                    if (lyr instanceof CameraLayer || lyr instanceof LightLayer) continue;
+                    if (lyr.nullLayer || lyr.adjustmentLayer) continue;
+                    targetLayers.push(lyr);
+                }
+            }
+
+            if (targetLayers.length < 2) {
+                throw new Error("ae_create_parallax_scene requires at least 2 layers (ordered foreground to background). Found " + targetLayers.length + ".");
+            }
+
+            var focalMap = { "35mm": 35, "50mm": 50, "85mm": 85 };
+            var presetKey = p.cameraPreset ? String(p.cameraPreset).toLowerCase() : "50mm";
+            var focalMm = focalMap.hasOwnProperty(presetKey) ? focalMap[presetKey] : 50;
+            var zoom = (comp.width * focalMm) / 36.0;
+            var cx = comp.width / 2;
+            var cy = comp.height / 2;
+
+            var zNear = (p.zNear !== undefined) ? Number(p.zNear) : -220;
+            var zFar = (p.zFar !== undefined) ? Number(p.zFar) : 880;
+            // Keep nearest layer safely in front of camera at z = -zoom
+            if (zoom + zNear < 120) {
+                zNear = 120 - zoom;
+            }
+
+            var placements = [];
+            var n = targetLayers.length;
+            for (var idx = 0; idx < n; idx++) {
+                var layer = targetLayers[idx];
+                var frac = (n > 1) ? (idx / (n - 1)) : 0;
+                var zDepth = zNear + (zFar - zNear) * frac;
+                var scaleFactor = (zoom + zDepth) / zoom;
+
+                try { layer.threeDLayer = true; } catch (e3d) {}
+
+                var tr = layer.property("ADBE Transform Group");
+                var posProp = tr ? tr.property("ADBE Position") : null;
+                var scProp = tr ? tr.property("ADBE Scale") : null;
+
+                var oldPos = posProp ? posProp.value : [cx, cy, 0];
+                var newPosX = cx + (oldPos[0] - cx) * scaleFactor;
+                var newPosY = cy + (oldPos[1] - cy) * scaleFactor;
+                var newPos = [
+                    Math.round(newPosX * 100) / 100,
+                    Math.round(newPosY * 100) / 100,
+                    Math.round(zDepth * 100) / 100
+                ];
+                if (posProp) posProp.setValue(newPos);
+
+                var newScale = null;
+                if (scProp) {
+                    var oldSc = scProp.value;
+                    newScale = [
+                        Math.round(oldSc[0] * scaleFactor * 100) / 100,
+                        Math.round(oldSc[1] * scaleFactor * 100) / 100,
+                        Math.round(((oldSc.length >= 3 ? oldSc[2] : oldSc[0]) * scaleFactor) * 100) / 100
+                    ];
+                    scProp.setValue(newScale);
+                }
+
+                placements.push({
+                    layerIndex: layer.index,
+                    layerName: layer.name,
+                    zDepth: newPos[2],
+                    scaleFactor: Math.round(scaleFactor * 1000) / 1000,
+                    position: newPos,
+                    scale: newScale
+                });
+            }
+
+            // Create Parallax Camera at exact optical frustum origin [cx, cy, -zoom]
+            var camName = p.cameraName ? String(p.cameraName) : "Parallax Camera";
+            var cam = comp.layers.addCamera(camName, [cx, cy]);
+            var camOpts = cam.property("ADBE Camera Options Group");
+            if (camOpts) {
+                try { camOpts.property("ADBE Camera Zoom").setValue(zoom); } catch (eZ) {}
+                var focusDepth = zoom + (zNear + zFar) * 0.35;
+                try { camOpts.property("ADBE Camera Focus Distance").setValue(focusDepth); } catch (eFd) {}
+                if (p.enableDof === true) {
+                    try { camOpts.property("ADBE Camera Depth of Field").setValue(1); } catch (eDof) {}
+                    try { camOpts.property("ADBE Camera Aperture").setValue(p.aperture !== undefined ? Number(p.aperture) : 120); } catch (eAp) {}
+                }
+            }
+
+            var camTr = cam.property("ADBE Transform Group");
+            var camPos = camTr.property("ADBE Position");
+            var camPoi = camTr.property("ADBE Point of Interest");
+            var startPos = [cx, cy, -zoom];
+            var poiTarget = [cx, cy, (zNear + zFar) * 0.25];
+            if (camPoi) {
+                try { camPoi.setValue(poiTarget); } catch (ePoi) {}
+            }
+
+            var startTime = (p.startTime !== undefined) ? Number(p.startTime) : 0;
+            var dur = (p.duration !== undefined && Number(p.duration) > 0)
+                ? Number(p.duration)
+                : Math.max(1.0, comp.duration - startTime);
+            var endTime = startTime + dur;
+            var intensity = (p.moveIntensity !== undefined) ? Number(p.moveIntensity) : 1.0;
+            var move = p.cameraMove ? String(p.cameraMove) : "pushIn";
+            var endPos = [cx, cy, -zoom];
+
+            if (move === "pushIn") {
+                endPos = [cx, cy, -zoom + (220 * intensity)];
+            } else if (move === "pullOut") {
+                endPos = [cx, cy, -zoom - (220 * intensity)];
+            } else if (move === "panRight") {
+                startPos = [cx - (130 * intensity), cy, -zoom];
+                endPos = [cx + (130 * intensity), cy, -zoom];
+            } else if (move === "panLeft") {
+                startPos = [cx + (130 * intensity), cy, -zoom];
+                endPos = [cx - (130 * intensity), cy, -zoom];
+            } else if (move === "craneUp") {
+                startPos = [cx, cy + (110 * intensity), -zoom];
+                endPos = [cx, cy - (110 * intensity), -zoom + (120 * intensity)];
+            } else if (move === "orbit") {
+                startPos = [cx - (220 * intensity), cy - (40 * intensity), -zoom + (60 * intensity)];
+                endPos = [cx + (220 * intensity), cy + (40 * intensity), -zoom + (140 * intensity)];
+            } else if (move === "subtleFloat") {
+                endPos = [cx + (65 * intensity), cy - (35 * intensity), -zoom + (110 * intensity)];
+            }
+
+            if (camPos) {
+                camPos.setValueAtTime(startTime, startPos);
+                camPos.setValueAtTime(endTime, endPos);
+                try {
+                    var ease = new KeyframeEase(0, 66);
+                    camPos.setTemporalEaseAtKey(1, [ease], [ease]);
+                    camPos.setTemporalEaseAtKey(2, [ease], [ease]);
+                } catch (eEase) {}
+            }
+
+            return {
+                compId: comp.id,
+                compName: comp.name,
+                cameraName: cam.name,
+                cameraPreset: presetKey,
+                cameraZoom: Math.round(zoom * 100) / 100,
+                cameraMove: move,
+                enableDof: p.enableDof === true,
+                planeCount: placements.length,
+                zRange: [zNear, zFar],
+                placements: placements
+            };
+        });
+    }
+
     // Register on aeBridge.handlers
     var h = $.global.aeBridge.handlers;
     h.ae_set_3d_renderer = set3dRenderer;
@@ -662,4 +822,6 @@
     h.create3dPrimitive = create3dPrimitive;
     h.ae_arrange_3d = arrange3d;
     h.arrange3d = arrange3d;
+    h.ae_create_parallax_scene = createParallaxScene;
+    h.createParallaxScene = createParallaxScene;
 })();

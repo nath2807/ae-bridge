@@ -4,6 +4,32 @@ All notable changes to the AE Bridge project are documented in this file.
 
 ---
 
+## [2.1.0] - 2026-12-05
+
+### Added
+- **Complete Shape Operators & Shape Gradients (`shapes`):**
+  - Expanded `ae_add_shape_operator` with 4 remaining native AE vector operators: `zigZag` (`ADBE Vector Filter - Zigzag`), `puckerBloat` (`ADBE Vector Filter - PB`), `twist` (`ADBE Vector Filter - Twist`), and `wiggleTransform` (`ADBE Vector Filter - Wiggler`) alongside existing `trim`, `repeater`, `merge`, `wiggle`, `offset`, and `roundCorners`.
+  - Added `ae_add_shape_gradient` supporting linear and radial `ADBE Vector Graphic - G-Fill` and `ADBE Vector Graphic - G-Stroke`.
+- **1-Node Camera, Layer Auto-Orient, Per-Character 3D Text & Loop Expressions:**
+  - Added `cameraType: "twoNode" | "oneNode"` to `ae_add_camera`.
+  - Added `autoOrient: "off" | "alongPath" | "towardsCamera"` to `ae_update_layer`.
+  - Added `perCharacter3D` (`layer.threeDPerChar`) to `ae_add_text`, `ae_update_text`, and `ae_get_text_document`.
+  - Added `ae_loop_property` generating verified `loopOut()` / `loopIn()` (`cycle`, `pingpong`, `offset`, `continue`) expressions.
+- **Layered PSD/AI Import & 2.5D Photo Parallax Builder:**
+  - Upgraded `ae_import_files` with `importAs: "footage" | "comp" | "compCroppedLayers"` and added dedicated `ae_import_layered` for importing multi-layer Photoshop (`.psd`) and Illustrator (`.ai`) files directly as editable compositions.
+  - Added `ae_create_parallax_scene`: distributes layered 2D cutouts across Z-space with exact optical camera-frustum scale compensation so initial framing stays pixel-identical, plus animated parallax camera moves (`pushIn`, `pullOut`, `panRight`, `panLeft`, `orbit`, `craneUp`, `subtleFloat`) and optional Depth of Field.
+- **VFX Chroma-Keying, Light Wrap, Shot-to-Shot Color Matching & Audio FX:**
+  - Added `ae_key_screen`: multi-stage chroma-keying rig (`Keylight 1.2` with `Linear Color Key` / `Color Key` fallback, `Advanced Spill Suppressor`, and optional `Simple Choker`).
+  - Added `ae_add_light_wrap`: native per-layer VFX light wrap compositing background illumination around keyed foreground silhouette edges using `Screen` blend, `Gaussian Blur`, and `Set Matte` (zero third-party plugins).
+  - Added `ae_match_color`: optical shot-to-shot color matcher using `sharp` RGB/luminance/chroma statistics to apply calibrated `ADBE Lumetri` exposure, contrast, temperature, tint, and saturation offsets (supports `dryRun`).
+  - Added `ae_add_audio_effect`: wrapper for native AE audio effects (`parametricEq`, `reverb`, `highLowPass`, `delay`, `bassTreble`, `flangeChorus`, `stereoMixer`, `tone`) with curated presets (`voiceBroadcast`, `cinematicRoom`, `underwaterMuffle`, `telephoneRadio`, `subBoost`, `wideEcho`).
+- **Native Zero-Dependency Lottie JSON Exporter (`ae_export_lottie`):**
+  - Enhanced `ae_export_scene_graph` with optional `includeKeyframes` and `includeShapes` serialization.
+  - Built pure-TypeScript Lottie v5.9.6 compiler (`server/src/lottie/exporter.ts`) exporting shapes (rect, ellipse, polystar, custom Bezier paths, fills, strokes, animated trim paths), text, solids, nulls, parenting, and eased transform keyframes directly to `.json` without requiring Bodymovin or external plugins—reporting transparent compatibility warnings for AE-only 3D/raster constructs.
+- Reached **245 MCP tools** across 12 canonical domain toolsets.
+
+---
+
 ## [2.0.0] - 2026-12-04
 
 ### Added

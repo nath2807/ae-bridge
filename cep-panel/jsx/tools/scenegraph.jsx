@@ -5,11 +5,172 @@
         throw new Error("aeBridge not initialized before loading scenegraph.jsx");
     }
 
+    function serializeKeyframes(prop) {
+        if (!prop || !prop.numKeys || prop.numKeys <= 0) return null;
+        var out = [];
+        for (var k = 1; k <= prop.numKeys; k++) {
+            var entry = {
+                time: Math.round(prop.keyTime(k) * 10000) / 10000,
+                value: prop.keyValue(k)
+            };
+            try {
+                var inE = prop.keyInTemporalEase(k);
+                var outE = prop.keyOutTemporalEase(k);
+                if (inE && inE.length > 0 && inE[0]) entry.inInfluence = inE[0].influence;
+                if (outE && outE.length > 0 && outE[0]) entry.outInfluence = outE[0].influence;
+            } catch (eEase) {}
+            out.push(entry);
+        }
+        return out;
+    }
+
+    function extractShapeItems(container, includeKeyframes) {
+        var out = [];
+        if (!container || !container.numProperties) return out;
+        for (var i = 1; i <= container.numProperties; i++) {
+            var p = container.property(i);
+            if (!p || p.enabled === false) continue;
+            var mn = p.matchName;
+            if (mn === "ADBE Vector Group") {
+                var inner = p.property("ADBE Vectors Group");
+                out.push({
+                    kind: "group",
+                    name: p.name,
+                    items: extractShapeItems(inner, includeKeyframes)
+                });
+            } else if (mn === "ADBE Vector Shape - Rect") {
+                var rSize = p.property("ADBE Vector Rect Size");
+                var rPos = p.property("ADBE Vector Rect Position");
+                var rRnd = p.property("ADBE Vector Rect Roundness");
+                var rObj = {
+                    kind: "rect",
+                    name: p.name,
+                    size: rSize ? rSize.value : [100, 100],
+                    position: rPos ? rPos.value : [0, 0],
+                    roundness: rRnd ? rRnd.value : 0
+                };
+                if (includeKeyframes) {
+                    var rKf = {};
+                    if (rSize && rSize.numKeys > 0) rKf.size = serializeKeyframes(rSize);
+                    if (rPos && rPos.numKeys > 0) rKf.position = serializeKeyframes(rPos);
+                    if (rRnd && rRnd.numKeys > 0) rKf.roundness = serializeKeyframes(rRnd);
+                    rObj.keyframes = rKf;
+                }
+                out.push(rObj);
+            } else if (mn === "ADBE Vector Shape - Ellipse") {
+                var eSize = p.property("ADBE Vector Ellipse Size");
+                var ePos = p.property("ADBE Vector Ellipse Position");
+                var eObj = {
+                    kind: "ellipse",
+                    name: p.name,
+                    size: eSize ? eSize.value : [100, 100],
+                    position: ePos ? ePos.value : [0, 0]
+                };
+                if (includeKeyframes) {
+                    var eKf = {};
+                    if (eSize && eSize.numKeys > 0) eKf.size = serializeKeyframes(eSize);
+                    if (ePos && ePos.numKeys > 0) eKf.position = serializeKeyframes(ePos);
+                    eObj.keyframes = eKf;
+                }
+                out.push(eObj);
+            } else if (mn === "ADBE Vector Shape - Star") {
+                var sType = p.property("ADBE Vector Star Type");
+                var sPts = p.property("ADBE Vector Star Points");
+                var sPos = p.property("ADBE Vector Star Position");
+                var sRot = p.property("ADBE Vector Star Rotation");
+                var sOut = p.property("ADBE Vector Star Outer Radius");
+                var sIn = p.property("ADBE Vector Star Inner Radius");
+                out.push({
+                    kind: "star",
+                    name: p.name,
+                    starType: sType ? sType.value : 1,
+                    points: sPts ? sPts.value : 5,
+                    position: sPos ? sPos.value : [0, 0],
+                    rotation: sRot ? sRot.value : 0,
+                    outerRadius: sOut ? sOut.value : 100,
+                    innerRadius: sIn ? sIn.value : 50
+                });
+            } else if (mn === "ADBE Vector Shape - Group") {
+                try {
+                    var pathProp = p.property("ADBE Vector Shape");
+                    var shVal = pathProp ? pathProp.value : null;
+                    if (shVal) {
+                        out.push({
+                            kind: "path",
+                            name: p.name,
+                            vertices: shVal.vertices || [],
+                            inTangents: shVal.inTangents || [],
+                            outTangents: shVal.outTangents || [],
+                            closed: !!shVal.closed
+                        });
+                    }
+                } catch (ePath) {}
+            } else if (mn === "ADBE Vector Graphic - Fill") {
+                var fCol = p.property("ADBE Vector Fill Color");
+                var fOp = p.property("ADBE Vector Fill Opacity");
+                var fObj = {
+                    kind: "fill",
+                    name: p.name,
+                    color: fCol ? fCol.value : [1, 1, 1],
+                    opacity: fOp ? fOp.value : 100
+                };
+                if (includeKeyframes && fOp && fOp.numKeys > 0) {
+                    fObj.keyframes = { opacity: serializeKeyframes(fOp) };
+                }
+                out.push(fObj);
+            } else if (mn === "ADBE Vector Graphic - Stroke") {
+                var stCol = p.property("ADBE Vector Stroke Color");
+                var stOp = p.property("ADBE Vector Stroke Opacity");
+                var stW = p.property("ADBE Vector Stroke Width");
+                var stCap = p.property("ADBE Vector Stroke Line Cap");
+                var stJoin = p.property("ADBE Vector Stroke Line Join");
+                var stObj = {
+                    kind: "stroke",
+                    name: p.name,
+                    color: stCol ? stCol.value : [1, 1, 1],
+                    opacity: stOp ? stOp.value : 100,
+                    width: stW ? stW.value : 2,
+                    lineCap: stCap ? stCap.value : 2,
+                    lineJoin: stJoin ? stJoin.value : 2
+                };
+                if (includeKeyframes) {
+                    var stKf = {};
+                    if (stOp && stOp.numKeys > 0) stKf.opacity = serializeKeyframes(stOp);
+                    if (stW && stW.numKeys > 0) stKf.width = serializeKeyframes(stW);
+                    stObj.keyframes = stKf;
+                }
+                out.push(stObj);
+            } else if (mn === "ADBE Vector Filter - Trim") {
+                var tStart = p.property("ADBE Vector Trim Start");
+                var tEnd = p.property("ADBE Vector Trim End");
+                var tOff = p.property("ADBE Vector Trim Offset");
+                var tObj = {
+                    kind: "trim",
+                    name: p.name,
+                    start: tStart ? tStart.value : 0,
+                    end: tEnd ? tEnd.value : 100,
+                    offset: tOff ? tOff.value : 0
+                };
+                if (includeKeyframes) {
+                    var tKf = {};
+                    if (tStart && tStart.numKeys > 0) tKf.start = serializeKeyframes(tStart);
+                    if (tEnd && tEnd.numKeys > 0) tKf.end = serializeKeyframes(tEnd);
+                    if (tOff && tOff.numKeys > 0) tKf.offset = serializeKeyframes(tOff);
+                    tObj.keyframes = tKf;
+                }
+                out.push(tObj);
+            }
+        }
+        return out;
+    }
+
     function exportSceneGraph(params) {
         var comp = findComp(params ? params.compRef : null);
+        var includeKeyframes = !!(params && params.includeKeyframes);
+        var includeShapes = !!(params && params.includeShapes);
 
         var scene = {
-            version: "1.3",
+            version: "2.1",
             comp: {
                 id: comp.id,
                 name: comp.name,
@@ -65,6 +226,15 @@
                 if (t.rotation) transformData.rotation = t.rotation.value;
                 if (t.opacity) transformData.opacity = t.opacity.value;
                 if (t.anchorPoint) transformData.anchorPoint = t.anchorPoint.value;
+                if (includeKeyframes) {
+                    var trKfs = {};
+                    if (t.position && t.position.numKeys > 0) trKfs.position = serializeKeyframes(t.position);
+                    if (t.scale && t.scale.numKeys > 0) trKfs.scale = serializeKeyframes(t.scale);
+                    if (t.rotation && t.rotation.numKeys > 0) trKfs.rotation = serializeKeyframes(t.rotation);
+                    if (t.opacity && t.opacity.numKeys > 0) trKfs.opacity = serializeKeyframes(t.opacity);
+                    if (t.anchorPoint && t.anchorPoint.numKeys > 0) trKfs.anchorPoint = serializeKeyframes(t.anchorPoint);
+                    transformData.keyframes = trKfs;
+                }
                 layerData.transform = transformData;
             } catch (eTr) {}
 
@@ -74,14 +244,25 @@
                     var sourceText = layer.property("Source Text");
                     if (sourceText && sourceText.value) {
                         var textDoc = sourceText.value;
+                        var fillCol = null;
+                        try { if (textDoc.applyFill) fillCol = textDoc.fillColor; } catch (eFc) {}
                         layerData.text = {
                             content: textDoc.text,
                             fontSize: textDoc.fontSize,
                             font: textDoc.font,
+                            fillColor: fillCol,
                             justification: String(textDoc.justification)
                         };
                     }
                 } catch (eTxt) {}
+            }
+
+            // Shape vector tree if requested
+            if (layerType === "shape" && includeShapes) {
+                try {
+                    var rootVecs = layer.property("ADBE Root Vectors Group");
+                    layerData.shapes = extractShapeItems(rootVecs, includeKeyframes);
+                } catch (eShp) {}
             }
 
             // Solid / color if applicable

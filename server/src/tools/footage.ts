@@ -12,7 +12,11 @@ export function registerFootageTools(server: McpServer): void {
     {
       paths: z.array(z.string()).min(1).describe("Array of absolute file paths to import"),
       folderName: z.string().optional().describe("Optional project folder name to organize imported files into (created if missing)"),
-      asSequence: z.boolean().optional().default(false).describe("Whether to import files as a numbered image sequence")
+      asSequence: z.boolean().optional().default(false).describe("Whether to import files as a numbered image sequence"),
+      importAs: z
+        .enum(["footage", "comp", "compCroppedLayers"])
+        .optional()
+        .describe("Optional ImportAsType override for multi-layer PSD/AI files ('footage', 'comp', or 'compCroppedLayers')")
     },
     async (params) => {
       try {
@@ -200,6 +204,38 @@ export function registerFootageTools(server: McpServer): void {
     async (params) => {
       try {
         const result = await callAE("ae_create_comp_from_footage", params);
+        return toolSuccess(result);
+      } catch (err) {
+        return toolError(err);
+      }
+    }
+  );
+
+  // 8. ae_import_layered
+  server.tool(
+    "ae_import_layered",
+    "Import a multi-layer Photoshop (.psd) or Illustrator (.ai) file as an editable After Effects composition (retaining individual layer bounds via COMP_CROPPED_LAYERS or document bounds via COMP).",
+    {
+      filePath: z.string().min(1).describe("Absolute path to the .psd or .ai file"),
+      importAs: z
+        .enum(["compCroppedLayers", "comp"])
+        .optional()
+        .default("compCroppedLayers")
+        .describe("Import mode: 'compCroppedLayers' (Retain Layer Sizes, recommended for animation/parallax) or 'comp' (Document Size)"),
+      compName: z.string().optional().describe("Optional custom name for the imported composition"),
+      folderName: z.string().optional().describe("Optional project bin folder name"),
+      openComp: z.boolean().optional().default(true).describe("Open the imported composition in the viewer (default true)")
+    },
+    async (params) => {
+      try {
+        const validated = validateAllowedPath(params.filePath).replace(/\\/g, "/");
+        const result = await callAE("ae_import_layered", {
+          filePath: validated,
+          importAs: params.importAs,
+          compName: params.compName,
+          folderName: params.folderName,
+          openComp: params.openComp
+        });
         return toolSuccess(result);
       } catch (err) {
         return toolError(err);

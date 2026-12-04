@@ -4,7 +4,7 @@ import { z } from "zod";
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { callAE } from "../bridge.js";
 import { validateAllowedPath } from "../utils/toolSafety.js";
-import { compRefSchema, layerRefSchema, toolSuccess, toolError } from "./schemas.js";
+import { compRefSchema, layerRefSchema, colorSchema, toolSuccess, toolError } from "./schemas.js";
 
 export function registerEffectTools(server: McpServer): void {
   // 1. ae_list_installed_effects
@@ -168,6 +168,60 @@ export function registerEffectTools(server: McpServer): void {
     async (params) => {
       try {
         const result = await callAE("ae_remove_effect", params);
+        return toolSuccess(result);
+      } catch (err) {
+        return toolError(err);
+      }
+    }
+  );
+
+  // 8. ae_key_screen
+  server.tool(
+    "ae_key_screen",
+    "Apply a multi-stage VFX chroma-keying rig (Keylight 1.2 with Linear Color Key fallback, Advanced Spill Suppressor, and optional Simple Choker) to cleanly remove green, blue, or custom screen backgrounds.",
+    {
+      compRef: compRefSchema.optional(),
+      layerRef: layerRefSchema.describe("Foreground footage layer to chroma-key"),
+      screenColor: z
+        .union([z.enum(["green", "blue"]), colorSchema])
+        .optional()
+        .default("green")
+        .describe("Backdrop color preset ('green', 'blue') or exact hex/[r,g,b] screen color"),
+      screenGain: z.number().min(0).max(200).optional().default(100).describe("Keylight screen gain (default 100)"),
+      screenBalance: z.number().min(0).max(100).optional().default(50).describe("Keylight screen balance (default 50)"),
+      clipBlack: z.number().min(0).max(100).optional().default(8).describe("Matte clip black threshold (0-100, default 8)"),
+      clipWhite: z.number().min(0).max(100).optional().default(92).describe("Matte clip white threshold (0-100, default 92)"),
+      screenShrinkGrow: z.number().min(-20).max(20).optional().default(-0.5).describe("Matte shrink/grow in pixels (default -0.5)"),
+      screenSoftness: z.number().min(0).max(20).optional().default(0.5).describe("Matte edge softness in pixels (default 0.5)"),
+      despill: z.boolean().optional().default(true).describe("Add Advanced Spill Suppressor after the keyer (default true)"),
+      edgeChoke: z.number().min(-20).max(20).optional().default(0).describe("Optional Simple Choker edge choke pixels (0 = disabled)")
+    },
+    async (params) => {
+      try {
+        const result = await callAE("ae_key_screen", params);
+        return toolSuccess(result);
+      } catch (err) {
+        return toolError(err);
+      }
+    }
+  );
+
+  // 9. ae_add_light_wrap
+  server.tool(
+    "ae_add_light_wrap",
+    "Create a native VFX light-wrap layer above a keyed foreground subject that bleeds blurred background illumination softly around the subject silhouette edges using Screen blend and Set Matte.",
+    {
+      compRef: compRefSchema.optional(),
+      foregroundLayerRef: layerRefSchema.describe("Keyed / transparent foreground subject layer"),
+      backgroundLayerRef: layerRefSchema.describe("Background plate layer providing ambient edge spill"),
+      name: z.string().optional().describe("Optional custom name for the created light wrap layer"),
+      intensity: z.number().min(0).max(100).optional().default(45).describe("Light wrap layer opacity percentage (0-100, default 45)"),
+      blurRadius: z.number().min(1).max(200).optional().default(35).describe("Background pre-blur radius in pixels (default 35)"),
+      edgeSoftness: z.number().min(1).max(150).optional().default(18).describe("Inward edge wrap feather radius in pixels (default 18)")
+    },
+    async (params) => {
+      try {
+        const result = await callAE("ae_add_light_wrap", params);
         return toolSuccess(result);
       } catch (err) {
         return toolError(err);

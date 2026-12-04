@@ -390,7 +390,7 @@ describe("Exhaustive Mocked Dispatcher Suite for Every Registered MCP Tool", () 
     });
 
     // Register every tool on a real McpServer exposed over InMemoryTransport
-    server = new McpServer({ name: "ae-bridge-all-dispatch-test", version: "2.0.0" });
+    server = new McpServer({ name: "ae-bridge-all-dispatch-test", version: "2.1.0" });
     const surface = resolveToolSurface({ AE_BRIDGE_TOOLSETS: "all" });
     const filtered = createToolSurfaceFilter(server, surface);
     for (const mod of TOOL_MODULES) {
@@ -520,6 +520,50 @@ describe("Exhaustive Mocked Dispatcher Suite for Every Registered MCP Tool", () 
         fps: 2,
         width: 120,
         outputPath: path.join(tmpRoot, "exported.gif")
+      },
+      ae_export_lottie: {
+        outputPath: path.join(tmpRoot, "exported.lottie.json"),
+        pretty: false
+      },
+      ae_import_layered: {
+        filePath: sampleRefImagePath,
+        importAs: "compCroppedLayers"
+      },
+      ae_match_color: {
+        targetLayerRef: { index: 1 },
+        referenceImagePath: sampleRefImagePath,
+        strength: 0.8,
+        dryRun: true
+      },
+      ae_key_screen: {
+        layerRef: { index: 1 },
+        screenColor: "green",
+        despill: true
+      },
+      ae_add_light_wrap: {
+        foregroundLayerRef: { index: 1 },
+        backgroundLayerRef: { index: 2 },
+        intensity: 40
+      },
+      ae_add_audio_effect: {
+        layerRef: { index: 1 },
+        preset: "voiceBroadcast"
+      },
+      ae_loop_property: {
+        layerRef: { index: 1 },
+        path: "position",
+        direction: "out",
+        type: "pingpong"
+      },
+      ae_add_shape_gradient: {
+        layerRef: { index: 1 },
+        target: "fill",
+        gradientType: "linear"
+      },
+      ae_create_parallax_scene: {
+        zNear: -200,
+        zFar: 800,
+        cameraMove: "pushIn"
       },
       ae_export_mogrt: { outputPath: path.join(tmpRoot, "template.mogrt") },
       ae_render_mogrt: { outputPath: path.join(tmpRoot, "template2.mogrt") },

@@ -213,4 +213,40 @@ export function registerScene3dTools(server: McpServer): void {
       }
     }
   );
+
+  // 9. ae_create_parallax_scene
+  server.tool(
+    "ae_create_parallax_scene",
+    "Transform layered 2D artwork or PSD cutouts into a 2.5D photo parallax 3D scene: distributes layers across Z-depth with exact camera-frustum scale compensation so initial framing stays identical, and adds an animated parallax camera with optional depth of field.",
+    {
+      compRef: compRefSchema.optional(),
+      layerRefs: z
+        .array(layerRefSchema)
+        .min(2)
+        .optional()
+        .describe("Optional ordered layers from foreground (index 0) to background (last). Defaults to all enabled visual layers in stack order."),
+      zNear: z.number().optional().default(-220).describe("Z-depth in pixels for the foreground layer (default -220)"),
+      zFar: z.number().optional().default(880).describe("Z-depth in pixels for the background layer (default 880)"),
+      cameraPreset: z.enum(["35mm", "50mm", "85mm"]).optional().default("50mm").describe("Camera lens focal length preset"),
+      cameraName: z.string().optional().default("Parallax Camera").describe("Name of the generated 3D camera"),
+      cameraMove: z
+        .enum(["pushIn", "pullOut", "panRight", "panLeft", "orbit", "craneUp", "subtleFloat"])
+        .optional()
+        .default("pushIn")
+        .describe("Parallax camera trajectory preset"),
+      moveIntensity: z.number().min(0.1).max(4).optional().default(1.0).describe("Camera travel amplitude multiplier (default 1.0)"),
+      enableDof: z.boolean().optional().default(false).describe("Enable optical Depth of Field focused on the hero depth plane"),
+      aperture: z.number().min(1).max(1000).optional().default(120).describe("Camera aperture in pixels when enableDof=true"),
+      startTime: z.number().min(0).optional().default(0).describe("Camera animation start time in seconds"),
+      duration: z.number().positive().optional().describe("Camera animation duration in seconds (defaults to remaining comp duration)")
+    },
+    async (params) => {
+      try {
+        const result = await callAE("ae_create_parallax_scene", params);
+        return toolSuccess(result);
+      } catch (err) {
+        return toolError(err);
+      }
+    }
+  );
 }

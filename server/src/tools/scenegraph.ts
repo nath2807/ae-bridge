@@ -7,9 +7,11 @@ export function registerSceneGraphTools(server: McpServer): void {
   // 1. ae_export_scene_graph
   server.tool(
     "ae_export_scene_graph",
-    "Export an entire After Effects composition into a clean, portable JSON scene graph (comp settings, layer stack, types, transforms, text styles, solids, effects, and parenting relationships).",
+    "Export an entire After Effects composition into a clean, portable JSON scene graph (comp settings, layer stack, types, transforms, text styles, solids, effects, parenting, and optional keyframes & shape vector trees).",
     {
-      compRef: compRefSchema.optional()
+      compRef: compRefSchema.optional(),
+      includeKeyframes: z.boolean().optional().default(false).describe("Include transform/shape keyframe arrays and temporal ease influences"),
+      includeShapes: z.boolean().optional().default(false).describe("Include Shape Layer vector group trees (rect, ellipse, star, path, fill, stroke, trim)")
     },
     async (params) => {
       try {

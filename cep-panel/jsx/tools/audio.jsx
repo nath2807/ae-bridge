@@ -898,6 +898,112 @@
         });
     }
 
+    var AUDIO_EFFECT_MATCH_MAP = {
+        parametriceq: "ADBE Param EQ",
+        reverb: "ADBE Aud Reverb",
+        highlowpass: "ADBE High-Low Pass",
+        delay: "ADBE Aud Delay",
+        basstreble: "ADBE Aud BT",
+        flangechorus: "ADBE Aud_Flange",
+        stereomixer: "ADBE Aud Stereo Mixer",
+        tone: "ADBE Aud Tone"
+    };
+
+    var AUDIO_FX_PRESETS = {
+        voicebroadcast: {
+            effect: "parametriceq",
+            props: { "Band 1 Enable": 1, "Band 1 Frequency": 100, "Band 1 Gain": -6, "Band 2 Enable": 1, "Band 2 Frequency": 3200, "Band 2 Gain": 3.5 }
+        },
+        cinematicroom: {
+            effect: "reverb",
+            props: { "Reverb Time": 1400, "Diffusion": 65, "Decay": 0.45, "Brightness": 0.55, "Dry Out": 82, "Wet Out": 24 }
+        },
+        underwatermuffle: {
+            effect: "highlowpass",
+            props: { "Filter Options": 2, "Cutoff Frequency": 420, "Dry Out": 0, "Wet Out": 100 }
+        },
+        telephoneradio: {
+            effect: "highlowpass",
+            props: { "Filter Options": 1, "Cutoff Frequency": 700, "Dry Out": 10, "Wet Out": 90 }
+        },
+        subboost: {
+            effect: "basstreble",
+            props: { "Bass": 28, "Treble": -4 }
+        },
+        wideecho: {
+            effect: "delay",
+            props: { "Delay Time": 260, "Feedback": 35, "Dry Out": 80, "Wet Out": 30 }
+        }
+    };
+
+    function addAudioEffect(params) {
+        return withUndo("AE Bridge: ae_add_audio_effect", function () {
+            if (!params || !params.layerRef) {
+                throw new Error("layerRef is required for ae_add_audio_effect.");
+            }
+            var comp = findComp(params.compRef);
+            var layer = findLayer(comp, params.layerRef);
+            var fxParade = layer.property("ADBE Effect Parade");
+            if (!fxParade) {
+                throw new Error("Layer '" + layer.name + "' does not support effects.");
+            }
+
+            var presetKey = params.preset ? String(params.preset).toLowerCase().replace(/[\s_-]/g, "") : "none";
+            var presetSpec = (presetKey !== "none" && AUDIO_FX_PRESETS.hasOwnProperty(presetKey)) ? AUDIO_FX_PRESETS[presetKey] : null;
+            var effectKey = params.effect
+                ? String(params.effect).toLowerCase().replace(/[\s_-]/g, "")
+                : (presetSpec ? presetSpec.effect : "parametriceq");
+
+            var matchName = AUDIO_EFFECT_MATCH_MAP[effectKey];
+            if (!matchName) {
+                throw new Error("Unsupported audio effect: '" + effectKey + "'.");
+            }
+            if (!fxParade.canAddProperty(matchName)) {
+                throw new Error("Audio effect '" + matchName + "' is not available on layer '" + layer.name + "'.");
+            }
+
+            var fx = fxParade.addProperty(matchName);
+            if (params.name) fx.name = String(params.name);
+
+            var mergedProps = {};
+            var k;
+            if (presetSpec && presetSpec.props) {
+                for (k in presetSpec.props) {
+                    if (presetSpec.props.hasOwnProperty(k)) mergedProps[k] = presetSpec.props[k];
+                }
+            }
+            if (params.properties) {
+                for (k in params.properties) {
+                    if (params.properties.hasOwnProperty(k)) mergedProps[k] = params.properties[k];
+                }
+            }
+
+            var appliedProps = {};
+            for (k in mergedProps) {
+                if (!mergedProps.hasOwnProperty(k)) continue;
+                try {
+                    var prop = fx.property(k);
+                    if (prop) {
+                        prop.setValue(mergedProps[k]);
+                        appliedProps[k] = mergedProps[k];
+                    }
+                } catch (eAp) {}
+            }
+
+            return {
+                compId: comp.id,
+                compName: comp.name,
+                layerIndex: layer.index,
+                layerName: layer.name,
+                effectKey: effectKey,
+                matchName: matchName,
+                effectName: fx.name,
+                preset: presetSpec ? presetKey : "none",
+                appliedProperties: appliedProps
+            };
+        });
+    }
+
     // Register on aeBridge.handlers
     var h = $.global.aeBridge.handlers;
     h.ae_set_audio_level = setAudioLevel;
@@ -920,4 +1026,6 @@
     h.cutToMarkers = cutToMarkers;
     h.ae_detect_comp_impact_cues = detectCompImpactCues;
     h.ae_spot_sfx_layers = spotSfxLayers;
+    h.ae_add_audio_effect = addAudioEffect;
+    h.addAudioEffect = addAudioEffect;
 })();

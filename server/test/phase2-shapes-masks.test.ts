@@ -395,7 +395,8 @@ describe("Phase 2: Shapes & Masks Domain", () => {
         ae_update_mask: { readOnly: false, access: "mutating", destructive: false },
         ae_remove_mask: { readOnly: false, access: "mutating", destructive: true },
         ae_add_shape_path: { readOnly: false, access: "mutating", destructive: false },
-        ae_add_shape_operator: { readOnly: false, access: "mutating", destructive: false }
+        ae_add_shape_operator: { readOnly: false, access: "mutating", destructive: false },
+        ae_add_shape_gradient: { readOnly: false, access: "mutating", destructive: false }
       };
 
       const catalog = getToolCatalog();
