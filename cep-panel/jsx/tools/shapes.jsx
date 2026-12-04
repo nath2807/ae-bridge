@@ -841,8 +841,80 @@
                     setPropertySafe(op, "ADBE Vector RoundCorner Radius", "Radius", Number(cfg.radius));
                     appliedSettings.radius = Number(cfg.radius);
                 }
+            } else if (opType === "zigZag") {
+                matchName = "ADBE Vector Filter - Zigzag";
+                op = targetContainer.addProperty(matchName);
+                if (cfg.size !== undefined) {
+                    setPropertySafe(op, "ADBE Vector Zigzag Size", "Size", Number(cfg.size));
+                    appliedSettings.size = Number(cfg.size);
+                }
+                if (cfg.ridgesPerSegment !== undefined) {
+                    setPropertySafe(op, "ADBE Vector Zigzag Detail", "Ridges per segment", Number(cfg.ridgesPerSegment));
+                    appliedSettings.ridgesPerSegment = Number(cfg.ridgesPerSegment);
+                }
+                if (cfg.points !== undefined) {
+                    var zzKey = String(cfg.points).toLowerCase();
+                    if (!WIGGLE_POINTS_MAP.hasOwnProperty(zzKey)) {
+                        throw new Error("Unsupported zigZag points: '" + cfg.points + "'. Expected 'corner' or 'smooth'.");
+                    }
+                    setPropertySafe(op, "ADBE Vector Zigzag Points", "Points", WIGGLE_POINTS_MAP[zzKey]);
+                    appliedSettings.points = zzKey;
+                }
+            } else if (opType === "puckerBloat") {
+                matchName = "ADBE Vector Filter - PB";
+                op = targetContainer.addProperty(matchName);
+                if (cfg.amount !== undefined) {
+                    setPropertySafe(op, "ADBE Vector PuckerBloat Amount", "Amount", Number(cfg.amount));
+                    appliedSettings.amount = Number(cfg.amount);
+                }
+            } else if (opType === "twist") {
+                matchName = "ADBE Vector Filter - Twist";
+                op = targetContainer.addProperty(matchName);
+                if (cfg.angle !== undefined) {
+                    setPropertySafe(op, "ADBE Vector Twist Angle", "Angle", Number(cfg.angle));
+                    appliedSettings.angle = Number(cfg.angle);
+                }
+                if (cfg.center !== undefined) {
+                    var centerVal = [Number(cfg.center[0]), Number(cfg.center[1])];
+                    setPropertySafe(op, "ADBE Vector Twist Center", "Center", centerVal);
+                    appliedSettings.center = centerVal;
+                }
+            } else if (opType === "wiggleTransform") {
+                matchName = "ADBE Vector Filter - Wiggler";
+                op = targetContainer.addProperty(matchName);
+                if (cfg.wigglesPerSecond !== undefined) {
+                    setPropertySafe(op, "ADBE Vector Xform Temporal Freq", "Wiggles/Second", Number(cfg.wigglesPerSecond));
+                    appliedSettings.wigglesPerSecond = Number(cfg.wigglesPerSecond);
+                }
+                if (cfg.correlation !== undefined) {
+                    setPropertySafe(op, "ADBE Vector Correlation", "Correlation", Number(cfg.correlation));
+                    appliedSettings.correlation = Number(cfg.correlation);
+                }
+                if (cfg.randomSeed !== undefined) {
+                    setPropertySafe(op, "ADBE Vector Random Seed", "Random Seed", Number(cfg.randomSeed));
+                    appliedSettings.randomSeed = Number(cfg.randomSeed);
+                }
+                var wigTr = op.property("ADBE Vector Wiggler Transform");
+                if (wigTr) {
+                    if (cfg.position !== undefined) {
+                        var wPos = [Number(cfg.position[0]), Number(cfg.position[1])];
+                        setPropertySafe(wigTr, "ADBE Vector Wiggler Position", "Position", wPos);
+                        appliedSettings.position = wPos;
+                    }
+                    if (cfg.scale !== undefined) {
+                        var wScale = (typeof cfg.scale === "number")
+                            ? [Number(cfg.scale), Number(cfg.scale)]
+                            : [Number(cfg.scale[0]), Number(cfg.scale[1])];
+                        setPropertySafe(wigTr, "ADBE Vector Wiggler Scale", "Scale", wScale);
+                        appliedSettings.scale = wScale;
+                    }
+                    if (cfg.rotation !== undefined) {
+                        setPropertySafe(wigTr, "ADBE Vector Wiggler Rotation", "Rotation", Number(cfg.rotation));
+                        appliedSettings.rotation = Number(cfg.rotation);
+                    }
+                }
             } else {
-                throw new Error("Unsupported shape operator: '" + opType + "'. Expected 'trim', 'repeater', 'merge', 'wiggle', 'offset', or 'roundCorners'.");
+                throw new Error("Unsupported shape operator: '" + opType + "'. Expected 'trim', 'repeater', 'merge', 'wiggle', 'offset', 'roundCorners', 'zigZag', 'puckerBloat', 'twist', or 'wiggleTransform'.");
             }
 
             if (params.name !== undefined && params.name !== null && params.name !== "") {
@@ -866,6 +938,101 @@
         }
     }
 
+    // 7. ae_add_shape_gradient (mutating)
+    function addShapeGradient(params) {
+        if (!params || !params.layerRef) {
+            throw new Error("layerRef is required for ae_add_shape_gradient.");
+        }
+        return withUndo("AE Bridge: ae_add_shape_gradient", function () {
+            var comp = findComp(params.compRef);
+            var layer = findLayer(comp, params.layerRef);
+            if (!(layer instanceof ShapeLayer)) {
+                throw new Error("Layer '" + layer.name + "' is not a ShapeLayer.");
+            }
+            var rootContents = layer.property("ADBE Root Vectors Group");
+            if (!rootContents) {
+                throw new Error("Shape Layer '" + layer.name + "' has no ADBE Root Vectors Group.");
+            }
+
+            var targetContainer = rootContents;
+            var targetGroupName = null;
+            if (params.groupName !== undefined && params.groupName !== null && params.groupName !== "") {
+                var want = String(params.groupName);
+                var found = null;
+                for (var g = 1; g <= rootContents.numProperties; g++) {
+                    var grp = rootContents.property(g);
+                    if (grp && grp.matchName === "ADBE Vector Group" && grp.name === want) {
+                        found = grp;
+                        break;
+                    }
+                }
+                if (!found) {
+                    throw new Error("Vector group '" + want + "' not found on Shape Layer '" + layer.name + "'.");
+                }
+                targetContainer = found.property("ADBE Vectors Group");
+                targetGroupName = found.name;
+            }
+
+            var isStroke = (String(params.target || "fill").toLowerCase() === "stroke");
+            var matchName = isStroke ? "ADBE Vector Graphic - G-Stroke" : "ADBE Vector Graphic - G-Fill";
+            var gradProp = targetContainer.addProperty(matchName);
+            if (!gradProp) {
+                throw new Error("Failed to add shape gradient '" + matchName + "' to '" + layer.name + "'.");
+            }
+            if (params.name) gradProp.name = String(params.name);
+
+            var applied = {};
+            var gradType = String(params.gradientType || "linear").toLowerCase() === "radial" ? 2 : 1;
+            setPropertySafe(gradProp, "ADBE Vector Grad Type", "Type", gradType);
+            applied.gradientType = (gradType === 2) ? "radial" : "linear";
+
+            if (params.startPoint && params.startPoint.length >= 2) {
+                var sp = [Number(params.startPoint[0]), Number(params.startPoint[1])];
+                setPropertySafe(gradProp, "ADBE Vector Grad Start Pt", "Start Point", sp);
+                applied.startPoint = sp;
+            }
+            if (params.endPoint && params.endPoint.length >= 2) {
+                var ep = [Number(params.endPoint[0]), Number(params.endPoint[1])];
+                setPropertySafe(gradProp, "ADBE Vector Grad End Pt", "End Point", ep);
+                applied.endPoint = ep;
+            }
+            if (params.highlightLength !== undefined) {
+                setPropertySafe(gradProp, "ADBE Vector Grad HiLite Length", "Highlight Length", Number(params.highlightLength));
+                applied.highlightLength = Number(params.highlightLength);
+            }
+            if (params.highlightAngle !== undefined) {
+                setPropertySafe(gradProp, "ADBE Vector Grad HiLite Angle", "Highlight Angle", Number(params.highlightAngle));
+                applied.highlightAngle = Number(params.highlightAngle);
+            }
+            if (params.opacity !== undefined) {
+                setPropertySafe(
+                    gradProp,
+                    isStroke ? "ADBE Vector Stroke Opacity" : "ADBE Vector Fill Opacity",
+                    "Opacity",
+                    Number(params.opacity)
+                );
+                applied.opacity = Number(params.opacity);
+            }
+            if (isStroke && params.strokeWidth !== undefined) {
+                setPropertySafe(gradProp, "ADBE Vector Stroke Width", "Stroke Width", Number(params.strokeWidth));
+                applied.strokeWidth = Number(params.strokeWidth);
+            }
+
+            return {
+                compId: comp.id,
+                compName: comp.name,
+                layerIndex: layer.index,
+                layerName: layer.name,
+                targetGroup: targetGroupName,
+                target: isStroke ? "stroke" : "fill",
+                matchName: matchName,
+                gradientName: gradProp.name,
+                applied: applied,
+                colorsNote: "AE ExtendScript exposes gradient color stops (ADBE Vector Grad Colors) as CUSTOM_VALUE; edit stops in AE or apply an .ffx preset / Gradient Ramp effect for programmatic RGB stops."
+            };
+        });
+    }
+
     // Register handlers on aeBridge.handlers (both ae_* and camelCase aliases)
     var h = $.global.aeBridge.handlers;
     h.ae_list_masks = listMasks;
@@ -880,4 +1047,6 @@
     h.addShapePath = addShapePath;
     h.ae_add_shape_operator = addShapeOperator;
     h.addShapeOperator = addShapeOperator;
+    h.ae_add_shape_gradient = addShapeGradient;
+    h.addShapeGradient = addShapeGradient;
 })();

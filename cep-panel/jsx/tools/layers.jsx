@@ -193,6 +193,11 @@
                     }
                 }
                 textLayer.property("ADBE Transform Group").property("ADBE Position").setValue(pos);
+                if (params && params.perCharacter3D !== undefined) {
+                    try {
+                        textLayer.threeDPerChar = !!params.perCharacter3D;
+                    } catch (ePc3d) {}
+                }
             } catch (eApply) {
                 try { textLayer.remove(); } catch (eRm) {}
                 throw eApply;
@@ -200,6 +205,7 @@
 
             var summary = layerSummary(textLayer);
             summary.boxText = isBoxText;
+            summary.perCharacter3D = !!textLayer.threeDPerChar;
             if (isBoxText) {
                 summary.boxTextSize = [boxW, boxH];
             }
@@ -321,7 +327,24 @@
                 camera.property("ADBE Transform Group").property("ADBE Position").setValue(pos);
             }
 
-            return layerSummary(camera);
+            var camType = (params && params.cameraType) ? String(params.cameraType).toLowerCase() : "twonode";
+            if (camType === "onenode" || camType === "one_node" || camType === "1node") {
+                try {
+                    if (typeof AutoOrientType !== "undefined") {
+                        camera.autoOrient = AutoOrientType.NO_AUTO_ORIENT;
+                    }
+                } catch (eOneNode) {}
+            } else if (camType === "twonode" || camType === "two_node" || camType === "2node") {
+                try {
+                    if (typeof AutoOrientType !== "undefined") {
+                        camera.autoOrient = AutoOrientType.CAMERA_OR_POINT_OF_INTEREST;
+                    }
+                } catch (eTwoNode) {}
+            }
+
+            var camSummary = layerSummary(camera);
+            camSummary.cameraType = (camType === "onenode" || camType === "one_node" || camType === "1node") ? "oneNode" : "twoNode";
+            return camSummary;
         });
     }
 
@@ -740,6 +763,19 @@
                 try {
                     layer.threeDLayer = !!params.threeD;
                 } catch (e) {}
+            }
+
+            if (params.autoOrient !== undefined && typeof AutoOrientType !== "undefined") {
+                var aoKey = String(params.autoOrient).toLowerCase().replace(/[\s_-]/g, "");
+                if (aoKey === "off" || aoKey === "none" || aoKey === "noautoorient") {
+                    layer.autoOrient = AutoOrientType.NO_AUTO_ORIENT;
+                } else if (aoKey === "alongpath") {
+                    layer.autoOrient = AutoOrientType.ALONG_PATH;
+                } else if (aoKey === "towardscamera" || aoKey === "camera" || aoKey === "pointofinterest") {
+                    layer.autoOrient = AutoOrientType.CAMERA_OR_POINT_OF_INTEREST;
+                } else {
+                    throw new Error("Invalid autoOrient value: '" + params.autoOrient + "'. Expected 'off', 'alongPath', or 'towardsCamera'.");
+                }
             }
 
             if (params.motionBlur !== undefined) layer.motionBlur = !!params.motionBlur;

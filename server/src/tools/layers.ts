@@ -81,7 +81,8 @@ export function registerLayerTools(server: McpServer): void {
       baselineShift: z.number().optional().describe("Baseline shift offset in pixels"),
       fauxBold: z.boolean().optional().describe("Enable or disable faux bold (AE 24.0+)"),
       fauxItalic: z.boolean().optional().describe("Enable or disable faux italic (AE 24.0+)"),
-      allCaps: z.boolean().optional().describe("Enable or disable All Caps (AE 24.0+ FontCapsOption)")
+      allCaps: z.boolean().optional().describe("Enable or disable All Caps (AE 24.0+ FontCapsOption)"),
+      perCharacter3D: z.boolean().optional().describe("Enable per-character 3D transforms (layer.threeDPerChar) for 3D character animation")
     },
     async (params) => {
       try {
@@ -125,6 +126,7 @@ export function registerLayerTools(server: McpServer): void {
       compRef: compRefSchema.optional(),
       name: z.string().describe("Name of the camera layer"),
       preset: z.enum(["35mm", "50mm", "85mm"]).optional().describe("Lens focal length preset"),
+      cameraType: z.enum(["twoNode", "oneNode"]).optional().default("twoNode").describe("Camera rig mode: 'twoNode' (Point of Interest target) or 'oneNode' (free pan/tilt rotation)"),
       position: z.array(z.number()).min(3).max(3).optional().describe("Initial 3D position [x, y, z] in pixels")
     },
     async (params) => {
@@ -200,6 +202,7 @@ export function registerLayerTools(server: McpServer): void {
       parentLayerRef: layerRefSchema.nullable().optional().describe("Alias for parent: parent layer reference, or null to unparent"),
       parentWithJump: z.boolean().optional().describe("When true and parent/parentLayerRef is specified, calls layer.setParentWithJump(parent) so local transform values are preserved"),
       blendMode: z.string().optional().describe("Layer blending mode ('normal', 'add', 'screen', 'multiply', 'overlay', 'softLight', etc.)"),
+      autoOrient: z.enum(["off", "alongPath", "towardsCamera"]).optional().describe("Layer auto-orientation mode ('off', 'alongPath', or 'towardsCamera')"),
       label: z.number().int().min(0).max(16).optional().describe("Label color index (0-16)")
     },
     async (params) => {

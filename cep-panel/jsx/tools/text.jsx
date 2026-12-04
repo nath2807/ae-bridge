@@ -234,6 +234,7 @@
         docData.compName = comp.name;
         docData.layerIndex = layer.index;
         docData.layerName = layer.name;
+        docData.perCharacter3D = safeRead(function () { return !!layer.threeDPerChar; }, false);
         if (params.time !== undefined) {
             docData.time = Number(params.time);
         }
@@ -290,6 +291,13 @@
                 sourceTextProp.setValue(textDoc);
             }
 
+            if (params.perCharacter3D !== undefined) {
+                try {
+                    layer.threeDPerChar = !!params.perCharacter3D;
+                    updatedFields.push("perCharacter3D");
+                } catch (ePc3d) {}
+            }
+
             var updatedDoc = hasTime
                 ? sourceTextProp.valueAtTime(Number(params.time), false)
                 : sourceTextProp.value;
@@ -299,6 +307,7 @@
                 compName: comp.name,
                 layerIndex: layer.index,
                 layerName: layer.name,
+                perCharacter3D: safeRead(function () { return !!layer.threeDPerChar; }, false),
                 updatedFields: updatedFields,
                 document: serializeTextDocument(updatedDoc)
             };

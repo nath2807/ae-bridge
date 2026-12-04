@@ -252,4 +252,43 @@ export function registerAnimationTools(server: McpServer): void {
       }
     }
   );
+
+  // 9. ae_loop_property
+  server.tool(
+    "ae_loop_property",
+    "Apply a verified After Effects loopOut() or loopIn() expression ('cycle', 'pingpong', 'offset', or 'continue') to any keyframed property.",
+    {
+      compRef: compRefSchema.optional(),
+      layerRef: layerRefSchema.describe("Target layer containing the animated property"),
+      path: propertyPathSchema.describe("Property path (e.g. 'position', 'rotation', 'scale', or ['Transform', 'Opacity'])"),
+      direction: z.enum(["out", "in"]).optional().default("out").describe("Loop direction: 'out' (loopOut after last keyframe) or 'in' (loopIn before first keyframe)"),
+      type: z.enum(["cycle", "pingpong", "offset", "continue"]).optional().default("cycle").describe("Loop interpolation mode"),
+      numKeyframes: z.number().int().min(0).optional().default(0).describe("Number of keyframe segments to loop (0 = all keyframes)")
+    },
+    async (params) => {
+      try {
+        const fnName = params.direction === "in" ? "loopIn" : "loopOut";
+        const expr =
+          params.type === "continue"
+            ? `${fnName}("continue")`
+            : `${fnName}("${params.type}", ${params.numKeyframes ?? 0})`;
+        const result = await callAE("ae_set_expression", {
+          compRef: params.compRef,
+          layerRef: params.layerRef,
+          path: params.path,
+          expression: expr,
+          enabled: true
+        });
+        return toolSuccess({
+          expression: expr,
+          direction: params.direction ?? "out",
+          type: params.type ?? "cycle",
+          numKeyframes: params.numKeyframes ?? 0,
+          result
+        });
+      } catch (err) {
+        return toolError(err);
+      }
+    }
+  );
 }

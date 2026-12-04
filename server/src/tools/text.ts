@@ -90,7 +90,11 @@ export function registerTextTools(server: McpServer): void {
         .min(2)
         .max(2)
         .optional()
-        .describe("Paragraph box text dimensions [width, height] in pixels (box text layers only)")
+        .describe("Paragraph box text dimensions [width, height] in pixels (box text layers only)"),
+      perCharacter3D: z
+        .boolean()
+        .optional()
+        .describe("Enable or disable per-character 3D transforms (layer.threeDPerChar)")
     },
     async (params) => {
       try {

@@ -68,7 +68,18 @@ export const shapeStrokeSchema = z
   .describe("Vector shape stroke configuration");
 
 export const shapeOperatorTypeSchema = z
-  .enum(["trim", "repeater", "merge", "wiggle", "offset", "roundCorners"])
+  .enum([
+    "trim",
+    "repeater",
+    "merge",
+    "wiggle",
+    "offset",
+    "roundCorners",
+    "zigZag",
+    "puckerBloat",
+    "twist",
+    "wiggleTransform"
+  ])
   .describe("Shape Layer path operator type");
 
 export const trimOperatorSettingsSchema = z
@@ -135,13 +146,49 @@ export const roundCornersOperatorSettingsSchema = z
   })
   .strict();
 
+export const zigZagOperatorSettingsSchema = z
+  .object({
+    size: z.number().finite().min(0).optional().describe("Zig Zag amplitude size in pixels"),
+    ridgesPerSegment: z.number().finite().min(0).optional().describe("Number of zig-zag ridges per path segment"),
+    points: z.enum(["corner", "smooth"]).optional().describe("Zig Zag ridge vertex style ('corner' or 'smooth')")
+  })
+  .strict();
+
+export const puckerBloatOperatorSettingsSchema = z
+  .object({
+    amount: z.number().finite().optional().describe("Pucker (<0) or Bloat (>0) percentage amount")
+  })
+  .strict();
+
+export const twistOperatorSettingsSchema = z
+  .object({
+    angle: z.number().finite().optional().describe("Twist angle in degrees"),
+    center: point2DSchema.optional().describe("Twist pivot center [x, y] in shape coordinates")
+  })
+  .strict();
+
+export const wiggleTransformOperatorSettingsSchema = z
+  .object({
+    wigglesPerSecond: z.number().finite().min(0).optional().describe("Wiggle frequency per second"),
+    correlation: z.number().finite().min(0).max(100).optional().describe("Correlation percentage (0-100)"),
+    position: point2DSchema.optional().describe("Maximum position wiggle range [x, y]"),
+    scale: z.union([z.number().finite(), point2DSchema]).optional().describe("Maximum scale wiggle range (% or [sx, sy])"),
+    rotation: z.number().finite().optional().describe("Maximum rotation wiggle range in degrees"),
+    randomSeed: z.number().finite().optional().describe("Random seed value")
+  })
+  .strict();
+
 export const OPERATOR_SETTINGS_SCHEMAS = {
   trim: trimOperatorSettingsSchema,
   repeater: repeaterOperatorSettingsSchema,
   merge: mergeOperatorSettingsSchema,
   wiggle: wiggleOperatorSettingsSchema,
   offset: offsetOperatorSettingsSchema,
-  roundCorners: roundCornersOperatorSettingsSchema
+  roundCorners: roundCornersOperatorSettingsSchema,
+  zigZag: zigZagOperatorSettingsSchema,
+  puckerBloat: puckerBloatOperatorSettingsSchema,
+  twist: twistOperatorSettingsSchema,
+  wiggleTransform: wiggleTransformOperatorSettingsSchema
 } as const;
 
 const combinedOperatorSettingsShape = z
@@ -180,7 +227,12 @@ const combinedOperatorSettingsShape = z
     miterLimit: z.number().finite().min(1).optional().describe("Offset Paths: miter limit"),
     copyOffset: z.number().finite().optional().describe("Offset Paths: spacing between copies (AE 17.5+)"),
     // roundCorners
-    radius: z.number().finite().min(0).optional().describe("Round Corners: radius in pixels")
+    radius: z.number().finite().min(0).optional().describe("Round Corners: radius in pixels"),
+    // zigZag
+    ridgesPerSegment: z.number().finite().min(0).optional().describe("Zig Zag: ridges per segment"),
+    // twist
+    angle: z.number().finite().optional().describe("Twist: twist angle in degrees"),
+    center: point2DSchema.optional().describe("Twist: twist center point [x, y]")
   })
   .strict()
   .describe("Operator-specific settings validated strictly against the chosen operator type");
@@ -488,12 +540,40 @@ export function registerShapeTools(server: McpServer): void {
   // 6. ae_add_shape_operator (mutating)
   server.tool(
     "ae_add_shape_operator",
-    "Add and configure a Shape Layer path operator (trim, repeater, merge, wiggle, offset, or roundCorners) at the Shape Layer root or inside a named ADBE Vector Group.",
+    "Add and configure a Shape Layer path operator (trim, repeater, merge, wiggle, offset, roundCorners, zigZag, puckerBloat, twist, or wiggleTransform) at the Shape Layer root or inside a named ADBE Vector Group.",
     addShapeOperatorRawShape,
     async (params) => {
       try {
         const validated = addShapeOperatorSchema.parse(params);
         const result = await callAE("ae_add_shape_operator", validated);
+        return toolSuccess(result);
+      } catch (err) {
+        return toolError(err);
+      }
+    }
+  );
+
+  // 7. ae_add_shape_gradient (mutating)
+  server.tool(
+    "ae_add_shape_gradient",
+    "Add a linear or radial Gradient Fill (ADBE Vector Graphic - G-Fill) or Gradient Stroke (ADBE Vector Graphic - G-Stroke) to a Shape Layer root or named vector group.",
+    {
+      compRef: compRefSchema.optional(),
+      layerRef: layerRefSchema.describe("Target Shape Layer"),
+      groupName: z.string().min(1).optional().describe("Optional vector group name inside the Shape Layer"),
+      name: z.string().min(1).optional().describe("Optional display name for the gradient property"),
+      target: z.enum(["fill", "stroke"]).optional().default("fill").describe("Gradient Fill ('fill') or Gradient Stroke ('stroke')"),
+      gradientType: z.enum(["linear", "radial"]).optional().default("linear").describe("Gradient geometry ('linear' or 'radial')"),
+      startPoint: point2DSchema.optional().describe("Gradient start point [x, y] in shape coordinates"),
+      endPoint: point2DSchema.optional().describe("Gradient end point [x, y] in shape coordinates"),
+      highlightLength: z.number().finite().min(-100).max(100).optional().describe("Radial gradient highlight length (-100 to 100)"),
+      highlightAngle: z.number().finite().optional().describe("Radial gradient highlight angle in degrees"),
+      opacity: z.number().finite().min(0).max(100).optional().describe("Gradient opacity percentage (0-100)"),
+      strokeWidth: z.number().finite().min(0).optional().describe("Stroke width in pixels (when target='stroke')")
+    },
+    async (params) => {
+      try {
+        const result = await callAE("ae_add_shape_gradient", params);
         return toolSuccess(result);
       } catch (err) {
         return toolError(err);
