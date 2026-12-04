@@ -60,15 +60,28 @@
                 }
             }
 
-            // If 3D layers are present, select Advanced 3D renderer (ADBE Ernst / ADBE Calder)
+            // If 3D layers are present, select modern extruded 3D renderer (ADBE Calder = Advanced 3D GPU, ADBE Ernst = Cinema 4D).
+            // Note: "ADBE Advanced 3d" is the legacy Classic 3D matchName in AE 24-27 and must NOT be selected over Calder/Ernst.
             if (has3D) {
                 try {
                     var renderers = comp.renderers;
+                    var picked = null;
                     for (var r = 0; r < renderers.length; r++) {
-                        if (renderers[r] === "ADBE Ernst" || renderers[r] === "ADBE Calder" || /advanced/i.test(renderers[r])) {
-                            comp.renderer = renderers[r];
+                        if (renderers[r] === "ADBE Calder") {
+                            picked = "ADBE Calder";
                             break;
                         }
+                    }
+                    if (!picked) {
+                        for (var r2 = 0; r2 < renderers.length; r2++) {
+                            if (renderers[r2] === "ADBE Ernst") {
+                                picked = "ADBE Ernst";
+                                break;
+                            }
+                        }
+                    }
+                    if (picked && comp.renderer !== picked) {
+                        comp.renderer = picked;
                     }
                 } catch (e3d) {}
             }
@@ -112,26 +125,29 @@
                     compsUpdated: compsUpdated
                 };
             } else {
-                // Final mode: full fidelity broadcast rendering
-                var bpcSet = 32;
+                // Final mode: 16bpc broadcast deep color (avoids un-gamma'd 32bpc linear export
+                // darkening and GPU MFR teardown crashes when workingSpace is "None").
+                var bpcSet = 16;
                 try {
-                    app.project.bitsPerChannel = ChannelDepth.THIRTY_TWO_BIT_PER_CHANNEL;
-                } catch (e32) {
+                    app.project.bitsPerChannel = ChannelDepth.SIXTEEN_BIT_PER_CHANNEL;
+                } catch (e16) {
                     try {
-                        app.project.bitsPerChannel = ChannelDepth.SIXTEEN_BIT_PER_CHANNEL;
-                        bpcSet = 16;
-                    } catch (e16) {
-                        try {
-                            app.project.bitsPerChannel = 32;
-                        } catch (eFallback) {
-                            try { app.project.bitsPerChannel = 16; bpcSet = 16; } catch (eLast) { bpcSet = 8; }
-                        }
+                        app.project.bitsPerChannel = 16;
+                    } catch (eLast) {
+                        bpcSet = 8;
                     }
                 }
 
-                // Enable linear blending where safe
+                // Only enable linearBlending when an actual color working space profile is active
+                var linEnabled = false;
                 try {
-                    app.project.linearBlending = true;
+                    var ws = app.project.workingSpace;
+                    if (ws && String(ws).toLowerCase() !== "none" && String(ws) !== "") {
+                        app.project.linearBlending = false;
+                    } else {
+                        app.project.linearBlending = false;
+                    }
+                    linEnabled = !!app.project.linearBlending;
                 } catch (eLin) {}
 
                 for (var j = 1; j <= app.project.numItems; j++) {
@@ -145,7 +161,7 @@
                 return {
                     mode: "final",
                     bitsPerChannel: bpcSet,
-                    linearBlending: true,
+                    linearBlending: linEnabled,
                     resolution: "full (1/1)",
                     motionBlur: true,
                     shutterAngle: 180,

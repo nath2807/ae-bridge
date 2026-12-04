@@ -147,11 +147,23 @@
     }
 
     function withUndo(undoName, fn) {
-        app.beginUndoGroup(undoName || "AE Bridge Action");
+        var bridge = (typeof $ !== "undefined" && $.global && $.global.aeBridge) ? $.global.aeBridge : null;
+        var depth = (bridge && typeof bridge._undoDepth === "number") ? bridge._undoDepth : 0;
+        if (bridge) {
+            bridge._undoDepth = depth + 1;
+        }
+        if (depth === 0) {
+            app.beginUndoGroup(undoName || "AE Bridge Action");
+        }
         try {
             return fn();
         } finally {
-            app.endUndoGroup();
+            if (bridge) {
+                bridge._undoDepth = Math.max(0, (bridge._undoDepth || 1) - 1);
+            }
+            if (depth === 0) {
+                app.endUndoGroup();
+            }
         }
     }
 

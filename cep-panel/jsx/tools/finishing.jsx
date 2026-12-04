@@ -166,11 +166,11 @@
             var wrapLayer = comp.layers.addSolid([1, 1, 1], FINISH_PREFIX + "Light Wrap", w, h, 1, dur);
             wrapLayer.adjustmentLayer = true;
             try {
-                wrapLayer.blendingMode = BlendingMode.SOFT_LIGHT;
-                wrapLayer.transform.opacity.setValue(22);
-                var blurWrap = safeAddEffect(wrapLayer, "ADBE Fast Blur", "Atmospheric Blur");
+                wrapLayer.blendingMode = BlendingMode.SCREEN;
+                wrapLayer.transform.opacity.setValue(level === "extreme" ? 18 : (level === "subtle" ? 8 : 12));
+                var blurWrap = safeAddEffect(wrapLayer, "ADBE Gaussian Blur 2", "Atmospheric Blur");
                 if (blurWrap && blurWrap.property("Blurriness")) {
-                    blurWrap.property("Blurriness").setValue(20);
+                    blurWrap.property("Blurriness").setValue(24);
                 }
                 createdLayers.push(wrapLayer.name);
             } catch (ewrap) {}
@@ -263,19 +263,39 @@
                 createdLayers.push(grainLayer.name);
             } catch (egrain) {}
 
-            // K. Adjustment Layer: Vignette
+            // K. Vignette (valid 4-point cubic Bezier ellipse mask)
             var vigLayer = comp.layers.addSolid([0, 0, 0], FINISH_PREFIX + "Vignette", w, h, 1, dur);
             try {
                 vigLayer.transform.opacity.setValue(vignetteOpacity);
                 var mask = vigLayer.masks.addProperty("Mask");
                 mask.maskMode = MaskMode.SUBTRACT;
-                var myShape = mask.property("maskShape").value;
-                myShape.ellipse = true;
-                myShape.inTangents = [];
-                myShape.outTangents = [];
-                myShape.vertices = [[0, 0], [w, 0], [w, h], [0, h]];
+                var rx = w * 0.48;
+                var ry = h * 0.48;
+                var cx = w * 0.5;
+                var cy = h * 0.5;
+                var k = 0.55228475;
+                var myShape = new Shape();
+                myShape.vertices = [
+                    [cx, cy - ry],
+                    [cx + rx, cy],
+                    [cx, cy + ry],
+                    [cx - rx, cy]
+                ];
+                myShape.inTangents = [
+                    [-rx * k, 0],
+                    [0, -ry * k],
+                    [rx * k, 0],
+                    [0, ry * k]
+                ];
+                myShape.outTangents = [
+                    [rx * k, 0],
+                    [0, ry * k],
+                    [-rx * k, 0],
+                    [0, -ry * k]
+                ];
+                myShape.closed = true;
                 mask.property("maskShape").setValue(myShape);
-                mask.property("maskFeather").setValue([w * 0.35, h * 0.35]);
+                mask.property("maskFeather").setValue([w * 0.28, h * 0.28]);
                 createdLayers.push(vigLayer.name);
             } catch (evig) {}
 

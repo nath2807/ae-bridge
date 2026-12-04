@@ -257,19 +257,24 @@
             if (mode === "ame") {
                 app.project.renderQueue.queueInAME(true);
                 // Remove from AE queue since it was transferred to AME
-                rqItem.remove();
+                try { rqItem.remove(); } catch (eRemAme) {}
                 rqItem = null;
 
                 return resultPayload;
             } else {
-                // Mode "ae" - synchronous in-AE render
+                // Mode "ae" - synchronous in-AE render.
+                // Do NOT remove the completed RenderQueueItem synchronously right after
+                // renderQueue.render(): tearing down a DONE item inside the same script
+                // frame can trigger AE internal structure inconsistency (seq) (25 :: 8).
                 app.project.renderQueue.render();
+                rqItem = null;
                 return resultPayload;
             }
-        } finally {
+        } catch (errRender) {
             if (rqItem) {
                 try { rqItem.remove(); } catch (eClean) {}
             }
+            throw errRender;
         }
     }
 

@@ -6,8 +6,8 @@
     }
 
     var RENDERER_MAP = {
-        "classic": "ADBE Standard 3d",
-        "advanced": "ADBE Advanced 3d",
+        "classic": "ADBE Advanced 3d",
+        "advanced": "ADBE Calder",
         "cinema4d": "ADBE Ernst"
     };
 
@@ -15,17 +15,17 @@
         if (!comp) return;
         try {
             var current = comp.renderer;
-            if (current === "ADBE Standard 3d") {
+            if (current === "ADBE Standard 3d" || current === "ADBE Advanced 3d") {
                 var avail = comp.renderers;
-                var foundAdv = false;
+                var foundCalder = false;
                 for (var r = 0; r < avail.length; r++) {
-                    if (avail[r] === "ADBE Advanced 3d") {
-                        foundAdv = true;
+                    if (avail[r] === "ADBE Calder") {
+                        foundCalder = true;
                         break;
                     }
                 }
-                if (foundAdv) {
-                    comp.renderer = "ADBE Advanced 3d";
+                if (foundCalder) {
+                    comp.renderer = "ADBE Calder";
                 } else {
                     for (var c = 0; c < avail.length; c++) {
                         if (avail[c] === "ADBE Ernst") {

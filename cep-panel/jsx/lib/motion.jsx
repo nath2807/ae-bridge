@@ -19,7 +19,7 @@
 
     function getCurveDef(curveName) {
         if (!curveName) return CURVE_PRESETS.smooth;
-        var clean = String(curveName).trim();
+        var clean = String(curveName).replace(/^\s+|\s+$/g, "");
         if (CURVE_PRESETS.hasOwnProperty(clean)) {
             return CURVE_PRESETS[clean];
         }

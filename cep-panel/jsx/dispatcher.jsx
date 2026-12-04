@@ -64,50 +64,49 @@
                 var results = [];
                 var successful = 0;
 
-                app.beginUndoGroup("AE Bridge Batch");
-                try {
-                    for (var i = 0; i < calls.length; i++) {
-                        var item = calls[i];
-                        if (!item) continue;
-                        var methodName = item.tool || item.method;
-                        var itemArgs = item.args || item.params || {};
+                // Note: Do NOT wrap the batch loop in an outer app.beginUndoGroup().
+                // Individual tool handlers open their own app.beginUndoGroup() / withUndo()
+                // calls; After Effects does not support nested undo groups and nesting them
+                // corrupts AE's internal sequence state (error 25 :: 8 on post-render teardown).
+                for (var i = 0; i < calls.length; i++) {
+                    var item = calls[i];
+                    if (!item) continue;
+                    var methodName = item.tool || item.method;
+                    var itemArgs = item.args || item.params || {};
 
-                        if (!methodName || typeof methodName !== "string") {
-                            results.push({
-                                ok: false,
-                                error: "Call at index " + i + " is missing tool name."
-                            });
-                            continue;
-                        }
-
-                        if (!$.global.aeBridge.handlers.hasOwnProperty(methodName)) {
-                            results.push({
-                                tool: methodName,
-                                ok: false,
-                                error: "Unknown method: " + methodName
-                            });
-                            continue;
-                        }
-
-                        try {
-                            var res = $.global.aeBridge.handlers[methodName](itemArgs);
-                            results.push({
-                                tool: methodName,
-                                ok: true,
-                                result: res
-                            });
-                            successful++;
-                        } catch (err) {
-                            results.push({
-                                tool: methodName,
-                                ok: false,
-                                error: err ? (err.message || err.toString()) : "Execution error",
-                                line: (err && typeof err.line !== "undefined") ? err.line : null
-                            });
-                        }
+                    if (!methodName || typeof methodName !== "string") {
+                        results.push({
+                            ok: false,
+                            error: "Call at index " + i + " is missing tool name."
+                        });
+                        continue;
                     }
-                } finally {
-                    app.endUndoGroup();
+
+                    if (!$.global.aeBridge.handlers.hasOwnProperty(methodName)) {
+                        results.push({
+                            tool: methodName,
+                            ok: false,
+                            error: "Unknown method: " + methodName
+                        });
+                        continue;
+                    }
+
+                    try {
+                        var res = $.global.aeBridge.handlers[methodName](itemArgs);
+                        results.push({
+                            tool: methodName,
+                            ok: true,
+                            result: res
+                        });
+                        successful++;
+                    } catch (err) {
+                        results.push({
+                            tool: methodName,
+                            ok: false,
+                            error: err ? (err.message || err.toString()) : "Execution error",
+                            line: (err && typeof err.line !== "undefined") ? err.line : null
+                        });
+                    }
                 }
 
                 return {
