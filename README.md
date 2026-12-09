@@ -50,7 +50,7 @@ flowchart TD
     BlenderRunner --> CyclesEEVEE
     CyclesEEVEE --> Passes
     Passes -->|ae_import_blender_render| Dispatcher
-    WSClient <-->|Secure WebSocket (Token Handshake)| CEP
+    WSClient <-->|"Secure WebSocket (Token Handshake)"| CEP
     CEP <-->|csInterface.evalScript| Dispatcher
     Dispatcher <-->|DOM & ExtendScript API| AE
 ```
