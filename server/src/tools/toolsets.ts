@@ -18,7 +18,8 @@ export const TOOLSET_NAMES = [
   "render",
   "audio",
   "qa",
-  "blender"
+  "blender",
+  "gui"
 ] as const;
 
 export type ToolsetName = (typeof TOOLSET_NAMES)[number];
@@ -142,6 +143,13 @@ export const TOOLSET_DEFINITIONS: Record<ToolsetName, ToolsetDefinition> = {
     title: "Blender 3D & Sync",
     description:
       "Headless Blender photoreal 3D rendering, SceneSpec validation, Poly Haven HDRIs, and Blender-to-AE depth/camera synchronization.",
+    defaultEnabled: false
+  },
+  gui: {
+    name: "gui",
+    title: "Direct GUI Operator (Windows)",
+    description:
+      "Opt-in OS-level visual window capture and DPI-aware Win32 mouse/keyboard operator strictly locked to AfterFX.exe with corner/key failsafes.",
     defaultEnabled: false
   }
 };
@@ -431,7 +439,14 @@ export const TOOL_METADATA: Record<string, ToolMetadata> = {
   blender_validate_spec: meta("blender", true),
   ae_import_blender_render: meta("blender", false),
   ae_depth_effects: meta("blender", false),
-  ae_import_3d_asset: meta("blender", false)
+  ae_import_3d_asset: meta("blender", false),
+
+  // ---- gui (5 tools — opt-in Windows Direct GUI Operator) ----
+  gui_focus_ae: meta("gui", false),
+  gui_capture_ae_window: meta("gui", true),
+  gui_mouse_action: meta("gui", false),
+  gui_keyboard_action: meta("gui", false),
+  gui_reset_failsafe: meta("gui", false)
 };
 
 const TOOLSET_LOOKUP = new Map<string, ToolsetName>(

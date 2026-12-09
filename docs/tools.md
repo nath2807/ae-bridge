@@ -3,9 +3,9 @@
 > Auto-generated directly from the `ae-bridge` tool registry (`server/src/tools/registry.ts` + `server/src/tools/toolsets.ts`).
 > Do not edit manually — run `npm --prefix server run docs:tools` (or `npm --prefix server run docs`) to regenerate.
 
-Complete reference for all **245 MCP tools** organized across **12 domain toolsets**:
-- **Read-Only**: 67 tools
-- **Mutating**: 159 tools
+Complete reference for all **250 MCP tools** organized across **13 domain toolsets**:
+- **Read-Only**: 68 tools
+- **Mutating**: 163 tools
 - **Mutating (Destructive)**: 19 tools
 
 ## Toolset Selection (`AE_BRIDGE_TOOLSETS`)
@@ -34,6 +34,7 @@ Control which toolsets are exposed to MCP clients via the `AE_BRIDGE_TOOLSETS` e
 | [`audio`](#toolset-audio) | Opt-in | 15 | 2 | 12 | 1 | Audio gain, fades, dialogue ducking, audio-to-keyframes, composition/layer markers, beat detection, and audio-reactive visualizers. |
 | [`qa`](#toolset-qa) | Yes | 17 | 14 | 3 | 0 | Automated QA diagnostics, bounding boxes, timeline summaries, preview frames/contact sheets, computer vision optical metrics, and reference palette matching. |
 | [`blender`](#toolset-blender) | Opt-in | 17 | 5 | 11 | 1 | Headless Blender photoreal 3D rendering, SceneSpec validation, Poly Haven HDRIs, and Blender-to-AE depth/camera synchronization. |
+| [`gui`](#toolset-gui) | Opt-in | 5 | 1 | 4 | 0 | Opt-in OS-level visual window capture and DPI-aware Win32 mouse/keyboard operator strictly locked to AfterFX.exe with corner/key failsafes. |
 
 ---
 
@@ -3660,5 +3661,82 @@ Import a 3D model asset (glTF/GLB, USD/USDA/USDC/USDZ, FBX, or OBJ) into After E
 | `materialPreset` | `string` | No | Optional PBR material override for Blender pipeline | - |
 | `cameraMove` | `string` | No | Camera move for Blender pipeline ('turntable', 'pushIn', 'orbit') | `turntable` |
 | `frames` | `integer` | No | Number of frames to render if using Blender pipeline | `60` |
+
+---
+
+## Toolset: `gui`
+
+**Direct GUI Operator (Windows)** — Opt-in OS-level visual window capture and DPI-aware Win32 mouse/keyboard operator strictly locked to AfterFX.exe with corner/key failsafes.
+
+**Default Enabled**: No (opt-in via `AE_BRIDGE_TOOLSETS`) · **Tools**: 5
+
+| Tool | Classification | Description |
+|---|---|---|
+| [`gui_focus_ae`](#gui_focus_ae) | Mutating | Locate and focus the active Adobe After Effects (AfterFX.exe) window, restoring it if minimized, and verify foreground process lock + Per-Monitor DPI v2 bounds before dispatching GUI actions. |
+| [`gui_capture_ae_window`](#gui_capture_ae_window) | Read-Only | Capture the live Adobe After Effects window (or active modal dialog) using DPI-aware DWM visible frame bounds, optionally cropping a sub-region and overlaying a normalized [0..1000] coordinate grid. |
+| [`gui_mouse_action`](#gui_mouse_action) | Mutating | Dispatch a DPI-aware Win32 mouse event inside the locked AfterFX.exe window using normalized [0..1000] coordinates. Enforces AfterFX.exe foreground lock, window-bounds clamping, and (0,0)/Esc/Pause failsafes. |
+| [`gui_keyboard_action`](#gui_keyboard_action) | Mutating | Send hardware scan-code keyboard shortcuts, Unicode text input, or modifier hold/release events strictly to the focused AfterFX.exe window. Aborts immediately if focus leaves AfterFX.exe or a failsafe triggers. |
+| [`gui_reset_failsafe`](#gui_reset_failsafe) | Mutating | Inspect or clear a tripped GUI Operator safety failsafe (after moving cursor away from screen corner (0,0)). |
+
+### `gui_focus_ae`
+
+**Toolset**: `gui` · **Classification**: Mutating · **Category**: Direct GUI Operator
+
+Locate and focus the active Adobe After Effects (AfterFX.exe) window, restoring it if minimized, and verify foreground process lock + Per-Monitor DPI v2 bounds before dispatching GUI actions.
+
+*No parameters required.*
+
+### `gui_capture_ae_window`
+
+**Toolset**: `gui` · **Classification**: Read-Only · **Category**: Direct GUI Operator
+
+Capture the live Adobe After Effects window (or active modal dialog) using DPI-aware DWM visible frame bounds, optionally cropping a sub-region and overlaying a normalized [0..1000] coordinate grid.
+
+| Parameter | Type | Required | Description | Default |
+|---|---|---|---|---|
+| `region` | `object` | No | Optional normalized [0..1000] sub-region crop of the AE window | - |
+| `grid` | `boolean` | No | Overlay a normalized [0..1000] coordinate grid with global labels (default true) | `true` |
+| `maxWidth` | `integer` | No | Maximum image width in pixels (default 1280) | `1280` |
+| `activeDialogOnly` | `boolean` | No | Capture only the currently active AE modal dialog instead of the main AE frame | `false` |
+
+### `gui_mouse_action`
+
+**Toolset**: `gui` · **Classification**: Mutating · **Category**: Direct GUI Operator
+
+Dispatch a DPI-aware Win32 mouse event inside the locked AfterFX.exe window using normalized [0..1000] coordinates. Enforces AfterFX.exe foreground lock, window-bounds clamping, and (0,0)/Esc/Pause failsafes.
+
+| Parameter | Type | Required | Description | Default |
+|---|---|---|---|---|
+| `action` | `"move" \| "click" \| "doubleClick" \| "rightClick" \| "drag" \| "scroll"` | **Yes** | Mouse operation to execute | - |
+| `x` | `number` | **Yes** | Target X coordinate in normalized [0..1000] AE window space | - |
+| `y` | `number` | **Yes** | Target Y coordinate in normalized [0..1000] AE window space | - |
+| `toX` | `number` | No | Destination X coordinate in [0..1000] space (required for action='drag') | - |
+| `toY` | `number` | No | Destination Y coordinate in [0..1000] space (required for action='drag') | - |
+| `steps` | `integer` | No | Interpolation steps for smooth drags on sliders or Bezier handles (default 20) | `20` |
+| `durationMs` | `integer` | No | Total drag duration in milliseconds (default 320) | `320` |
+| `scrollDelta` | `integer` | No | Wheel notches for action='scroll' (positive=up, negative=down) | `0` |
+| `modifiers` | `array` | No | Optional modifier keys held during the mouse action and guaranteed released afterwards | - |
+| `useActiveDialogBounds` | `boolean` | No | Interpret [0..1000] coordinates relative to the active AE modal dialog instead of main window | `false` |
+
+### `gui_keyboard_action`
+
+**Toolset**: `gui` · **Classification**: Mutating · **Category**: Direct GUI Operator
+
+Send hardware scan-code keyboard shortcuts, Unicode text input, or modifier hold/release events strictly to the focused AfterFX.exe window. Aborts immediately if focus leaves AfterFX.exe or a failsafe triggers.
+
+| Parameter | Type | Required | Description | Default |
+|---|---|---|---|---|
+| `action` | `"press" \| "type" \| "hold" \| "release"` | **Yes** | 'press' sends a key/chord (e.g. ['Ctrl','N']); 'type' enters Unicode text; 'hold'/'release' toggles modifiers | - |
+| `keys` | `array` | No | Key names or chord sequence (e.g. ['Ctrl', 'N'], ['Ctrl', 'Y'], ['P'], ['T'], ['F9'], ['Space'], ['Enter']) | - |
+| `text` | `string` | No | Text to type when action='type' | - |
+| `delayMs` | `integer` | No | Per-character delay in milliseconds when action='type' (default 14) | `14` |
+
+### `gui_reset_failsafe`
+
+**Toolset**: `gui` · **Classification**: Mutating · **Category**: Direct GUI Operator
+
+Inspect or clear a tripped GUI Operator safety failsafe (after moving cursor away from screen corner (0,0)).
+
+*No parameters required.*
 
 ---

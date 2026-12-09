@@ -46,6 +46,7 @@ import { registerSceneGraphTools } from "./scenegraph.js";
 import { registerVisionTools } from "./vision.js";
 import { registerCaptionTools } from "./captions.js";
 import { registerVaultTools } from "./vault.js";
+import { registerGuiTools } from "./gui.js";
 import {
   getToolMetadata,
   TOOL_METADATA,
@@ -134,7 +135,8 @@ export const TOOL_MODULES: ToolModule[] = [
   { name: "Scene Graph Architecture", tag: "scenegraph", register: registerSceneGraphTools },
   { name: "Computer Vision & Quality", tag: "vision", register: registerVisionTools },
   { name: "Audio Transcription & Captions", tag: "captions", register: registerCaptionTools },
-  { name: "Studio Preset Vault & Components", tag: "vault", register: registerVaultTools }
+  { name: "Studio Preset Vault & Components", tag: "vault", register: registerVaultTools },
+  { name: "Direct GUI Operator", tag: "gui", register: registerGuiTools }
 ];
 
 let cachedCatalog: ToolCatalogEntry[] | null = null;

@@ -99,6 +99,59 @@ vi.mock("../src/render/jobs.js", () => {
   };
 });
 
+vi.mock("../src/gui/win32Driver.js", () => {
+  const mockBounds = { x: 0, y: 0, width: 1920, height: 1200 };
+  const mockStatus = {
+    found: true,
+    focused: true,
+    pid: 12345,
+    hwnd: 99999,
+    title: "Adobe After Effects 2027 - Mock.aep",
+    foregroundProcess: "AfterFX",
+    foregroundTitle: "Adobe After Effects 2027 - Mock.aep",
+    isModalDialog: false,
+    dpi: 144,
+    scalePercent: 150,
+    boundsPx: mockBounds,
+    foregroundBoundsPx: mockBounds,
+    cursorPx: { x: 960, y: 600 },
+    failsafeTripped: false,
+    failsafeReason: ""
+  };
+  const mockDriver = {
+    focusAe: vi.fn(async () => ({ ...mockStatus, timingMs: 12 })),
+    captureAeWindow: vi.fn(async () => ({
+      ...mockStatus,
+      imageBase64:
+        "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==",
+      outputWidth: 1280,
+      outputHeight: 800,
+      appliedRegion: { x1: 0, y1: 0, x2: 1000, y2: 1000 },
+      gridStep: 100,
+      timingMs: { captureMs: 25, overlayMs: 18, totalMs: 43 }
+    })),
+    mouseAction: vi.fn(async (p: any) => ({
+      ok: true,
+      action: p?.action ?? "click",
+      targetPx: { x: 960, y: 600 },
+      isModalDialog: false,
+      timingMs: 35
+    })),
+    keyboardAction: vi.fn(async (p: any) => ({
+      ok: true,
+      action: p?.action ?? "press",
+      isModalDialog: false,
+      timingMs: 22
+    })),
+    resetFailsafe: vi.fn(async () => ({ reset: true, failsafeTripped: false })),
+    stop: vi.fn(() => {})
+  };
+  return {
+    getSharedGuiDriver: vi.fn(() => mockDriver),
+    stopSharedGuiDriver: vi.fn(() => {})
+  };
+});
+
 import { setCallDispatcher } from "../src/bridge.js";
 import { TOOL_MODULES } from "../src/tools/registry.js";
 import { resolveToolSurface, createToolSurfaceFilter } from "../src/tools/toolsets.js";
@@ -165,7 +218,13 @@ const LOCAL_ONLY_TOOLS = new Set<string>([
   "blender_product_shot",
   "blender_physics_shot",
   "blender_hdri_fetch",
-  "blender_validate_spec"
+  "blender_validate_spec",
+  // Direct GUI Operator (Win32 local driver)
+  "gui_focus_ae",
+  "gui_capture_ae_window",
+  "gui_mouse_action",
+  "gui_keyboard_action",
+  "gui_reset_failsafe"
 ]);
 
 const TEST_REF_STYLE_NAME = "__phase4_tmp_ref_style__";

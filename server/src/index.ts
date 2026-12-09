@@ -5,6 +5,7 @@ import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js"
 import { startBridge, stopBridge, setCallDispatcher, getOrCreateAuthToken } from "./bridge.js";
 import { killAllBlenderJobs } from "./blender/jobs.js";
 import { killAllRenderJobs } from "./render/jobs.js";
+import { stopSharedGuiDriver } from "./gui/win32Driver.js";
 import { VERSION } from "./utils/paths.js";
 import { acquireHubOrProxy, removeLockFile } from "./hub/lock.js";
 import { startHubIpcServer, stopHubIpcServer, startProxyClient, stopProxyClient, callHubProxy } from "./hub/ipc.js";
@@ -120,6 +121,7 @@ async function handleShutdown(signal: string): Promise<void> {
     try {
         killAllBlenderJobs();
         killAllRenderJobs();
+        stopSharedGuiDriver();
         setCallDispatcher(null);
         stopProxyClient();
         await stopHubIpcServer();
