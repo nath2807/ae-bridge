@@ -228,7 +228,25 @@ const LOCAL_ONLY_TOOLS = new Set<string>([
   // Cinema Design Engine local catalog & budget tools
   "ae_request_preview_budget",
   "ae_list_title_templates",
-  "ae_get_title_template"
+  "ae_get_title_template",
+  // Auto-Editing & Media local analysis / data / interchange tools
+  "media_ingest",
+  "media_index_get",
+  "media_cache_status",
+  "media_analyze_shots",
+  "media_contact_sheet",
+  "media_tag_shots",
+  "media_transcribe",
+  "media_analyze_music",
+  "media_loudness",
+  "edit_plan_create",
+  "edit_plan_get",
+  "edit_plan_update",
+  "edit_plan_diff",
+  "edit_plan_validate",
+  "edit_music_fit",
+  "edit_export_interchange",
+  "edit_export_captions"
 ]);
 
 const TEST_REF_STYLE_NAME = "__phase4_tmp_ref_style__";
@@ -352,6 +370,99 @@ describe("Exhaustive Mocked Dispatcher Suite for Every Registered MCP Tool", () 
       if (file.endsWith(".json")) {
         fs.copyFileSync(path.join(repoStylesDir, file), path.join(tmpStylesDir, file));
       }
+    }
+
+    // Pre-seed a valid CutPlan (v1 + v2) inside tmpAeBridgeHome/edits/mock_plan_1 for edit_* / ae_edit_* tests
+    {
+      const planDir = path.join(tmpAeBridgeHome, "edits", "mock_plan_1");
+      fs.mkdirSync(planDir, { recursive: true });
+      const basePlan = {
+        id: "mock_plan_1",
+        name: "Mock Auto Edit",
+        fps: 24,
+        resolution: [1920, 1080],
+        aspect: "16:9",
+        duration: 6,
+        targetDuration: 6,
+        strategy: "highlightReel",
+        tracks: [
+          {
+            id: "V1",
+            kind: "video",
+            role: "A-roll",
+            clips: [
+              {
+                id: "clip_1",
+                track: "V1",
+                mediaRef: { file: sampleRefImagePath, shotId: "s1", dHash: "0123456789abcdef", shotScore: 88, meanLab: [50, 2, -3] },
+                sourceIn: 0,
+                sourceOut: 3,
+                recordIn: 0,
+                speed: 1,
+                locked: false,
+                reason: "Opening hero shot"
+              },
+              {
+                id: "clip_2",
+                track: "V1",
+                mediaRef: { file: sampleRefImagePath, shotId: "s2", dHash: "fedcba9876543210", shotScore: 90, meanLab: [52, 1, -2] },
+                sourceIn: 0,
+                sourceOut: 3,
+                recordIn: 3,
+                speed: 1,
+                locked: false,
+                reason: "Closing hero shot"
+              }
+            ]
+          },
+          { id: "V2", kind: "video", role: "B-roll", clips: [] },
+          { id: "V3", kind: "video", role: "Titles", clips: [] },
+          {
+            id: "V4",
+            kind: "video",
+            role: "Captions",
+            clips: [
+              {
+                id: "cap_1",
+                track: "V4",
+                mediaRef: { file: "virtual://caption" },
+                sourceIn: 0,
+                sourceOut: 2,
+                recordIn: 0.5,
+                speed: 1,
+                locked: false,
+                caption: { text: "Hello auto edit", style: "subtitle" },
+                reason: "Sample subtitle"
+              }
+            ]
+          },
+          { id: "A1", kind: "audio", role: "Dialogue", clips: [] },
+          {
+            id: "A2",
+            kind: "audio",
+            role: "Music",
+            clips: [
+              {
+                id: "a2_music_1",
+                track: "A2",
+                mediaRef: { file: sampleWavPath },
+                sourceIn: 0,
+                sourceOut: 6,
+                recordIn: 0,
+                speed: 1,
+                locked: false,
+                reason: "Music bed"
+              }
+            ]
+          },
+          { id: "A3", kind: "audio", role: "SFX", clips: [] },
+          { id: "A4", kind: "audio", role: "Room Tone", clips: [] }
+        ],
+        markers: [],
+        version: 1,
+        history: [{ version: 1, timestamp: new Date().toISOString(), summary: "Seed v1" }]
+      };
+      fs.writeFileSync(path.join(planDir, "v1.json"), JSON.stringify(basePlan, null, 2), "utf-8");
     }
 
     mockState.blenderPreviewPath = previewPngPath;
@@ -513,6 +624,46 @@ describe("Exhaustive Mocked Dispatcher Suite for Every Registered MCP Tool", () 
           fps: 24,
           specHash: p.specHash || "deadbeef",
           layers: [],
+          verified: { ok: true, checked: 1, mismatches: [] }
+        };
+      }
+
+      if (method === "ae_assemble_edit_chunk") {
+        return {
+          compId: 2,
+          compName: p.compName || "Mock Auto Edit",
+          duration: p.duration || 6,
+          fps: p.fps || 24,
+          placedCount: Array.isArray(p.clips) ? p.clips.length : 0,
+          removedCount: 0,
+          placed: [],
+          verified: { ok: true, checked: 2, mismatches: [] }
+        };
+      }
+
+      if (method === "ae_edit_snapshot") {
+        return {
+          compId: 2,
+          compName: "Mock Auto Edit",
+          width: 1920,
+          height: 1080,
+          fps: 24,
+          duration: 6,
+          totalLayers: 2,
+          assembledClips: [
+            { clipId: "clip_1", track: "V1", planVersion: 1, layerIndex: 1, layerName: "V1::clip_1", enabled: true, inPoint: 0, outPoint: 3, startTime: 0 },
+            { clipId: "clip_2", track: "V1", planVersion: 1, layerIndex: 2, layerName: "V1::clip_2", enabled: true, inPoint: 3, outPoint: 6, startTime: 3 }
+          ]
+        };
+      }
+
+      if (method === "ae_apply_edit_polish") {
+        return {
+          compId: 2,
+          compName: "Mock Auto Edit",
+          kind: p.kind || "polish",
+          appliedCount: Array.isArray(p.ops) ? p.ops.length : 0,
+          applied: [],
           verified: { ok: true, checked: 1, mismatches: [] }
         };
       }
@@ -855,6 +1006,99 @@ describe("Exhaustive Mocked Dispatcher Suite for Every Registered MCP Tool", () 
       ae_art_direct_iterate: {
         domOnly: true,
         maxIterations: 2
+      },
+      media_ingest: {
+        files: [sampleRefImagePath, sampleWavPath],
+        importToAE: false
+      },
+      media_cache_status: {
+        action: "status"
+      },
+      media_analyze_shots: {
+        files: [sampleRefImagePath]
+      },
+      media_contact_sheet: {
+        includeImage: false
+      },
+      media_tag_shots: {
+        tags: [{ shotId: "s1", keywords: ["hero"], usable: true }]
+      },
+      media_transcribe: {
+        rawTranscript: "1\n00:00:00,200 --> 00:00:02,000\nHello auto editor"
+      },
+      media_analyze_music: {
+        file: sampleWavPath
+      },
+      media_loudness: {
+        file: sampleWavPath
+      },
+      edit_plan_create: {
+        strategy: "talkingHead",
+        name: "Dispatch Talking Head",
+        targetDuration: 10
+      },
+      edit_plan_get: {
+        planId: "mock_plan_1"
+      },
+      edit_plan_update: {
+        planId: "mock_plan_1",
+        ops: [{ op: "lock", clipId: "clip_1", locked: false }]
+      },
+      edit_plan_diff: {
+        planId: "mock_plan_1",
+        fromVersion: 1,
+        toVersion: 1
+      },
+      edit_plan_validate: {
+        planId: "mock_plan_1"
+      },
+      edit_music_fit: {
+        musicAnalysis: {
+          filePath: sampleWavPath,
+          duration: 16,
+          sampleRate: 22050,
+          bpm: 120,
+          bpmConfidence: 0.9,
+          timeSignature: "4/4",
+          beats: [],
+          downbeats: [0, 2, 4, 6, 8, 10, 12, 14, 16],
+          sections: [{ label: "drop", start: 4, end: 12, startBeatIndex: 8, endBeatIndex: 24, meanEnergy: 0.9 }],
+          hitPoints: [],
+          energyCurve: []
+        },
+        targetDuration: 10
+      },
+      edit_export_interchange: {
+        planId: "mock_plan_1",
+        formats: ["otio", "xmeml", "fcpxml", "edl", "srt", "vtt"],
+        outputDir: path.join(tmpRoot, "interchange")
+      },
+      edit_export_captions: {
+        planId: "mock_plan_1",
+        formats: ["srt", "vtt"],
+        outputDir: path.join(tmpRoot, "captions")
+      },
+      ae_assemble_edit: {
+        planId: "mock_plan_1",
+        mode: "full"
+      },
+      ae_edit_audit: {
+        planId: "mock_plan_1"
+      },
+      ae_edit_color_continuity: {
+        planId: "mock_plan_1"
+      },
+      ae_edit_audio_mix: {
+        planId: "mock_plan_1",
+        target: "youtube"
+      },
+      ae_edit_captions: {
+        planId: "mock_plan_1",
+        style: "subtitle"
+      },
+      ae_edit_reframe: {
+        planId: "mock_plan_1",
+        aspects: ["9:16"]
       }
     };
 

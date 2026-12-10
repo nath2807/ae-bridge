@@ -59,7 +59,8 @@ describe("Phase 1 Toolsets, Registry Metadata, list_toolsets, and Docs Generatio
         "qa",
         "blender",
         "gui",
-        "design"
+        "design",
+        "edit"
       ];
       expect([...TOOLSET_NAMES]).toEqual(expected);
       for (const name of TOOLSET_NAMES) {

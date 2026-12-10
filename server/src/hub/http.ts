@@ -3,6 +3,7 @@ import crypto from "crypto";
 import { callAE, getBridgeStatus, hasPanelCapability, CallPriority } from "../bridge.js";
 import { listRenderJobs, cancelRenderJob } from "../render/jobs.js";
 import { listBlenderJobs, cancelBlenderJob } from "../blender/jobs.js";
+import { listMediaJobs, cancelMediaJob } from "../media/ffmpeg.js";
 import {
   checkRenderConsent,
   decidePendingApproval,
@@ -94,10 +95,11 @@ export function startHttpBridge(port: number, expectedToken: string): Promise<ht
         return;
       }
 
-      // Endpoint: GET /jobs — lists active & recent aerender + Blender background jobs + pending approvals + preview budgets
+      // Endpoint: GET /jobs — lists active & recent aerender + Blender + media analysis background jobs + pending approvals + preview budgets
       if (req.method === "GET" && url.pathname === "/jobs") {
         const renderJobs = listRenderJobs();
         const blenderJobs = listBlenderJobs();
+        const mediaJobs = listMediaJobs();
         const pendingApprovals = listPendingApprovals().filter((a) => a.status === "pending");
         const activeBudgets = listActivePreviewBudgets();
         res.writeHead(200, { "Content-Type": "application/json" });
@@ -107,6 +109,7 @@ export function startHttpBridge(port: number, expectedToken: string): Promise<ht
               ok: true,
               renderJobs,
               blenderJobs,
+              mediaJobs,
               pendingApprovals,
               activeBudgets
             },
@@ -172,12 +175,15 @@ export function startHttpBridge(port: number, expectedToken: string): Promise<ht
               res.end(JSON.stringify({ ok: false, error: "Missing required 'jobId' parameter" }));
               return;
             }
+            const jobKind = payload.kind || payload.type || "render";
             const cancelled =
-              type === "blender"
+              jobKind === "blender"
                 ? Boolean(cancelBlenderJob(jobId))
-                : Boolean(cancelRenderJob(jobId));
+                : jobKind === "media"
+                  ? Boolean(cancelMediaJob(jobId))
+                  : Boolean(cancelRenderJob(jobId));
             res.writeHead(200, { "Content-Type": "application/json" });
-            res.end(JSON.stringify({ ok: true, jobId, type, cancelled }));
+            res.end(JSON.stringify({ ok: true, jobId, type: jobKind, cancelled }));
           } catch (err: any) {
             res.writeHead(500, { "Content-Type": "application/json" });
             res.end(JSON.stringify({ ok: false, error: err.message || String(err) }));

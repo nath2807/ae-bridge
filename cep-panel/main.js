@@ -1,5 +1,5 @@
 (function () {
-    var PANEL_VERSION = "2.3.0";
+    var PANEL_VERSION = "2.5.0";
     var MAX_LOGS = 30;
     var csInterface = new CSInterface();
 
@@ -373,11 +373,15 @@
                 var items = [];
                 var rJobs = Array.isArray(data.renderJobs) ? data.renderJobs : [];
                 var bJobs = Array.isArray(data.blenderJobs) ? data.blenderJobs : [];
+                var mJobs = Array.isArray(data.mediaJobs) ? data.mediaJobs : [];
                 for (var i = 0; i < rJobs.length; i++) {
                     items.push({ kind: "render", job: rJobs[i] });
                 }
                 for (var j = 0; j < bJobs.length; j++) {
                     items.push({ kind: "blender", job: bJobs[j] });
+                }
+                for (var k2 = 0; k2 < mJobs.length; k2++) {
+                    items.push({ kind: "media", job: mJobs[k2] });
                 }
 
                 if (items.length === 0) {
@@ -402,8 +406,8 @@
                         var title = document.createElement("span");
                         title.className = "job-name";
                         title.textContent =
-                            (entry.kind === "render" ? "[AE] " : "[Blender] ") +
-                            (job.compName || job.action || job.id);
+                            (entry.kind === "render" ? "[AE] " : entry.kind === "media" ? "[Media] " : "[Blender] ") +
+                            (job.compName || job.target || job.action || job.id);
                         head.appendChild(title);
 
                         if (job.status === "running" || job.status === "queued") {

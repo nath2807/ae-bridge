@@ -1,0 +1,30 @@
+{
+  "result": { "language": "en" },
+  "transcription": [
+    {
+      "timestamps": { "from": "00:00:00,200", "to": "00:00:02,100" },
+      "offsets": { "from": 200, "to": 2100 },
+      "text": " Welcome to AE Bridge.",
+      "tokens": [
+        { "text": " Welcome", "offsets": { "from": 200, "to": 650 }, "p": 0.96 },
+        { "text": " to", "offsets": { "from": 660, "to": 820 }, "p": 0.98 },
+        { "text": " AE", "offsets": { "from": 840, "to": 1200 }, "p": 0.91 },
+        { "text": " Bri", "offsets": { "from": 1220, "to": 1600 }, "p": 0.94 },
+        { "text": "dge", "offsets": { "from": 1600, "to": 2050 }, "p": 0.95 },
+        { "text": ".", "offsets": { "from": 2050, "to": 2100 }, "p": 0.99 }
+      ]
+    },
+    {
+      "timestamps": { "from": "00:00:02,300", "to": "00:00:04,400" },
+      "offsets": { "from": 2300, "to": 4400 },
+      "text": " Let's build a cinema edit.",
+      "tokens": [
+        { "text": " Let's", "offsets": { "from": 2300, "to": 2700 }, "p": 0.95 },
+        { "text": " build", "offsets": { "from": 2720, "to": 3100 }, "p": 0.97 },
+        { "text": " a", "offsets": { "from": 3120, "to": 3240 }, "p": 0.99 },
+        { "text": " cinema", "offsets": { "from": 3260, "to": 3780 }, "p": 0.93 },
+        { "text": " edit.", "offsets": { "from": 3800, "to": 4380 }, "p": 0.96 }
+      ]
+    }
+  ]
+}

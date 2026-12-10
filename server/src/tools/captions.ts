@@ -5,6 +5,7 @@ import { z } from "zod";
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { callAE } from "../bridge.js";
 import { compRefSchema, colorSchema, toolSuccess, toolError } from "./schemas.js";
+import { detectWhisperCppStatus, transcribeMedia } from "../media/whisper.js";
 
 const execFileAsync = promisify(execFile);
 
@@ -88,6 +89,27 @@ export function registerCaptionTools(server: McpServer): void {
 
         if (!params.filePath) {
           return toolError("Either 'filePath' or 'rawTranscript' must be provided.");
+        }
+
+        // Prefer whisper.cpp backend when installed (Track B upgrade)
+        const cppStatus = detectWhisperCppStatus();
+        if (cppStatus.binaryPath && cppStatus.availableModels.length > 0) {
+          const cppRes = await transcribeMedia({
+            file: params.filePath,
+            language: params.language || "en"
+          });
+          if (cppRes.source !== "manual_fallback") {
+            return toolSuccess({
+              source: cppRes.source,
+              count: cppRes.segments.length,
+              words: cppRes.words,
+              segments: cppRes.segments.map((s) => ({
+                text: s.text,
+                start: s.start,
+                end: s.end
+              }))
+            });
+          }
         }
 
         const whisperExe = await detectWhisperCli();

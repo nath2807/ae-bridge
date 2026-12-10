@@ -3,9 +3,9 @@
 > Auto-generated directly from the `ae-bridge` tool registry (`server/src/tools/registry.ts` + `server/src/tools/toolsets.ts`).
 > Do not edit manually — run `npm --prefix server run docs:tools` (or `npm --prefix server run docs`) to regenerate.
 
-Complete reference for all **263 MCP tools** organized across **14 domain toolsets**:
-- **Read-Only**: 73 tools
-- **Mutating**: 171 tools
+Complete reference for all **286 MCP tools** organized across **15 domain toolsets**:
+- **Read-Only**: 81 tools
+- **Mutating**: 186 tools
 - **Mutating (Destructive)**: 19 tools
 
 ## Toolset Selection (`AE_BRIDGE_TOOLSETS`)
@@ -36,6 +36,7 @@ Control which toolsets are exposed to MCP clients via the `AE_BRIDGE_TOOLSETS` e
 | [`blender`](#toolset-blender) | Opt-in | 17 | 5 | 11 | 1 | Headless Blender photoreal 3D rendering, SceneSpec validation, Poly Haven HDRIs, and Blender-to-AE depth/camera synchronization. |
 | [`gui`](#toolset-gui) | Opt-in | 5 | 1 | 4 | 0 | Opt-in OS-level visual window capture and DPI-aware Win32 mouse/keyboard operator strictly locked to AfterFX.exe with corner/key failsafes. |
 | [`design`](#toolset-design) | Opt-in | 12 | 4 | 8 | 0 | Curated parametric cinema title templates, Knuth–Plass typesetting, 3D lighting rigs, clamped optics stacks, 13 motion choreography presets, preview budgets, and 7-criterion rubric iteration. |
+| [`edit`](#toolset-edit) | Opt-in | 23 | 8 | 15 | 0 | Local media ingest, visual shot/saliency/dHash analysis, whisper.cpp speech cleanup, Ellis DP beat/section analysis, BS.1770 loudness, 6 CutPlan strategies, zero-render Edit QA, chunked AE assembly, polish, and OTIO/Premiere/FCPXML/EDL/SRT interchange. |
 
 ---
 
@@ -4021,5 +4022,344 @@ Closed-loop art-direction iteration: audits the comp, applies deterministic fixe
 | `sampleFrames` | `integer` | No |  | `3` |
 | `confirm` | `boolean` | No | Required (confirm: true) after receiving explicit user consent whenever this call triggers rendering, preview capture, or media analysis. | - |
 | `budgetId` | `string` | No | Optional scoped preview budget ID (bgt_...) approved via ae_request_preview_budget allowing iterative frame captures until exhausted or expired. | - |
+
+---
+
+## Toolset: `edit`
+
+**Auto-Editing & Media Intelligence** — Local media ingest, visual shot/saliency/dHash analysis, whisper.cpp speech cleanup, Ellis DP beat/section analysis, BS.1770 loudness, 6 CutPlan strategies, zero-render Edit QA, chunked AE assembly, polish, and OTIO/Premiere/FCPXML/EDL/SRT interchange.
+
+**Default Enabled**: No (opt-in via `AE_BRIDGE_TOOLSETS`) · **Tools**: 23
+
+| Tool | Classification | Description |
+|---|---|---|
+| [`media_ingest`](#media_ingest) | Mutating | Probe a folder or file list with ffprobe (codec, fps, VFR detection, duration, channels, color metadata), classify each asset (a_roll_candidate, b_roll, music, voiceover, sfx, still), update ~/.ae-bridge/media-index/, and optionally import into AE bins. |
+| [`media_index_get`](#media_index_get) | Read-Only | Return the unified local media analysis index with per-file probe metadata and cached analysis artifact status (shots, transcript, music, loudness). |
+| [`media_cache_status`](#media_cache_status) | Mutating | Inspect or clear the content-addressed media analysis cache (~/.ae-bridge/media-index/, default 5 GB LRU cap). |
+| [`media_analyze_shots`](#media_analyze_shots) | Mutating | Detect shot boundaries (scdet/blackdetect/freezedetect), compute Laplacian sharpness, exposure, motion energy, 64-bit dHash, Lab color signature, smoothed saliency track, 3 cached thumbnails per shot, and 0–100 quality scores. |
+| [`media_contact_sheet`](#media_contact_sheet) | Read-Only | Generate a numbered contact sheet PNG from cached shot thumbnails (up to 24 shots per sheet, zero AE render) for multimodal agent semantic tagging. |
+| [`media_tag_shots`](#media_tag_shots) | Mutating | Store semantic visual labels (subjects, action, setting, shotSize, mood, keywords, usable) on analyzed shots inside cached shots.json files. |
+| [`media_transcribe`](#media_transcribe) | Mutating | Transcribe speech with word-level timestamps via whisper.cpp (or parse SRT/VTT/whisper JSON) and run non-destructive filler, false-start, and long-pause speech clean-up analysis. |
+| [`media_analyze_music`](#media_analyze_music) | Mutating | Analyze a music track for BPM, Ellis dynamic-programming beat times, 4/4 or 3/4 downbeats, Foote novelty sections (intro/build/drop/break/outro), normalized per-beat energy curve, and hit points. |
+| [`media_loudness`](#media_loudness) | Read-Only | Measure integrated LUFS, loudness range (LRA), true peak (dBTP), and short-term loudness curve via native ITU-R BS.1770-4 (for WAV) or FFmpeg ebur128. |
+| [`edit_plan_create`](#edit_plan_create) | Mutating | Generate a versioned CutPlan (tracks V1–V4, A1–A4) using one of 6 deterministic editing strategies ('talkingHead', 'musicMontage', 'trailer', 'socialShort', 'interviewDoc', 'highlightReel') or an explicit CutPlan payload, save v1.json in ~/.ae-bridge/edits/, and run zero-render Edit QA. |
+| [`edit_plan_get`](#edit_plan_get) | Read-Only | Retrieve a saved CutPlan JSON by planId and optional version number (defaults to latest version), plus its version history list. |
+| [`edit_plan_update`](#edit_plan_update) | Mutating | Apply one or more atomic patch operations (trim, slip, slide, ripple, swap, move, replace, lock, addTitle, addCaption, setTransition) to a CutPlan, persist a new immutable version, and re-run zero-render Edit QA. |
+| [`edit_plan_diff`](#edit_plan_diff) | Read-Only | Diff two saved versions of a CutPlan to inspect added, removed, and modified clip IDs (also used by rebuild-changed incremental AE assembly). |
+| [`edit_plan_validate`](#edit_plan_validate) | Read-Only | Run zero-render 12-rule Edit QA directly on a CutPlan (flash frames, jump cuts, dialogue gaps, music downbeat ending, 20s reuse, ASL bounds, caption CPS/lines, V3 TitleSpec rubric, black/frozen/low-quality shots, target duration, overlapping transitions). |
+| [`edit_music_fit`](#edit_music_fit) | Read-Only | Plan bar-aligned music cuts or loops at downbeat/section boundaries with <= 1-beat crossfades so the music track fits targetDuration and lands cleanly on the final downbeat (pure data, zero audio render). |
+| [`edit_export_interchange`](#edit_export_interchange) | Mutating | Export a CutPlan to pure-TypeScript NLE interchange formats: OpenTimelineIO (.otio for DaVinci Resolve), Premiere Pro XML (.xml xmeml v5), Final Cut Pro (.fcpxml 1.10), CMX3600 EDL (.edl), and SRT/VTT captions. |
+| [`edit_export_captions`](#edit_export_captions) | Mutating | Export V4 captions from a CutPlan to .srt and/or .vtt subtitle files. |
+| [`ae_assemble_edit`](#ae_assemble_edit) | Mutating | Assemble a CutPlan inside After Effects in non-blocking chunks of <= 25 clips (tracks V4 top -> V3 -> V2 -> V1 -> A1..A4, J/L offsets with 4-frame audio crossfades, section markers, aeb:clip=<id> tags). Supports 'full' and incremental 'rebuild-changed' modes with timing verification. |
+| [`ae_edit_audit`](#ae_edit_audit) | Read-Only | Audit an assembled After Effects edit composition against its CutPlan without rendering any frames (0 frames captured), checking timing drift (±1 frame), missing clips, and all 12 Edit QA rules. |
+| [`ae_edit_color_continuity`](#ae_edit_color_continuity) | Mutating | Normalize shot-to-shot exposure and white balance to a hero shot's Lab color signature, apply an optional global look layer, and report adjacent shot-to-shot ΔE2000 jumps > 8. |
+| [`ae_edit_audio_mix`](#ae_edit_audio_mix) | Mutating | Balance dialogue gain against target loudness (youtube -14, podcast -16, broadcast -23, cinema -24 LUFS), duck music under speech (-18 to -22 dB relative), apply 4-frame cut fades, and report predicted integrated loudness. |
+| [`ae_edit_captions`](#ae_edit_captions) | Mutating | Build styled V4 caption layers inside per-aspect safe zones in After Effects from a CutPlan's remapped captions (subtitle Netflix-style, social 1–4 word safe-zone burn-in, or karaoke). |
+| [`ae_edit_reframe`](#ae_edit_reframe) | Mutating | Smart-reframe an edit into vertical/square social aspect ratios (9:16, 1:1, 4:5), tracking each shot's smoothed saliency centroid with critically-damped pans, cut snaps, and safe-zone title/caption adjustments. |
+
+### `media_ingest`
+
+**Toolset**: `edit` · **Classification**: Mutating · **Category**: Media Intelligence & Analysis
+
+Probe a folder or file list with ffprobe (codec, fps, VFR detection, duration, channels, color metadata), classify each asset (a_roll_candidate, b_roll, music, voiceover, sfx, still), update ~/.ae-bridge/media-index/, and optionally import into AE bins.
+
+| Parameter | Type | Required | Description | Default |
+|---|---|---|---|---|
+| `folder` | `string` | No | Directory path to scan for media assets | - |
+| `files` | `array` | No | Explicit array of media file paths to ingest | - |
+| `recursive` | `boolean` | No | Recurse into subdirectories when scanning folder | `true` |
+| `kinds` | `array` | No |  | `video,audio,image` |
+| `importToAE` | `boolean` | No | Also import discovered files into organized After Effects bins | `false` |
+| `confirm` | `boolean` | No | Required (confirm: true) after receiving explicit user consent whenever this call triggers rendering, preview capture, or media analysis. | - |
+
+### `media_index_get`
+
+**Toolset**: `edit` · **Classification**: Read-Only · **Category**: Media Intelligence & Analysis
+
+Return the unified local media analysis index with per-file probe metadata and cached analysis artifact status (shots, transcript, music, loudness).
+
+*No parameters required.*
+
+### `media_cache_status`
+
+**Toolset**: `edit` · **Classification**: Mutating · **Category**: Media Intelligence & Analysis
+
+Inspect or clear the content-addressed media analysis cache (~/.ae-bridge/media-index/, default 5 GB LRU cap).
+
+| Parameter | Type | Required | Description | Default |
+|---|---|---|---|---|
+| `action` | `"status" \| "clear"` | No |  | `status` |
+| `cacheKey` | `string` | No | Optional specific cacheKey to clear when action='clear' | - |
+
+### `media_analyze_shots`
+
+**Toolset**: `edit` · **Classification**: Mutating · **Category**: Media Intelligence & Analysis
+
+Detect shot boundaries (scdet/blackdetect/freezedetect), compute Laplacian sharpness, exposure, motion energy, 64-bit dHash, Lab color signature, smoothed saliency track, 3 cached thumbnails per shot, and 0–100 quality scores.
+
+| Parameter | Type | Required | Description | Default |
+|---|---|---|---|---|
+| `files` | `array` | No | Specific video/image files to analyze | - |
+| `indexAll` | `boolean` | No | Analyze every video/image file currently in the unified media index | `false` |
+| `sensitivity` | `number` | No |  | `0.5` |
+| `forceRefresh` | `boolean` | No |  | `false` |
+| `confirm` | `boolean` | No | Required (confirm: true) after receiving explicit user consent whenever this call triggers rendering, preview capture, or media analysis. | - |
+
+### `media_contact_sheet`
+
+**Toolset**: `edit` · **Classification**: Read-Only · **Category**: Media Intelligence & Analysis
+
+Generate a numbered contact sheet PNG from cached shot thumbnails (up to 24 shots per sheet, zero AE render) for multimodal agent semantic tagging.
+
+| Parameter | Type | Required | Description | Default |
+|---|---|---|---|---|
+| `cacheKeys` | `array` | No | Optional list of cacheKeys to include (defaults to all analyzed shots) | - |
+| `columns` | `integer` | No |  | `4` |
+| `thumbWidth` | `integer` | No |  | `240` |
+| `batchOffset` | `integer` | No |  | `0` |
+| `includeImage` | `boolean` | No |  | `true` |
+| `confirm` | `boolean` | No | Required (confirm: true) after receiving explicit user consent whenever this call triggers rendering, preview capture, or media analysis. | - |
+
+### `media_tag_shots`
+
+**Toolset**: `edit` · **Classification**: Mutating · **Category**: Media Intelligence & Analysis
+
+Store semantic visual labels (subjects, action, setting, shotSize, mood, keywords, usable) on analyzed shots inside cached shots.json files.
+
+| Parameter | Type | Required | Description | Default |
+|---|---|---|---|---|
+| `tags` | `array` | **Yes** |  | - |
+
+### `media_transcribe`
+
+**Toolset**: `edit` · **Classification**: Mutating · **Category**: Media Intelligence & Analysis
+
+Transcribe speech with word-level timestamps via whisper.cpp (or parse SRT/VTT/whisper JSON) and run non-destructive filler, false-start, and long-pause speech clean-up analysis.
+
+| Parameter | Type | Required | Description | Default |
+|---|---|---|---|---|
+| `file` | `string` | No | Path to audio/video/JSON/SRT/VTT file | - |
+| `rawTranscript` | `string` | No | Inline SRT, VTT, or whisper JSON string | - |
+| `language` | `string` | No |  | `en` |
+| `model` | `"turbo" \| "small"` | No |  | `turbo` |
+| `vocabulary` | `array` | No | Custom names or technical jargon prompt | - |
+| `includeCleanup` | `boolean` | No | Include filler/false-start/pause removal suggestions | `true` |
+| `fps` | `number` | No |  | `24` |
+| `confirm` | `boolean` | No | Required (confirm: true) after receiving explicit user consent whenever this call triggers rendering, preview capture, or media analysis. | - |
+
+### `media_analyze_music`
+
+**Toolset**: `edit` · **Classification**: Mutating · **Category**: Media Intelligence & Analysis
+
+Analyze a music track for BPM, Ellis dynamic-programming beat times, 4/4 or 3/4 downbeats, Foote novelty sections (intro/build/drop/break/outro), normalized per-beat energy curve, and hit points.
+
+| Parameter | Type | Required | Description | Default |
+|---|---|---|---|---|
+| `file` | `string` | **Yes** | Path to music audio file (.wav natively or .mp3/.m4a via FFmpeg) | - |
+| `bpmHint` | `number` | No | Optional approximate BPM prior | - |
+| `forceRefresh` | `boolean` | No |  | `false` |
+| `confirm` | `boolean` | No | Required (confirm: true) after receiving explicit user consent whenever this call triggers rendering, preview capture, or media analysis. | - |
+
+### `media_loudness`
+
+**Toolset**: `edit` · **Classification**: Read-Only · **Category**: Media Intelligence & Analysis
+
+Measure integrated LUFS, loudness range (LRA), true peak (dBTP), and short-term loudness curve via native ITU-R BS.1770-4 (for WAV) or FFmpeg ebur128.
+
+| Parameter | Type | Required | Description | Default |
+|---|---|---|---|---|
+| `file` | `string` | **Yes** | Path to audio or video file | - |
+| `forceRefresh` | `boolean` | No |  | `false` |
+| `confirm` | `boolean` | No | Required (confirm: true) after receiving explicit user consent whenever this call triggers rendering, preview capture, or media analysis. | - |
+
+### `edit_plan_create`
+
+**Toolset**: `edit` · **Classification**: Mutating · **Category**: Auto-Editing Pipeline & Interchange
+
+Generate a versioned CutPlan (tracks V1–V4, A1–A4) using one of 6 deterministic editing strategies ('talkingHead', 'musicMontage', 'trailer', 'socialShort', 'interviewDoc', 'highlightReel') or an explicit CutPlan payload, save v1.json in ~/.ae-bridge/edits/, and run zero-render Edit QA.
+
+| Parameter | Type | Required | Description | Default |
+|---|---|---|---|---|
+| `strategy` | `"talkingHead" \| "musicMontage" \| "trailer" \| "socialShort" \| "interviewDoc" \| "highlightReel"` | No |  | `highlightReel` |
+| `name` | `string` | No | Human-readable edit name | - |
+| `targetDuration` | `number` | No | Desired edit duration in seconds | - |
+| `fps` | `number` | No |  | `24` |
+| `aspect` | `"16:9" \| "2.39:1" \| "9:16" \| "1:1" \| "4:5"` | No |  | `16:9` |
+| `tone` | `string` | No |  | - |
+| `mustInclude` | `array` | No |  | - |
+| `avoid` | `array` | No |  | - |
+| `musicRef` | `string` | No |  | - |
+| `voRef` | `string` | No |  | - |
+| `titleText` | `string` | No |  | - |
+| `subtitleText` | `string` | No |  | - |
+| `openerTemplate` | `string` | No |  | - |
+| `speakerName` | `string` | No |  | - |
+| `speakerRole` | `string` | No |  | - |
+| `shotsOverride` | `array` | No | Optional explicit ShotRecord[] instead of reading cached index | - |
+| `musicOverride` | `any` | No | Optional explicit MusicAnalysisResult | - |
+| `transcriptOverride` | `any` | No | Optional explicit TranscriptResult | - |
+| `explicitPlan` | `object` | No | Optional explicit CutPlan object to persist directly | - |
+
+### `edit_plan_get`
+
+**Toolset**: `edit` · **Classification**: Read-Only · **Category**: Auto-Editing Pipeline & Interchange
+
+Retrieve a saved CutPlan JSON by planId and optional version number (defaults to latest version), plus its version history list.
+
+| Parameter | Type | Required | Description | Default |
+|---|---|---|---|---|
+| `planId` | `string` | **Yes** |  | - |
+| `version` | `integer` | No |  | - |
+
+### `edit_plan_update`
+
+**Toolset**: `edit` · **Classification**: Mutating · **Category**: Auto-Editing Pipeline & Interchange
+
+Apply one or more atomic patch operations (trim, slip, slide, ripple, swap, move, replace, lock, addTitle, addCaption, setTransition) to a CutPlan, persist a new immutable version, and re-run zero-render Edit QA.
+
+| Parameter | Type | Required | Description | Default |
+|---|---|---|---|---|
+| `planId` | `string` | **Yes** |  | - |
+| `ops` | `array` | **Yes** | Ordered array of CutPlan patch operations | - |
+| `summary` | `string` | No | Optional changelog summary for the new plan version | - |
+
+### `edit_plan_diff`
+
+**Toolset**: `edit` · **Classification**: Read-Only · **Category**: Auto-Editing Pipeline & Interchange
+
+Diff two saved versions of a CutPlan to inspect added, removed, and modified clip IDs (also used by rebuild-changed incremental AE assembly).
+
+| Parameter | Type | Required | Description | Default |
+|---|---|---|---|---|
+| `planId` | `string` | **Yes** |  | - |
+| `fromVersion` | `integer` | No |  | - |
+| `toVersion` | `integer` | No |  | - |
+
+### `edit_plan_validate`
+
+**Toolset**: `edit` · **Classification**: Read-Only · **Category**: Auto-Editing Pipeline & Interchange
+
+Run zero-render 12-rule Edit QA directly on a CutPlan (flash frames, jump cuts, dialogue gaps, music downbeat ending, 20s reuse, ASL bounds, caption CPS/lines, V3 TitleSpec rubric, black/frozen/low-quality shots, target duration, overlapping transitions).
+
+| Parameter | Type | Required | Description | Default |
+|---|---|---|---|---|
+| `planId` | `string` | **Yes** |  | - |
+| `version` | `integer` | No |  | - |
+
+### `edit_music_fit`
+
+**Toolset**: `edit` · **Classification**: Read-Only · **Category**: Auto-Editing Pipeline & Interchange
+
+Plan bar-aligned music cuts or loops at downbeat/section boundaries with <= 1-beat crossfades so the music track fits targetDuration and lands cleanly on the final downbeat (pure data, zero audio render).
+
+| Parameter | Type | Required | Description | Default |
+|---|---|---|---|---|
+| `musicRef` | `string` | No | File path of an analyzed music track in cache (omit to use first analyzed music track) | - |
+| `musicAnalysis` | `any` | No | Optional inline MusicAnalysisResult object | - |
+| `targetDuration` | `number` | **Yes** |  | - |
+
+### `edit_export_interchange`
+
+**Toolset**: `edit` · **Classification**: Mutating · **Category**: Auto-Editing Pipeline & Interchange
+
+Export a CutPlan to pure-TypeScript NLE interchange formats: OpenTimelineIO (.otio for DaVinci Resolve), Premiere Pro XML (.xml xmeml v5), Final Cut Pro (.fcpxml 1.10), CMX3600 EDL (.edl), and SRT/VTT captions.
+
+| Parameter | Type | Required | Description | Default |
+|---|---|---|---|---|
+| `planId` | `string` | **Yes** |  | - |
+| `version` | `integer` | No |  | - |
+| `formats` | `array` | No |  | `otio,xmeml,fcpxml,edl` |
+| `outputDir` | `string` | **Yes** | Destination directory (validated against AE_BRIDGE_ALLOWED_DIRS) | - |
+
+### `edit_export_captions`
+
+**Toolset**: `edit` · **Classification**: Mutating · **Category**: Auto-Editing Pipeline & Interchange
+
+Export V4 captions from a CutPlan to .srt and/or .vtt subtitle files.
+
+| Parameter | Type | Required | Description | Default |
+|---|---|---|---|---|
+| `planId` | `string` | **Yes** |  | - |
+| `version` | `integer` | No |  | - |
+| `formats` | `array` | No |  | `srt,vtt` |
+| `outputDir` | `string` | **Yes** |  | - |
+
+### `ae_assemble_edit`
+
+**Toolset**: `edit` · **Classification**: Mutating · **Category**: Auto-Editing Pipeline & Interchange
+
+Assemble a CutPlan inside After Effects in non-blocking chunks of <= 25 clips (tracks V4 top -> V3 -> V2 -> V1 -> A1..A4, J/L offsets with 4-frame audio crossfades, section markers, aeb:clip=<id> tags). Supports 'full' and incremental 'rebuild-changed' modes with timing verification.
+
+| Parameter | Type | Required | Description | Default |
+|---|---|---|---|---|
+| `planId` | `string` | **Yes** |  | - |
+| `version` | `integer` | No |  | - |
+| `previousVersion` | `integer` | No | Base version to diff against in 'rebuild-changed' mode | - |
+| `compRef` | `object` | No | Reference to a composition (by ID or name). If omitted, the active composition is used. | - |
+| `compName` | `string` | No |  | - |
+| `mode` | `"full" \| "rebuild-changed"` | No |  | `full` |
+
+### `ae_edit_audit`
+
+**Toolset**: `edit` · **Classification**: Read-Only · **Category**: Auto-Editing Pipeline & Interchange
+
+Audit an assembled After Effects edit composition against its CutPlan without rendering any frames (0 frames captured), checking timing drift (±1 frame), missing clips, and all 12 Edit QA rules.
+
+| Parameter | Type | Required | Description | Default |
+|---|---|---|---|---|
+| `compRef` | `object` | No | Reference to a composition (by ID or name). If omitted, the active composition is used. | - |
+| `planId` | `string` | No |  | - |
+| `version` | `integer` | No |  | - |
+
+### `ae_edit_color_continuity`
+
+**Toolset**: `edit` · **Classification**: Mutating · **Category**: Auto-Editing Pipeline & Interchange
+
+Normalize shot-to-shot exposure and white balance to a hero shot's Lab color signature, apply an optional global look layer, and report adjacent shot-to-shot ΔE2000 jumps > 8.
+
+| Parameter | Type | Required | Description | Default |
+|---|---|---|---|---|
+| `planId` | `string` | **Yes** |  | - |
+| `compRef` | `object` | No | Reference to a composition (by ID or name). If omitted, the active composition is used. | - |
+| `heroShotId` | `string` | No |  | - |
+| `look` | `string` | No | Optional global look preset name (e.g. 'cinematic', 'warmFilmic') | - |
+
+### `ae_edit_audio_mix`
+
+**Toolset**: `edit` · **Classification**: Mutating · **Category**: Auto-Editing Pipeline & Interchange
+
+Balance dialogue gain against target loudness (youtube -14, podcast -16, broadcast -23, cinema -24 LUFS), duck music under speech (-18 to -22 dB relative), apply 4-frame cut fades, and report predicted integrated loudness.
+
+| Parameter | Type | Required | Description | Default |
+|---|---|---|---|---|
+| `planId` | `string` | **Yes** |  | - |
+| `compRef` | `object` | No | Reference to a composition (by ID or name). If omitted, the active composition is used. | - |
+| `target` | `"youtube" \| "podcast" \| "broadcast" \| "cinema"` | No |  | `youtube` |
+
+### `ae_edit_captions`
+
+**Toolset**: `edit` · **Classification**: Mutating · **Category**: Auto-Editing Pipeline & Interchange
+
+Build styled V4 caption layers inside per-aspect safe zones in After Effects from a CutPlan's remapped captions (subtitle Netflix-style, social 1–4 word safe-zone burn-in, or karaoke).
+
+| Parameter | Type | Required | Description | Default |
+|---|---|---|---|---|
+| `planId` | `string` | **Yes** |  | - |
+| `compRef` | `object` | No | Reference to a composition (by ID or name). If omitted, the active composition is used. | - |
+| `style` | `"subtitle" \| "social" \| "karaoke"` | No |  | `subtitle` |
+| `maxCharsPerLine` | `integer` | No |  | - |
+| `maxLines` | `integer` | No |  | `2` |
+
+### `ae_edit_reframe`
+
+**Toolset**: `edit` · **Classification**: Mutating · **Category**: Auto-Editing Pipeline & Interchange
+
+Smart-reframe an edit into vertical/square social aspect ratios (9:16, 1:1, 4:5), tracking each shot's smoothed saliency centroid with critically-damped pans, cut snaps, and safe-zone title/caption adjustments.
+
+| Parameter | Type | Required | Description | Default |
+|---|---|---|---|---|
+| `planId` | `string` | **Yes** |  | - |
+| `compRef` | `object` | No | Reference to a composition (by ID or name). If omitted, the active composition is used. | - |
+| `aspects` | `array` | No |  | `9:16` |
 
 ---

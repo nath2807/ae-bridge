@@ -138,6 +138,11 @@ export function registerEditingTools(server: McpServer): void {
           sourceIn: z.number().min(0).optional().describe("Source in-point in seconds"),
           sourceOut: z.number().positive().optional().describe("Source out-point in seconds"),
           speed: z.number().optional().default(100).describe("Playback speed percentage (e.g. 100 for normal, 200 for 2x fast-motion, 50 for slow-motion)"),
+          clipId: z.string().optional().describe("Optional stable clip ID tagged in layer comment (aeb:clip=<id>)"),
+          track: z.enum(["V1", "V2", "V3", "V4", "A1", "A2", "A3", "A4"]).optional().describe("Optional CutPlan track assignment"),
+          recordIn: z.number().min(0).optional().describe("Optional explicit timeline record-in timestamp in seconds"),
+          audioOffset: z.number().optional().describe("Optional J/L cut audio lead/lag offset in seconds"),
+          punchInScale: z.number().positive().optional().describe("Optional jump-cut punch-in scale percentage (e.g. 112)"),
           transition: z.object({
             type: z.string().describe("Transition type (e.g. 'crossDissolve', 'whipPan', 'zoomIn')"),
             duration: z.number().positive().optional().default(0.5).describe("Transition duration in seconds")

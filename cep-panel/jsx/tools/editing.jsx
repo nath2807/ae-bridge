@@ -262,11 +262,26 @@
                 var speedMultiplier = 100 / Math.abs(speed);
                 var netDur = (sOut - sIn) * speedMultiplier;
 
-                layer.startTime = curTime - (sIn * speedMultiplier);
-                layer.inPoint = curTime;
-                layer.outPoint = curTime + netDur;
+                var recIn = clip.recordIn !== undefined ? Number(clip.recordIn) : curTime;
+                layer.startTime = recIn - (sIn * speedMultiplier);
+                layer.inPoint = recIn;
+                layer.outPoint = recIn + netDur;
+
+                if (clip.clipId) {
+                    layer.comment = "aeb:clip=" + String(clip.clipId) + ":track=" + String(clip.track || "V1") + ":ver=1";
+                }
 
                 applyLayerFit(comp, layer, "fit");
+
+                if (clip.punchInScale !== undefined && Number(clip.punchInScale) > 0) {
+                    try {
+                        var trP = layer.property("ADBE Transform Group");
+                        var scP = trP.property("ADBE Scale");
+                        var curSc = scP.value;
+                        var mul = Number(clip.punchInScale) / 100.0;
+                        scP.setValue([curSc[0] * mul, curSc[1] * mul]);
+                    } catch (ePunch) {}
+                }
 
                 // Transition with previous clip if requested
                 if (clip.transition && placedLayers.length > 0) {

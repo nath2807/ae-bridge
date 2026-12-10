@@ -26,7 +26,8 @@ export const TOOLSET_NAMES = [
   "qa",
   "blender",
   "gui",
-  "design"
+  "design",
+  "edit"
 ] as const;
 
 export type ToolsetName = (typeof TOOLSET_NAMES)[number];
@@ -164,6 +165,13 @@ export const TOOLSET_DEFINITIONS: Record<ToolsetName, ToolsetDefinition> = {
     title: "Cinema Design & Art-Direction Engine",
     description:
       "Curated parametric cinema title templates, Knuth–Plass typesetting, 3D lighting rigs, clamped optics stacks, 13 motion choreography presets, preview budgets, and 7-criterion rubric iteration.",
+    defaultEnabled: false
+  },
+  edit: {
+    name: "edit",
+    title: "Auto-Editing & Media Intelligence",
+    description:
+      "Local media ingest, visual shot/saliency/dHash analysis, whisper.cpp speech cleanup, Ellis DP beat/section analysis, BS.1770 loudness, 6 CutPlan strategies, zero-render Edit QA, chunked AE assembly, polish, and OTIO/Premiere/FCPXML/EDL/SRT interchange.",
     defaultEnabled: false
   }
 };
@@ -475,7 +483,32 @@ export const TOOL_METADATA: Record<string, ToolMetadata> = {
   ae_apply_lighting_rig: meta("design", false),
   ae_design_audit: meta("design", true),
   ae_art_direct_score: meta("design", true),
-  ae_art_direct_iterate: meta("design", false)
+  ae_art_direct_iterate: meta("design", false),
+
+  // ---- edit (23 tools — Auto-Editing Pipeline & Media Intelligence) ----
+  media_ingest: meta("edit", false),
+  media_index_get: meta("edit", true),
+  media_cache_status: meta("edit", false),
+  media_analyze_shots: meta("edit", false),
+  media_contact_sheet: meta("edit", true),
+  media_tag_shots: meta("edit", false),
+  media_transcribe: meta("edit", false),
+  media_analyze_music: meta("edit", false),
+  media_loudness: meta("edit", true),
+  edit_plan_create: meta("edit", false),
+  edit_plan_get: meta("edit", true),
+  edit_plan_update: meta("edit", false),
+  edit_plan_diff: meta("edit", true),
+  edit_plan_validate: meta("edit", true),
+  edit_music_fit: meta("edit", true),
+  edit_export_interchange: meta("edit", false),
+  edit_export_captions: meta("edit", false),
+  ae_assemble_edit: meta("edit", false),
+  ae_edit_audit: meta("edit", true),
+  ae_edit_color_continuity: meta("edit", false),
+  ae_edit_audio_mix: meta("edit", false),
+  ae_edit_captions: meta("edit", false),
+  ae_edit_reframe: meta("edit", false)
 };
 
 const TOOLSET_LOOKUP = new Map<string, ToolsetName>(
