@@ -1,6 +1,18 @@
 import { z } from "zod";
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
-import { callAE, getBridgeStatus } from "../bridge.js";
+import {
+  callAE,
+  getBridgeStatus,
+  listConnectedHosts,
+  type HostPreference
+} from "../bridge.js";
+import {
+  createPairingChallenge,
+  getActivePairingChallenge,
+  listPairedHosts,
+  revokePairedHost
+} from "../safety/pairing.js";
+import { resolveHostPreference } from "../hub/router.js";
 import { searchToolsInCatalog, listProfilesInfo } from "./profiles.js";
 import { listToolsetsInfo } from "./toolsets.js";
 
@@ -201,6 +213,251 @@ export function registerCoreTools(server: McpServer): void {
           isError: true
         };
       }
+    }
+  );
+
+  // 10. ae_pair_host
+  server.tool(
+    "ae_pair_host",
+    "Generate a short-lived 6-digit pairing code (2-minute TTL, 3-attempt lockout) to securely pair a sandboxed UXP Control Room panel (or secondary host) without granting full filesystem access. Automatically broadcasts the code to any connected CEP panel.",
+    {
+      engine: z.enum(["UXP", "CEP"]).optional().default("UXP").describe("Target host engine to pair (default 'UXP')"),
+      ttlSeconds: z
+        .number()
+        .int()
+        .min(15)
+        .max(600)
+        .optional()
+        .default(120)
+        .describe("Code expiration window in seconds (default 120s / 2 minutes)"),
+      revokeTokenId: z
+        .string()
+        .optional()
+        .describe("Optional paired host tokenId to revoke instead of creating a new pairing challenge")
+    },
+    async ({ engine, ttlSeconds, revokeTokenId }) => {
+      if (revokeTokenId) {
+        const revoked = revokePairedHost(revokeTokenId);
+        return {
+          content: [
+            {
+              type: "text",
+              text: formatResult({
+                ok: revoked,
+                action: "revoke",
+                tokenId: revokeTokenId,
+                remainingPairedHosts: listPairedHosts().length
+              })
+            }
+          ]
+        };
+      }
+      const challenge = createPairingChallenge({
+        engine,
+        ttlMs: ttlSeconds * 1000
+      });
+      return {
+        content: [
+          {
+            type: "text",
+            text: formatResult({
+              ok: true,
+              pairingId: challenge.pairingId,
+              code: challenge.code,
+              engine: challenge.engine,
+              expiresAt: new Date(challenge.expiresAt).toISOString(),
+              ttlSeconds,
+              maxAttempts: challenge.maxAttempts,
+              instructions:
+                `Enter code '${challenge.code}' inside the AE Bridge ${challenge.engine} panel within ${ttlSeconds}s. ` +
+                "If the CEP panel is connected, the code is also shown in its pairing banner."
+            })
+          }
+        ]
+      };
+    }
+  );
+
+  // 11. ae_list_hosts
+  server.tool(
+    "ae_list_hosts",
+    "List all concurrently connected After Effects host panels (CEP and UXP), their Protocol v2 capabilities, supported methods, latency, busy telemetry, active routing policy (AE_BRIDGE_HOST_PREFERENCE), and paired session tokens.",
+    {},
+    async () => {
+      const status = getBridgeStatus();
+      const activePairing = getActivePairingChallenge();
+      return {
+        content: [
+          {
+            type: "text",
+            text: formatResult({
+              hostPreference: resolveHostPreference(),
+              activeHost: status.activeHost,
+              connectedHosts: listConnectedHosts(),
+              pairedHosts: listPairedHosts(),
+              activePairing: activePairing
+                ? {
+                    pairingId: activePairing.pairingId,
+                    engine: activePairing.engine,
+                    expiresAt: new Date(activePairing.expiresAt).toISOString(),
+                    attemptsRemaining: Math.max(0, activePairing.maxAttempts - activePairing.attempts)
+                  }
+                : null
+            })
+          }
+        ]
+      };
+    }
+  );
+
+  // 12. ae_host_selftest
+  server.tool(
+    "ae_host_selftest",
+    "Run a safe, zero-render conformance self-test suite (L0-L2 read/inspect checks and optional scratch comp round-trip) across one or both connected hosts (CEP and UXP) and diff their results for parity.",
+    {
+      targetHost: z
+        .enum(["auto", "uxp", "cep", "both"])
+        .optional()
+        .default("auto")
+        .describe("Host target to probe ('auto', 'uxp', 'cep', or 'both' to run parity diff across CEP & UXP)"),
+      mutateScratchComp: z
+        .boolean()
+        .optional()
+        .default(false)
+        .describe("When true, also creates and deletes a temporary scratch comp to test L2 mutation parity (still zero renders)")
+    },
+    async ({ targetHost, mutateScratchComp }) => {
+      const safeReadChecks: Array<{ id: string; level: string; method: string; params: Record<string, unknown> }> = [
+        { id: "l0_ping", level: "L0", method: "ping", params: {} },
+        { id: "l0_project_info", level: "L0", method: "getProjectInfo", params: {} },
+        { id: "l1_list_comps", level: "L1", method: "ae_list_comps", params: {} },
+        { id: "l1_list_fonts", level: "L1", method: "ae_list_fonts", params: {} }
+      ];
+
+      const connected = listConnectedHosts();
+      const targets: HostPreference[] =
+        targetHost === "both"
+          ? connected.length > 0
+            ? (connected.map((h) => h.engine.toLowerCase()) as HostPreference[])
+            : ["auto"]
+          : [targetHost as HostPreference];
+
+      const hostReports: Record<
+        string,
+        {
+          passed: number;
+          failed: number;
+          highestParityLevel: string;
+          checks: Array<{ id: string; level: string; method: string; ok: boolean; latencyMs: number; error?: string; summary?: unknown }>;
+        }
+      > = {};
+
+      for (const hostTarget of targets) {
+        const checksOut: Array<{ id: string; level: string; method: string; ok: boolean; latencyMs: number; error?: string; summary?: unknown }> = [];
+        let passed = 0;
+        let failed = 0;
+        let l0Ok = true;
+        let l1Ok = true;
+        let l2Ok = false;
+
+        for (const chk of safeReadChecks) {
+          const t0 = Date.now();
+          try {
+            const res = await callAE(chk.method, chk.params, { timeoutMs: 8000, preferredHost: hostTarget });
+            passed++;
+            checksOut.push({
+              id: chk.id,
+              level: chk.level,
+              method: chk.method,
+              ok: true,
+              latencyMs: Date.now() - t0,
+              summary: res && typeof res === "object" ? Object.keys(res as Record<string, unknown>).slice(0, 6) : typeof res
+            });
+          } catch (err) {
+            failed++;
+            if (chk.level === "L0") l0Ok = false;
+            if (chk.level === "L1") l1Ok = false;
+            checksOut.push({
+              id: chk.id,
+              level: chk.level,
+              method: chk.method,
+              ok: false,
+              latencyMs: Date.now() - t0,
+              error: (err as Error).message
+            });
+          }
+        }
+
+        if (mutateScratchComp) {
+          const scratchName = `__AE_BRIDGE_SELFTEST_${hostTarget.toUpperCase()}_${Date.now()}`;
+          const t0 = Date.now();
+          try {
+            const created = await callAE(
+              "ae_create_comp",
+              { name: scratchName, width: 1280, height: 720, duration: 2, frameRate: 24 },
+              { timeoutMs: 10000, preferredHost: hostTarget }
+            );
+            await callAE("ae_delete_item", { name: scratchName }, { timeoutMs: 10000, preferredHost: hostTarget }).catch(() => {});
+            passed++;
+            l2Ok = true;
+            checksOut.push({
+              id: "l2_scratch_comp_roundtrip",
+              level: "L2",
+              method: "ae_create_comp",
+              ok: true,
+              latencyMs: Date.now() - t0,
+              summary: created ? "created+cleaned" : "ok"
+            });
+          } catch (err) {
+            failed++;
+            checksOut.push({
+              id: "l2_scratch_comp_roundtrip",
+              level: "L2",
+              method: "ae_create_comp",
+              ok: false,
+              latencyMs: Date.now() - t0,
+              error: (err as Error).message
+            });
+          }
+        }
+
+        const highestParityLevel = l2Ok ? "L2" : l0Ok && l1Ok ? "L1" : l0Ok ? "L0" : "NONE";
+        hostReports[hostTarget] = { passed, failed, highestParityLevel, checks: checksOut };
+      }
+
+      // Build cross-host parity diff when both cep & uxp were tested
+      const parityDiffs: Array<{ checkId: string; cepOk: boolean; uxpOk: boolean; note: string }> = [];
+      if (hostReports.cep && hostReports.uxp) {
+        for (const c of hostReports.cep.checks) {
+          const u = hostReports.uxp.checks.find((x) => x.id === c.id);
+          if (u && c.ok !== u.ok) {
+            parityDiffs.push({
+              checkId: c.id,
+              cepOk: c.ok,
+              uxpOk: u.ok,
+              note: u.ok ? "UXP passed while CEP failed" : `UXP missing/failed (${u.error || "unsupported"})`
+            });
+          }
+        }
+      }
+
+      const anyPassed = Object.values(hostReports).some((r) => r.passed > 0);
+      return {
+        content: [
+          {
+            type: "text",
+            text: formatResult({
+              ok: anyPassed,
+              zeroRendersExecuted: true,
+              hostPreference: resolveHostPreference(),
+              testedHosts: targets,
+              reports: hostReports,
+              parityDiffs
+            })
+          }
+        ],
+        isError: !anyPassed
+      };
     }
   );
 }

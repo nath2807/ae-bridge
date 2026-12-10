@@ -1,5 +1,6 @@
 (function () {
-    var PANEL_VERSION = "2.5.0";
+    var PANEL_VERSION = "2.6.0";
+    var Protocol = typeof AeBridgeProtocol !== "undefined" ? AeBridgeProtocol : null;
     var MAX_LOGS = 30;
     var csInterface = new CSInterface();
 
@@ -17,6 +18,10 @@
     var budgetBarEl = document.getElementById("budget-bar");
     var budgetLabelEl = document.getElementById("budget-label");
     var budgetChipEl = document.getElementById("budget-chip");
+    var pairingBannerEl = document.getElementById("pairing-banner");
+    var pairingLabelEl = document.getElementById("pairing-label");
+    var pairingCodeEl = document.getElementById("pairing-code");
+    var pairingClearTimer = null;
 
     var ws = null;
     var commandLogs = [];
@@ -585,13 +590,24 @@
             updateStatus("Authenticating...", "#e68619");
             addLog("Sending protocol v2 handshake...");
             try {
-                ws.send(JSON.stringify({
-                    type: "auth",
-                    token: token,
-                    protocolVersion: 2,
-                    panelVersion: PANEL_VERSION,
-                    capabilities: ["executeScript", "ping", "batch", "progress", "cancel", "controlRoom", "renderApproval", "busyHeartbeat"]
-                }));
+                var authMsg = Protocol
+                    ? Protocol.buildAuthMessage({
+                        token: token,
+                        panelVersion: PANEL_VERSION,
+                        engine: "CEP",
+                        capabilities: ["executeScript", "ping", "batch", "progress", "cancel", "controlRoom", "renderApproval", "busyHeartbeat"],
+                        supportedMethods: ["*"]
+                    })
+                    : {
+                        type: "auth",
+                        token: token,
+                        protocolVersion: 2,
+                        panelVersion: PANEL_VERSION,
+                        engine: "CEP",
+                        capabilities: ["executeScript", "ping", "batch", "progress", "cancel", "controlRoom", "renderApproval", "busyHeartbeat"],
+                        supportedMethods: ["*"]
+                    };
+                ws.send(JSON.stringify(authMsg));
             } catch (eSend) {
                 updateStatus("Auth failed: send error", "#e34850");
             }
@@ -669,6 +685,30 @@
                     }
                     if (data.budget) {
                         addLog("🎞 Preview budget (" + data.event + "): " + data.budget.remainingFrames + "/" + data.budget.maxFrames + " frames");
+                    }
+                    return;
+                }
+
+                if (data.type === "pairing_code_event") {
+                    if (pairingClearTimer) {
+                        clearTimeout(pairingClearTimer);
+                        pairingClearTimer = null;
+                    }
+                    if (data.event === "created" && data.code && pairingBannerEl && pairingCodeEl) {
+                        pairingCodeEl.textContent = String(data.code);
+                        if (pairingLabelEl) {
+                            pairingLabelEl.textContent = (data.engine || "UXP") + " Pairing Code (" + (data.ttlSeconds || 120) + "s)";
+                        }
+                        pairingBannerEl.classList.add("visible");
+                        addLog("🔑 Pairing code generated for " + (data.engine || "UXP") + ": " + data.code);
+                        pairingClearTimer = setTimeout(function () {
+                            if (pairingBannerEl) pairingBannerEl.classList.remove("visible");
+                        }, (data.ttlSeconds || 120) * 1000);
+                    } else if (pairingBannerEl) {
+                        pairingBannerEl.classList.remove("visible");
+                        if (data.event === "paired") {
+                            addLog("✓ Paired host connected (" + (data.engine || "UXP") + ")");
+                        }
                     }
                     return;
                 }

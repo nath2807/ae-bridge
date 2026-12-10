@@ -17,6 +17,21 @@ import {
   resolveRenderConsentMode,
   type RenderConsentMode
 } from "./safety/renderConsent.js";
+import {
+  exchangePairingCode,
+  onPairingEvent,
+  verifyAnyBridgeToken,
+  type HostEngine
+} from "./safety/pairing.js";
+import {
+  HostRouter,
+  resolveHostPreference,
+  type HostPreference,
+  type HostSession,
+  type HostSummary
+} from "./hub/router.js";
+
+export type { HostPreference, HostSummary };
 
 export const PROTOCOL_VERSION = 2;
 export const SERVER_CAPABILITIES = [
@@ -24,6 +39,9 @@ export const SERVER_CAPABILITIES = [
   "heartbeat",
   "busyHeartbeat",
   "renderApproval",
+  "previewBudget",
+  "multiHost",
+  "pairing",
   "structuredErrors",
   "progress",
   "cancel"
@@ -38,6 +56,8 @@ export interface CallOptions {
   signal?: AbortSignal;
   /** Optional busy fail-fast threshold in ms; defaults to AE_BRIDGE_BUSY_THRESHOLD_MS (15000ms). */
   failIfBusyMs?: number;
+  /** Optional per-call host routing override ('auto' | 'uxp' | 'cep'). */
+  preferredHost?: HostPreference;
 }
 
 interface QueueItem {
@@ -47,6 +67,7 @@ interface QueueItem {
   priority: CallPriority;
   timeoutMs: number;
   enqueuedAt: number;
+  preferredHost?: HostPreference;
   onProgress?: (percent: number, message?: string) => void;
   resolve: (value: unknown) => void;
   reject: (reason: Error) => void;
@@ -56,6 +77,7 @@ interface QueueItem {
 interface ActiveCall {
   item: QueueItem;
   socket: WebSocket;
+  engine: HostEngine;
   timer: NodeJS.Timeout;
   startedAt: number;
 }
@@ -64,9 +86,13 @@ interface AeMessage {
   id?: string;
   type?: string;
   token?: string;
+  code?: string;
+  engine?: HostEngine;
+  hostLabel?: string;
   protocolVersion?: number;
   panelVersion?: string;
   capabilities?: string[];
+  supportedMethods?: string[];
   ok?: boolean;
   result?: unknown;
   error?: string;
@@ -85,38 +111,41 @@ interface AeMessage {
 }
 
 let wss: WebSocketServer | null = null;
-let activeClient: WebSocket | null = null;
+const hostRouter = new HostRouter();
 let heartbeatInterval: NodeJS.Timeout | null = null;
 
 // Telemetry state
-let panelProtocolVersion: number | null = null;
-let panelVersion: string | null = null;
-let panelCapabilities: string[] = [];
-let lastHeartbeatPing = 0;
-let lastHeartbeatPong = 0;
-let roundTripLatencyMs: number | null = null;
 let serverStartTime = Date.now();
 let cachedAeVersion: string | null = null;
 let cachedActiveProject: string | null = null;
-let panelReportedBusy = false;
-let panelReportedMethod: string | null = null;
-let panelReportedBusyMs = 0;
 let unsubscribeApprovalEvents: (() => void) | null = null;
 let unsubscribeBudgetEvents: (() => void) | null = null;
+let unsubscribePairingEvents: (() => void) | null = null;
+
+export function getHostRouter(): HostRouter {
+  return hostRouter;
+}
+
+export function listConnectedHosts(): HostSummary[] {
+  return hostRouter.listSummaries();
+}
 
 export function hasPanelCapability(capability: string): boolean {
-  if (!activeClient || activeClient.readyState !== WebSocket.OPEN) return false;
-  return panelCapabilities.includes(capability);
+  return hostRouter.hasAnyCapability(capability);
 }
 
 export function broadcastPanelEvent(type: string, data: Record<string, unknown> = {}): boolean {
-  if (!activeClient || activeClient.readyState !== WebSocket.OPEN) return false;
-  try {
-    activeClient.send(JSON.stringify({ type, ...data }));
-    return true;
-  } catch {
-    return false;
+  const sessions = hostRouter.getAllOpenSessions();
+  if (sessions.length === 0) return false;
+  const serialized = JSON.stringify({ type, ...data });
+  let sentAny = false;
+  for (const session of sessions) {
+    try {
+      session.socket.send(serialized);
+      sentAny = true;
+    } catch {}
   }
+  return sentAny;
 }
 
 let customCallDispatcher: ((method: string, params: object, options?: any) => Promise<unknown>) | null = null;
@@ -168,17 +197,7 @@ export function getOrCreateAuthToken(): string {
 
 export function isConnected(): boolean {
   if (customCallDispatcher) return true;
-  return activeClient !== null && activeClient.readyState === WebSocket.OPEN;
-}
-
-function timingSafeTokenCompare(received: unknown, expected: string): boolean {
-  if (typeof received !== "string") return false;
-  const receivedBuf = Buffer.from(received.trim(), "utf-8");
-  const expectedBuf = Buffer.from(expected.trim(), "utf-8");
-  if (receivedBuf.length !== expectedBuf.length || receivedBuf.length === 0) {
-    return false;
-  }
-  return crypto.timingSafeEqual(receivedBuf, expectedBuf);
+  return hostRouter.hasAnyConnected();
 }
 
 const PRIORITY_WEIGHTS: Record<CallPriority, number> = {
@@ -200,20 +219,36 @@ function enqueueRequest(item: QueueItem): void {
 
 function processQueue(): void {
   if (activeExecution !== null) {
-    return; // Already executing a call; ExtendScript cannot run concurrently
+    return; // Already executing a call; After Effects main thread cannot run concurrently
   }
 
   if (requestQueue.length === 0) {
     return;
   }
 
-  if (!isConnected() || !activeClient) {
+  if (!hostRouter.hasAnyConnected()) {
     // If not connected, items stay enqueued until connection arrives or they time out
     return;
   }
 
-  const nextItem = requestQueue.shift()!;
-  const socket = activeClient;
+  const nextItem = requestQueue[0];
+  const selection = hostRouter.selectHost(nextItem.method, nextItem.preferredHost);
+  if (!selection.ok) {
+    if (selection.code === "UNSUPPORTED_ON_HOST") {
+      requestQueue.shift();
+      nextItem.reject(
+        new BridgeError(`${selection.error} Hint: ${selection.hint}`, {
+          errorName: "UNSUPPORTED_ON_HOST"
+        })
+      );
+      processQueue();
+    }
+    return;
+  }
+
+  requestQueue.shift();
+  const targetSession = selection.session;
+  const socket = targetSession.socket;
 
   const timer = setTimeout(() => {
     if (activeExecution && activeExecution.item.id === nextItem.id) {
@@ -228,6 +263,7 @@ function processQueue(): void {
   activeExecution = {
     item: nextItem,
     socket,
+    engine: targetSession.engine,
     timer,
     startedAt: Date.now()
   };
@@ -243,7 +279,7 @@ function processQueue(): void {
   } catch (err) {
     clearTimeout(timer);
     activeExecution = null;
-    nextItem.reject(new Error(`Failed to dispatch message to After Effects: ${(err as Error).message}`));
+    nextItem.reject(new Error(`Failed to dispatch message to After Effects (${targetSession.engine}): ${(err as Error).message}`));
     processQueue();
   }
 }
@@ -257,36 +293,47 @@ function dropSocketCalls(socket: WebSocket, reason: string): void {
     item.reject(new Error(`After Effects panel disconnected while executing '${item.method}': ${reason}`));
   }
 
-  // Reject all enqueued requests if no other socket is available
-  if (activeClient === socket || activeClient === null) {
+  // Reject enqueued requests only if NO other authenticated host remains connected
+  if (!hostRouter.hasAnyConnected()) {
     while (requestQueue.length > 0) {
       const item = requestQueue.shift()!;
       item.reject(new Error(`After Effects panel disconnected before call '${item.method}' could run: ${reason}`));
     }
+  } else {
+    processQueue();
   }
 }
 
 function startHeartbeat(): void {
-  stopHeartbeat();
+  if (heartbeatInterval) return;
   heartbeatInterval = setInterval(() => {
-    if (!isConnected() || !activeClient) return;
-
-    // Check if client missed pong for > 10s
-    if (lastHeartbeatPing > 0 && lastHeartbeatPong > 0 && Date.now() - lastHeartbeatPong > 10000) {
-      logger.warn("Heartbeat pong timed out (>10s); dropping stale socket connection");
-      try {
-        activeClient.close(4008, "Heartbeat timeout");
-      } catch {}
+    const sessions = hostRouter.getAllOpenSessions();
+    if (sessions.length === 0) {
+      stopHeartbeat();
       return;
     }
 
-    lastHeartbeatPing = Date.now();
-    try {
-      activeClient.send(JSON.stringify({
-        type: "heartbeat_ping",
-        timestamp: lastHeartbeatPing
-      }));
-    } catch {}
+    const now = Date.now();
+    for (const session of sessions) {
+      // Check if client missed pong for > 10s
+      if (session.lastHeartbeatPing > 0 && session.lastHeartbeatPong > 0 && now - session.lastHeartbeatPong > 10000) {
+        logger.warn(`Heartbeat pong timed out (>10s) on ${session.engine} host; dropping stale socket connection`);
+        try {
+          session.socket.close(4008, "Heartbeat timeout");
+        } catch {}
+        continue;
+      }
+
+      session.lastHeartbeatPing = now;
+      try {
+        session.socket.send(
+          JSON.stringify({
+            type: "heartbeat_ping",
+            timestamp: now
+          })
+        );
+      } catch {}
+    }
   }, 5000);
 }
 
@@ -303,9 +350,7 @@ export function startBridge(customPort?: number): Promise<void> {
   const expectedToken = getOrCreateAuthToken();
   serverStartTime = Date.now();
 
-  if (unsubscribeApprovalEvents) {
-    unsubscribeApprovalEvents();
-  }
+  if (unsubscribeApprovalEvents) unsubscribeApprovalEvents();
   unsubscribeApprovalEvents = onRenderApprovalEvent((event, approval) => {
     broadcastPanelEvent("render_approval_event", {
       event,
@@ -315,14 +360,20 @@ export function startBridge(customPort?: number): Promise<void> {
     });
   });
 
-  if (unsubscribeBudgetEvents) {
-    unsubscribeBudgetEvents();
-  }
+  if (unsubscribeBudgetEvents) unsubscribeBudgetEvents();
   unsubscribeBudgetEvents = onPreviewBudgetEvent((event, budget) => {
     broadcastPanelEvent("preview_budget_event", {
       event,
       budget,
       activeBudgets: listActivePreviewBudgets()
+    });
+  });
+
+  if (unsubscribePairingEvents) unsubscribePairingEvents();
+  unsubscribePairingEvents = onPairingEvent((event, payload) => {
+    broadcastPanelEvent("pairing_code_event", {
+      event,
+      ...payload
     });
   });
 
@@ -362,16 +413,77 @@ export function startBridge(customPort?: number): Promise<void> {
         }
       }, 3000);
 
+      function activateSession(opts: {
+        engine: HostEngine;
+        protocolVersion: number;
+        panelVersion: string;
+        capabilities: string[];
+        supportedMethods: string[];
+        authKind: "master" | "paired";
+        hostLabel?: string;
+      }): HostSession {
+        const now = Date.now();
+        const session: HostSession = {
+          sessionId: `${opts.engine.toLowerCase()}_${randomUUID().slice(0, 8)}`,
+          engine: opts.engine,
+          socket: ws,
+          protocolVersion: opts.protocolVersion,
+          panelVersion: opts.panelVersion,
+          capabilities: opts.capabilities,
+          supportedMethods: opts.supportedMethods,
+          connectedAt: now,
+          lastHeartbeatPing: 0,
+          lastHeartbeatPong: now,
+          latencyMs: null,
+          aeBusy: false,
+          activeMethod: null,
+          busyForMs: 0,
+          aeVersion: null,
+          activeProject: null,
+          authKind: opts.authKind,
+          hostLabel: opts.hostLabel
+        };
+
+        const replaced = hostRouter.registerSession(session);
+        if (replaced && replaced.socket !== ws) {
+          logger.info(`Replacing existing ${opts.engine} connection with newest authenticated panel`);
+          replaced.socket.on("error", () => {});
+          dropSocketCalls(replaced.socket, `Replaced by newer ${opts.engine} panel connection`);
+          try {
+            replaced.socket.close(4000, `Replaced by newer ${opts.engine} panel connection`);
+          } catch {}
+        }
+
+        startHeartbeat();
+        return session;
+      }
+
+      function sendPendingSync(): void {
+        const pending = listPendingApprovals().filter((a) => a.status === "pending");
+        const activeBudgets = listActivePreviewBudgets();
+        if (pending.length > 0 || activeBudgets.length > 0) {
+          try {
+            ws.send(
+              JSON.stringify({
+                type: "render_approval_sync",
+                pendingApprovals: pending,
+                activeBudgets
+              })
+            );
+          } catch {}
+        }
+      }
+
       ws.on("message", (raw: string | Buffer) => {
         try {
           const payload: AeMessage = JSON.parse(raw.toString());
 
-          // 1. Initial Handshake & Auth
+          // 1. Initial Handshake, Doctor Probe, or 6-Digit Host Pairing
           if (!isAuthenticated) {
             // Non-disruptive diagnostic probe from doctor CLI
             if (payload.type === "doctor_ping") {
               clearTimeout(authTimeout);
-              if (!timingSafeTokenCompare(payload.token, expectedToken)) {
+              if (!verifyAnyBridgeToken(payload.token, expectedToken).valid) {
                 try {
                   ws.send(JSON.stringify({ type: "doctor_pong", ok: false, error: "Invalid token" }));
                   ws.close(4003, "Invalid token");
@@ -385,44 +497,123 @@ export function startBridge(customPort?: number): Promise<void> {
                   .then((res: any) => {
                     const elapsed = Date.now() - start;
                     try {
-                      ws.send(JSON.stringify({
-                        type: "doctor_pong",
-                        ok: true,
-                        connected: true,
-                        latencyMs: elapsed,
-                        aeVersion: res?.aeVersion || "unknown",
-                        projectName: res?.projectName || "Untitled"
-                      }));
+                      ws.send(
+                        JSON.stringify({
+                          type: "doctor_pong",
+                          ok: true,
+                          connected: true,
+                          latencyMs: elapsed,
+                          hosts: hostRouter.listSummaries(),
+                          aeVersion: res?.aeVersion || "unknown",
+                          projectName: res?.projectName || "Untitled"
+                        })
+                      );
                       ws.close(1000, "Doctor probe complete");
                     } catch {}
                   })
                   .catch((err) => {
                     try {
-                      ws.send(JSON.stringify({
-                        type: "doctor_pong",
-                        ok: false,
-                        connected: true,
-                        error: (err as Error).message
-                      }));
+                      ws.send(
+                        JSON.stringify({
+                          type: "doctor_pong",
+                          ok: false,
+                          connected: true,
+                          error: (err as Error).message
+                        })
+                      );
                       ws.close(1000, "Doctor probe complete");
                     } catch {}
                   });
               } else {
                 try {
-                  ws.send(JSON.stringify({
-                    type: "doctor_pong",
-                    ok: false,
-                    connected: false,
-                    message: "AE Bridge server is running, but no After Effects panel is connected"
-                  }));
+                  ws.send(
+                    JSON.stringify({
+                      type: "doctor_pong",
+                      ok: false,
+                      connected: false,
+                      message: "AE Bridge server is running, but no After Effects panel is connected"
+                    })
+                  );
                   ws.close(1000, "Doctor probe complete");
                 } catch {}
               }
               return;
             }
 
+            // 6-digit pairing exchange (primarily for sandboxed UXP panels)
+            if (payload.type === "pair_request") {
+              clearTimeout(authTimeout);
+              const clientProto = payload.protocolVersion ?? PROTOCOL_VERSION;
+              if (clientProto !== PROTOCOL_VERSION) {
+                try {
+                  ws.send(
+                    JSON.stringify({
+                      type: "pair_failed",
+                      errorCode: "PROTOCOL_MISMATCH",
+                      error: `Protocol version mismatch: client reported ${clientProto}, server requires version ${PROTOCOL_VERSION}.`
+                    })
+                  );
+                  ws.close(4002, "Protocol mismatch");
+                } catch {}
+                return;
+              }
+
+              const targetEngine: HostEngine = payload.engine === "CEP" ? "CEP" : "UXP";
+              const exchange = exchangePairingCode(String(payload.code || ""), {
+                engine: targetEngine,
+                hostLabel: payload.hostLabel
+              });
+              if (!exchange.ok) {
+                try {
+                  ws.send(
+                    JSON.stringify({
+                      type: "pair_failed",
+                      errorCode: exchange.errorCode,
+                      error: exchange.error,
+                      remainingAttempts: exchange.remainingAttempts
+                    })
+                  );
+                  ws.close(4003, exchange.errorCode);
+                } catch {}
+                return;
+              }
+
+              isAuthenticated = true;
+              const session = activateSession({
+                engine: exchange.engine,
+                protocolVersion: clientProto,
+                panelVersion: payload.panelVersion || "unknown",
+                capabilities: Array.isArray(payload.capabilities) ? payload.capabilities : [],
+                supportedMethods: Array.isArray(payload.supportedMethods) ? payload.supportedMethods : [],
+                authKind: "paired",
+                hostLabel: exchange.hostLabel
+              });
+
+              try {
+                ws.send(
+                  JSON.stringify({
+                    type: "pair_ok",
+                    tokenId: exchange.tokenId,
+                    sessionToken: exchange.sessionToken,
+                    engine: session.engine,
+                    sessionId: session.sessionId,
+                    protocolVersion: PROTOCOL_VERSION,
+                    serverVersion: VERSION,
+                    capabilities: SERVER_CAPABILITIES
+                  })
+                );
+                sendPendingSync();
+              } catch {}
+              logger.info(
+                `After Effects ${session.engine} panel paired & authenticated (panel v${session.panelVersion}, protocol v${session.protocolVersion})`
+              );
+              processQueue();
+              return;
+            }
+
             if (payload.type === "auth") {
-              if (!timingSafeTokenCompare(payload.token, expectedToken)) {
+              const tokenCheck = verifyAnyBridgeToken(payload.token, expectedToken);
+              if (!tokenCheck.valid) {
                 clearTimeout(authTimeout);
                 logger.error("Authentication failed: invalid token received");
                 try {
@@ -439,11 +630,13 @@ export function startBridge(customPort?: number): Promise<void> {
                 const errMsg = `Protocol version mismatch: client reported ${clientProto}, server requires version ${PROTOCOL_VERSION}. Please update the CEP panel extension and server.`;
                 logger.error(errMsg);
                 try {
-                  ws.send(JSON.stringify({
-                    type: "auth_failed",
-                    error: errMsg,
-                    expectedProtocolVersion: PROTOCOL_VERSION
-                  }));
+                  ws.send(
+                    JSON.stringify({
+                      type: "auth_failed",
+                      error: errMsg,
+                      expectedProtocolVersion: PROTOCOL_VERSION
+                    })
+                  );
                   ws.close(4002, "Protocol mismatch");
                 } catch {}
                 return;
@@ -452,44 +645,44 @@ export function startBridge(customPort?: number): Promise<void> {
               isAuthenticated = true;
               clearTimeout(authTimeout);
 
-              panelProtocolVersion = clientProto;
-              panelVersion = payload.panelVersion || "unknown";
-              panelCapabilities = payload.capabilities || [];
-              lastHeartbeatPong = Date.now();
+              const engine: HostEngine =
+                payload.engine === "UXP"
+                  ? "UXP"
+                  : payload.engine === "CEP"
+                    ? "CEP"
+                    : tokenCheck.pairedHost?.engine ?? "CEP";
+              const supportedMethods = Array.isArray(payload.supportedMethods)
+                ? payload.supportedMethods
+                : engine === "CEP"
+                  ? ["*"]
+                  : [];
 
-              if (activeClient && activeClient !== ws) {
-                logger.info("Replacing existing client connection with newest authenticated panel");
-                const oldClient = activeClient;
-                activeClient = ws;
-                oldClient.on("error", () => {});
-                dropSocketCalls(oldClient, "Replaced by newer panel connection");
-                try {
-                  oldClient.close(4000, "Replaced by newer panel connection");
-                } catch {}
-              } else {
-                activeClient = ws;
-              }
-
-              startHeartbeat();
+              const session = activateSession({
+                engine,
+                protocolVersion: clientProto,
+                panelVersion: payload.panelVersion || "unknown",
+                capabilities: Array.isArray(payload.capabilities) ? payload.capabilities : [],
+                supportedMethods,
+                authKind: tokenCheck.kind === "paired" ? "paired" : "master",
+                hostLabel: payload.hostLabel ?? tokenCheck.pairedHost?.hostLabel
+              });
 
               try {
-                ws.send(JSON.stringify({
-                  type: "auth_ok",
-                  protocolVersion: PROTOCOL_VERSION,
-                  serverVersion: VERSION,
-                  capabilities: SERVER_CAPABILITIES
-                }));
-                const pending = listPendingApprovals().filter((a) => a.status === "pending");
-                const activeBudgets = listActivePreviewBudgets();
-                if (pending.length > 0 || activeBudgets.length > 0) {
-                  ws.send(JSON.stringify({
-                    type: "render_approval_sync",
-                    pendingApprovals: pending,
-                    activeBudgets
-                  }));
-                }
+                ws.send(
+                  JSON.stringify({
+                    type: "auth_ok",
+                    engine: session.engine,
+                    sessionId: session.sessionId,
+                    protocolVersion: PROTOCOL_VERSION,
+                    serverVersion: VERSION,
+                    capabilities: SERVER_CAPABILITIES
+                  })
+                );
+                sendPendingSync();
               } catch {}
-              logger.info(`After Effects panel authenticated successfully (panel v${panelVersion}, protocol v${panelProtocolVersion})`);
+              logger.info(
+                `After Effects panel authenticated successfully (panel v${session.panelVersion}, protocol v${session.protocolVersion}, engine ${session.engine})`
+              );
 
               // Resume processing queue
               processQueue();
@@ -504,50 +697,61 @@ export function startBridge(customPort?: number): Promise<void> {
             }
           }
 
-          // 2. Heartbeat Ping / Pong Handling (with busy telemetry)
+          const session = hostRouter.getSessionBySocket(ws);
+
+          // 2. Heartbeat Ping / Pong Handling (with per-host busy telemetry)
           if (payload.type === "heartbeat_pong") {
-            lastHeartbeatPong = Date.now();
-            if (payload.timestamp) {
-              roundTripLatencyMs = Math.max(0, Date.now() - payload.timestamp);
-            }
-            if (typeof payload.aeBusy === "boolean") {
-              panelReportedBusy = payload.aeBusy;
-              panelReportedMethod = payload.activeMethod || null;
-              panelReportedBusyMs = typeof payload.busyForMs === "number" ? payload.busyForMs : 0;
+            if (session) {
+              session.lastHeartbeatPong = Date.now();
+              if (payload.timestamp) {
+                session.latencyMs = Math.max(0, Date.now() - payload.timestamp);
+              }
+              if (typeof payload.aeBusy === "boolean") {
+                session.aeBusy = payload.aeBusy;
+                session.activeMethod = payload.activeMethod || null;
+                session.busyForMs = typeof payload.busyForMs === "number" ? payload.busyForMs : 0;
+              }
             }
             return;
           }
 
           if (payload.type === "heartbeat_ping") {
             try {
-              ws.send(JSON.stringify({
-                type: "heartbeat_pong",
-                timestamp: payload.timestamp || Date.now()
-              }));
+              ws.send(
+                JSON.stringify({
+                  type: "heartbeat_pong",
+                  timestamp: payload.timestamp || Date.now()
+                })
+              );
             } catch {}
             return;
           }
 
-          // 2b. Human Render Approval Decision from CEP Panel
+          // 2b. Human Render Approval Decision from either CEP or UXP Panel (shared server-side)
           if (payload.type === "render_approval_decision" && payload.approvalId) {
             const dec = payload.decision === "approved" ? "approved" : "denied";
+            const actor = session ? `${session.engine.toLowerCase()}_panel_user` : "panel_user";
             try {
-              const updated = decidePendingApproval(payload.approvalId, dec, "panel_user");
-              ws.send(JSON.stringify({
-                type: "render_approval_ack",
-                ok: true,
-                approval: updated,
-                pendingApprovals: listPendingApprovals().filter((a) => a.status === "pending"),
-                activeBudgets: listActivePreviewBudgets()
-              }));
+              const updated = decidePendingApproval(payload.approvalId, dec, actor);
+              ws.send(
+                JSON.stringify({
+                  type: "render_approval_ack",
+                  ok: true,
+                  approval: updated,
+                  pendingApprovals: listPendingApprovals().filter((a) => a.status === "pending"),
+                  activeBudgets: listActivePreviewBudgets()
+                })
+              );
             } catch (decErr) {
               try {
-                ws.send(JSON.stringify({
-                  type: "render_approval_ack",
-                  ok: false,
-                  approvalId: payload.approvalId,
-                  error: (decErr as Error).message
-                }));
+                ws.send(
+                  JSON.stringify({
+                    type: "render_approval_ack",
+                    ok: false,
+                    approvalId: payload.approvalId,
+                    error: (decErr as Error).message
+                  })
+                );
               } catch {}
             }
             return;
@@ -574,8 +778,14 @@ export function startBridge(customPort?: number): Promise<void> {
             if (payload.ok) {
               if (method === "ping" && payload.result && typeof payload.result === "object") {
                 const res = payload.result as any;
-                if (res.aeVersion) cachedAeVersion = res.aeVersion;
-                if (res.projectName) cachedActiveProject = res.projectName;
+                if (res.aeVersion) {
+                  cachedAeVersion = res.aeVersion;
+                  if (session) session.aeVersion = res.aeVersion;
+                }
+                if (res.projectName) {
+                  cachedActiveProject = res.projectName;
+                  if (session) session.activeProject = res.projectName;
+                }
               }
               resolve(payload.result);
             } else {
@@ -598,23 +808,22 @@ export function startBridge(customPort?: number): Promise<void> {
       ws.on("close", (code, reason) => {
         clearTimeout(authTimeout);
         const reasonStr = reason ? reason.toString() : "normal";
+        const removed = hostRouter.removeBySocket(ws);
         dropSocketCalls(ws, `Socket closed (${code}: ${reasonStr})`);
-        if (activeClient === ws) {
-          logger.warn("Active After Effects panel disconnected");
-          activeClient = null;
-          panelProtocolVersion = null;
-          panelVersion = null;
-          roundTripLatencyMs = null;
-          stopHeartbeat();
+        if (removed) {
+          logger.warn(`After Effects ${removed.engine} panel disconnected`);
+          if (!hostRouter.hasAnyConnected()) {
+            stopHeartbeat();
+          }
         }
       });
 
       ws.on("error", (err) => {
         clearTimeout(authTimeout);
         logger.error("Client socket error:", err);
+        hostRouter.removeBySocket(ws);
         dropSocketCalls(ws, `Socket error: ${err.message}`);
-        if (activeClient === ws) {
-          activeClient = null;
+        if (!hostRouter.hasAnyConnected()) {
           stopHeartbeat();
         }
       });
@@ -628,7 +837,7 @@ export function startBridge(customPort?: number): Promise<void> {
 }
 
 /**
- * Dispatch an ExtendScript method call to the active After Effects CEP panel over WebSocket.
+ * Dispatch an After Effects method call to the selected host (CEP or UXP) over WebSocket.
  * Calls are sequenced through a prioritized single-threaded queue.
  */
 export async function callAE(
@@ -641,6 +850,7 @@ export async function callAE(
   let priority: CallPriority = "user";
   let onProgress: ((percent: number, message?: string) => void) | undefined;
   let signal: AbortSignal | undefined;
+  let preferredHost: HostPreference | undefined;
 
   if (typeof optionsOrTimeout === "number") {
     timeoutMs = optionsOrTimeout;
@@ -648,12 +858,14 @@ export async function callAE(
       if (extraOptions.priority) priority = extraOptions.priority;
       if (extraOptions.onProgress) onProgress = extraOptions.onProgress;
       if (extraOptions.signal) signal = extraOptions.signal;
+      if (extraOptions.preferredHost) preferredHost = extraOptions.preferredHost;
     }
   } else if (typeof optionsOrTimeout === "object") {
     if (optionsOrTimeout.timeoutMs !== undefined) timeoutMs = optionsOrTimeout.timeoutMs;
     if (optionsOrTimeout.priority !== undefined) priority = optionsOrTimeout.priority;
     if (optionsOrTimeout.onProgress !== undefined) onProgress = optionsOrTimeout.onProgress;
     if (optionsOrTimeout.signal !== undefined) signal = optionsOrTimeout.signal;
+    if (optionsOrTimeout.preferredHost !== undefined) preferredHost = optionsOrTimeout.preferredHost;
   }
 
   if (signal && signal.aborted) {
@@ -661,7 +873,7 @@ export async function callAE(
   }
 
   if (customCallDispatcher) {
-    return customCallDispatcher(method, params, { timeoutMs, priority, onProgress });
+    return customCallDispatcher(method, params, { timeoutMs, priority, onProgress, preferredHost });
   }
 
   // Busy fail-fast guard: if AE has been stuck inside a single long-running call beyond threshold,
@@ -685,11 +897,14 @@ export async function callAE(
           { errorName: "AE_BUSY" }
         );
       }
-    } else if (panelReportedBusy && panelReportedBusyMs >= busyThresholdMs) {
-      throw new BridgeError(
-        `AE_BUSY: After Effects panel reports busy (${panelReportedMethod || "ExtendScript"}, ${panelReportedBusyMs}ms). Wait before dispatching '${method}'.`,
-        { errorName: "AE_BUSY" }
-      );
+    } else {
+      const busyHost = hostRouter.getAllOpenSessions().find((s) => s.aeBusy && s.busyForMs >= busyThresholdMs);
+      if (busyHost) {
+        throw new BridgeError(
+          `AE_BUSY: After Effects ${busyHost.engine} panel reports busy (${busyHost.activeMethod || "ExtendScript"}, ${busyHost.busyForMs}ms). Wait before dispatching '${method}'.`,
+          { errorName: "AE_BUSY" }
+        );
+      }
     }
   }
 
@@ -717,6 +932,7 @@ export async function callAE(
       priority,
       timeoutMs,
       enqueuedAt: Date.now(),
+      preferredHost,
       onProgress,
       resolve,
       reject
@@ -741,6 +957,9 @@ export interface BridgeStatusReport {
   activeCallElapsedMs: number;
   renderConsentMode: RenderConsentMode;
   pendingApprovalsCount: number;
+  hostPreference: HostPreference;
+  activeHost: HostEngine | null;
+  hosts: HostSummary[];
   uptimeSeconds: number;
   memory: {
     rssMb: number;
@@ -750,22 +969,37 @@ export interface BridgeStatusReport {
 
 export function getBridgeStatus(): BridgeStatusReport {
   const mem = process.memoryUsage();
-  const activeElapsed = activeExecution ? Date.now() - activeExecution.startedAt : panelReportedBusy ? panelReportedBusyMs : 0;
+  const primary = hostRouter.getPrimarySession();
+  const hosts = hostRouter.listSummaries();
+  const busyHost = hostRouter.getAllOpenSessions().find((s) => s.aeBusy);
+  const activeElapsed = activeExecution
+    ? Date.now() - activeExecution.startedAt
+    : busyHost
+      ? busyHost.busyForMs
+      : 0;
+
   return {
     connected: isConnected(),
-    protocolVersion: panelProtocolVersion,
+    protocolVersion: primary ? primary.protocolVersion : null,
     serverVersion: VERSION,
-    panelVersion,
-    panelCapabilities,
-    latencyMs: roundTripLatencyMs,
-    aeVersion: cachedAeVersion,
-    activeProject: cachedActiveProject,
+    panelVersion: primary ? primary.panelVersion : null,
+    panelCapabilities: primary ? [...primary.capabilities] : [],
+    latencyMs: primary ? primary.latencyMs : null,
+    aeVersion: primary?.aeVersion ?? cachedAeVersion,
+    activeProject: primary?.activeProject ?? cachedActiveProject,
     queueDepth: requestQueue.length + (activeExecution ? 1 : 0),
-    aeBusy: Boolean(activeExecution || panelReportedBusy),
-    activeMethod: activeExecution ? activeExecution.item.method : panelReportedBusy ? panelReportedMethod : null,
+    aeBusy: Boolean(activeExecution || busyHost),
+    activeMethod: activeExecution
+      ? activeExecution.item.method
+      : busyHost
+        ? busyHost.activeMethod
+        : null,
     activeCallElapsedMs: activeElapsed,
     renderConsentMode: resolveRenderConsentMode(),
     pendingApprovalsCount: listPendingApprovals().filter((a) => a.status === "pending").length,
+    hostPreference: resolveHostPreference(),
+    activeHost: primary ? primary.engine : null,
+    hosts,
     uptimeSeconds: Math.floor((Date.now() - serverStartTime) / 1000),
     memory: {
       rssMb: Math.round((mem.rss / (1024 * 1024)) * 100) / 100,
@@ -775,7 +1009,7 @@ export function getBridgeStatus(): BridgeStatusReport {
 }
 
 /**
- * Stops the WebSocket server, terminates active clients, and rejects all pending calls.
+ * Stops the WebSocket server, terminates all connected host sessions, and rejects all pending calls.
  */
 export async function stopBridge(): Promise<void> {
   stopHeartbeat();
@@ -787,9 +1021,10 @@ export async function stopBridge(): Promise<void> {
     unsubscribeBudgetEvents();
     unsubscribeBudgetEvents = null;
   }
-  panelReportedBusy = false;
-  panelReportedMethod = null;
-  panelReportedBusyMs = 0;
+  if (unsubscribePairingEvents) {
+    unsubscribePairingEvents();
+    unsubscribePairingEvents = null;
+  }
 
   if (activeExecution) {
     clearTimeout(activeExecution.timer);
@@ -802,13 +1037,13 @@ export async function stopBridge(): Promise<void> {
     item.reject(new Error("Server is shutting down"));
   }
 
-  if (activeClient) {
-    activeClient.on("error", () => {});
+  for (const session of hostRouter.getAllOpenSessions()) {
+    session.socket.on("error", () => {});
     try {
-      activeClient.close(1000, "Server shutdown");
+      session.socket.close(1000, "Server shutdown");
     } catch {}
-    activeClient = null;
   }
+  hostRouter.clear();
 
   if (wss) {
     await new Promise<void>((resolve) => {
@@ -816,8 +1051,4 @@ export async function stopBridge(): Promise<void> {
     });
     wss = null;
   }
-
-  panelProtocolVersion = null;
-  panelVersion = null;
-  roundTripLatencyMs = null;
 }

@@ -1,0 +1,321 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="utf-8">
+    <title>AE Bridge UXP v2.6.0</title>
+    <style>
+        :root {
+            --bg: #1e1e1e;
+            --surface: #272727;
+            --surface-alt: #181818;
+            --border: #383838;
+            --text: #ececec;
+            --muted: #9a9a9a;
+            --accent: #378ef0;
+            --ok: #2d9d78;
+            --warn: #e68619;
+            --err: #e34850;
+        }
+        * { box-sizing: border-box; }
+        body {
+            background-color: var(--bg);
+            color: var(--text);
+            font-family: "Adobe Clean", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            font-size: 12px;
+            margin: 0;
+            padding: 12px;
+            display: flex;
+            flex-direction: column;
+            height: 100vh;
+            overflow: hidden;
+        }
+        .header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 8px;
+        }
+        .brand { display: flex; align-items: baseline; gap: 6px; }
+        .brand-title { font-size: 14px; font-weight: 700; }
+        .brand-ver {
+            font-size: 10px;
+            color: var(--muted);
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 3px;
+            padding: 1px 5px;
+        }
+        .brand-engine {
+            font-size: 9.5px;
+            font-weight: 700;
+            color: #d6e8ff;
+            background: rgba(55, 142, 240, 0.25);
+            border: 1px solid var(--accent);
+            border-radius: 3px;
+            padding: 1px 5px;
+        }
+        .status-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 999px;
+            padding: 3px 8px;
+            font-size: 11px;
+            font-weight: 600;
+        }
+        .status-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--err); }
+        #status { color: var(--err); }
+        .pair-card {
+            display: none;
+            background: #1b2836;
+            border: 1px solid var(--accent);
+            border-radius: 5px;
+            padding: 8px 10px;
+            margin-bottom: 8px;
+        }
+        .pair-card.visible { display: block; }
+        .approval-banner {
+            display: none;
+            background: #2c2317;
+            border: 1px solid var(--warn);
+            border-radius: 5px;
+            padding: 8px 10px;
+            margin-bottom: 8px;
+        }
+        .approval-banner.visible { display: block; }
+        .approval-header {
+            font-size: 10.5px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.4px;
+            color: var(--warn);
+            margin-bottom: 6px;
+        }
+        .approval-item {
+            background: var(--surface-alt);
+            border: 1px solid var(--border);
+            border-radius: 4px;
+            padding: 7px 8px;
+            margin-bottom: 6px;
+        }
+        .approval-actions { display: flex; gap: 6px; margin-top: 6px; }
+        .budget-bar {
+            display: none;
+            align-items: center;
+            justify-content: space-between;
+            gap: 6px;
+            background: #1b2836;
+            border: 1px solid var(--accent);
+            border-radius: 5px;
+            padding: 5px 8px;
+            margin-bottom: 8px;
+            font-size: 10.5px;
+            color: #d6e8ff;
+        }
+        .budget-bar.visible { display: flex; }
+        .budget-pill {
+            font-family: Consolas, monospace;
+            font-size: 10px;
+            background: rgba(55, 142, 240, 0.2);
+            border: 1px solid rgba(55, 142, 240, 0.5);
+            border-radius: 999px;
+            padding: 1px 6px;
+            color: #ffffff;
+        }
+        .tabs {
+            display: flex;
+            gap: 4px;
+            margin-bottom: 10px;
+            border-bottom: 1px solid var(--border);
+            padding-bottom: 6px;
+        }
+        .tab-btn {
+            flex: 1;
+            background: transparent;
+            color: var(--muted);
+            border: 1px solid transparent;
+            border-radius: 4px;
+            padding: 5px 6px;
+            font-size: 11px;
+            font-weight: 600;
+            cursor: pointer;
+        }
+        .tab-btn.active { color: #ffffff; background: var(--accent); border-color: var(--accent); }
+        .tab-panel { display: none; flex: 1; flex-direction: column; min-height: 0; overflow-y: auto; gap: 8px; }
+        .tab-panel.active { display: flex; }
+        .row { display: flex; gap: 6px; align-items: center; }
+        .btn {
+            background: var(--surface);
+            color: var(--text);
+            border: 1px solid var(--border);
+            border-radius: 4px;
+            padding: 5px 9px;
+            font-size: 11px;
+            font-weight: 500;
+            cursor: pointer;
+        }
+        .btn.primary { background: var(--accent); border-color: var(--accent); color: #ffffff; }
+        .btn.approve { background: var(--ok); border-color: var(--ok); color: #ffffff; font-weight: 600; }
+        .btn.danger { border-color: var(--err); color: #ff8e93; }
+        .input {
+            flex: 1;
+            background: var(--surface-alt);
+            color: var(--text);
+            border: 1px solid var(--border);
+            border-radius: 4px;
+            padding: 5px 8px;
+            font-size: 11px;
+        }
+        .card {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 5px;
+            padding: 8px 10px;
+        }
+        .card-title {
+            font-size: 10px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            color: var(--muted);
+            margin-bottom: 6px;
+        }
+        .log-container {
+            flex: 1;
+            background: var(--surface-alt);
+            border: 1px solid var(--border);
+            border-radius: 4px;
+            padding: 6px 8px;
+            overflow-y: auto;
+            min-height: 140px;
+        }
+        #log { list-style: none; padding: 0; margin: 0; font-family: Consolas, monospace; font-size: 10.5px; }
+        #log li { border-bottom: 1px solid #242424; padding: 3px 0; }
+        .list-empty { color: var(--muted); font-size: 11px; padding: 8px 2px; text-align: center; }
+        .job-item, .cp-item {
+            background: var(--surface-alt);
+            border: 1px solid var(--border);
+            border-radius: 4px;
+            padding: 7px 8px;
+            margin-bottom: 6px;
+        }
+        .job-head, .cp-head { display: flex; justify-content: space-between; align-items: center; gap: 6px; margin-bottom: 4px; }
+        .job-name, .cp-name { font-weight: 600; font-size: 11px; }
+        .job-meta, .cp-meta { font-size: 10px; color: var(--muted); }
+        .kv-row { display: flex; justify-content: space-between; font-size: 11px; padding: 3px 0; border-bottom: 1px solid #303030; }
+        .kv-row:last-child { border-bottom: none; }
+        .kv-key { color: var(--muted); }
+        .kv-val { font-family: Consolas, monospace; font-size: 10.5px; }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <div class="brand">
+            <span class="brand-title">AE Bridge</span>
+            <span class="brand-engine">UXP</span>
+            <span class="brand-ver">v2.6.0</span>
+        </div>
+        <div class="status-pill">
+            <span id="status-dot" class="status-dot"></span>
+            <span id="status">Disconnected</span>
+        </div>
+    </div>
+
+    <div id="pair-panel" class="pair-card visible">
+        <div class="card-title" style="color: #9ecbff;">Pair UXP Host (6-Digit Code)</div>
+        <div class="row">
+            <input id="pair-code-input" class="input" type="text" maxlength="6" placeholder="Enter 6-digit code from ae_pair_host" />
+            <button id="btn-pair-submit" class="btn primary">Pair</button>
+        </div>
+        <div id="pair-hint" class="job-meta" style="margin-top: 5px;">Run ae_pair_host in your AI client or check the CEP panel banner.</div>
+    </div>
+
+    <div id="approval-banner" class="approval-banner" aria-live="assertive">
+        <div class="approval-header">Approval Required</div>
+        <div id="approvals-list"></div>
+    </div>
+
+    <div id="budget-bar" class="budget-bar" aria-live="polite">
+        <span id="budget-label">Preview Budget</span>
+        <span id="budget-chip" class="budget-pill">0 frames</span>
+    </div>
+
+    <div class="tabs" role="tablist">
+        <button class="tab-btn active" data-tab="live" role="tab">Live</button>
+        <button class="tab-btn" data-tab="jobs" role="tab">Jobs</button>
+        <button class="tab-btn" data-tab="checkpoints" role="tab">Checkpoints</button>
+        <button class="tab-btn" data-tab="controls" role="tab">Controls</button>
+    </div>
+
+    <section id="tab-live" class="tab-panel active">
+        <div class="row">
+            <input id="log-filter" class="input" type="text" placeholder="Filter activity log..." />
+            <button id="btn-probe-uxp" class="btn primary">Probe API</button>
+            <button id="btn-clear-log" class="btn">Clear</button>
+        </div>
+        <div class="log-container">
+            <ul id="log"></ul>
+        </div>
+    </section>
+
+    <section id="tab-jobs" class="tab-panel">
+        <div class="row">
+            <span class="card-title" style="margin: 0; flex: 1;">Background Render, Blender &amp; Media Jobs</span>
+            <button id="btn-refresh-jobs" class="btn">Refresh</button>
+        </div>
+        <div id="jobs-list">
+            <div class="list-empty">No active background jobs.</div>
+        </div>
+    </section>
+
+    <section id="tab-checkpoints" class="tab-panel">
+        <div class="row">
+            <input id="cp-label" class="input" type="text" placeholder="Checkpoint label (optional)..." />
+            <button id="btn-create-cp" class="btn primary">Save</button>
+            <button id="btn-refresh-cp" class="btn">Refresh</button>
+        </div>
+        <div id="checkpoints-list">
+            <div class="list-empty">Click Refresh to load project checkpoints.</div>
+        </div>
+    </section>
+
+    <section id="tab-controls" class="tab-panel">
+        <div class="card">
+            <div class="card-title">Render Quality Mode</div>
+            <div class="row">
+                <button id="btn-mode-draft" class="btn" style="flex: 1;">Draft</button>
+                <button id="btn-mode-final" class="btn primary" style="flex: 1;">Final</button>
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="card-title">Host Runtime &amp; Pairing</div>
+            <div class="kv-row">
+                <span class="kv-key">Engine</span>
+                <span class="kv-val">UXP V8 (Protocol v2)</span>
+            </div>
+            <div class="kv-row">
+                <span class="kv-key">WS Endpoint</span>
+                <span id="meta-ws-url" class="kv-val">ws://127.0.0.1:8765</span>
+            </div>
+            <div class="kv-row">
+                <span class="kv-key">Parity Level</span>
+                <span id="meta-parity-level" class="kv-val">Probing...</span>
+            </div>
+            <div class="kv-row">
+                <span class="kv-key">Session Token</span>
+                <span id="meta-token-state" class="kv-val">Unpaired</span>
+            </div>
+            <div class="row" style="margin-top: 8px;">
+                <button id="btn-reset-pair" class="btn danger" style="flex: 1;">Reset Paired Token</button>
+                <button id="btn-reconnect" class="btn" style="flex: 1;">Reconnect</button>
+            </div>
+        </div>
+    </section>
+
+    <script src="src/protocolClient.js"></script>
+    <script src="src/main.js"></script>
+</body>
+</html>

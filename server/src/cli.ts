@@ -187,7 +187,97 @@ function removeJunctionOrLinkSafe(targetPath: string): void {
   }
 }
 
-async function handleInstall(): Promise<void> {
+export interface UxpInstallResult {
+  ok: boolean;
+  manifestPath: string;
+  stagedDir: string;
+  version: string;
+  minAeVersion: string;
+  protocolMirrorSynced: boolean;
+  warnings: string[];
+}
+
+export async function installUxpHost(options?: {
+  outputDir?: string;
+  silent?: boolean;
+}): Promise<UxpInstallResult> {
+  const log = (...m: any[]) => {
+    if (!options?.silent) console.log(...m);
+  };
+  log("\n📦 Validating & Staging AE Bridge UXP Plugin (Track C)...\n");
+
+  const uxpDir = path.join(REPO_ROOT, "uxp-plugin");
+  const manifestPath = path.join(uxpDir, "manifest.json");
+  if (!fs.existsSync(manifestPath)) {
+    throw new Error(`UXP plugin manifest not found at ${manifestPath}`);
+  }
+
+  const manifest = JSON.parse(fs.readFileSync(manifestPath, "utf-8"));
+  if (manifest.manifestVersion !== 5) {
+    throw new Error(`Expected UXP manifestVersion 5, found ${manifest.manifestVersion}`);
+  }
+
+  const domains: string[] = manifest.requiredPermissions?.network?.domains ?? [];
+  const unsafeDomain = domains.find(
+    (d) => !/^((ws|http):\/\/(127\.0\.0\.1|localhost)(:\d+)?)$/i.test(String(d))
+  );
+  if (unsafeDomain) {
+    throw new Error(`UXP manifest contains non-loopback network domain: ${unsafeDomain}`);
+  }
+
+  const warnings: string[] = [];
+  // Verify shared/protocolClient.js is byte-identical to uxp-plugin/src/protocolClient.js and cep-panel/lib/protocolClient.js
+  const sharedProto = path.join(REPO_ROOT, "shared", "protocolClient.js");
+  const uxpProto = path.join(uxpDir, "src", "protocolClient.js");
+  const cepProto = path.join(REPO_ROOT, "cep-panel", "lib", "protocolClient.js");
+  let protocolMirrorSynced = false;
+  if (fs.existsSync(sharedProto) && fs.existsSync(uxpProto) && fs.existsSync(cepProto)) {
+    const sBuf = fs.readFileSync(sharedProto);
+    const uBuf = fs.readFileSync(uxpProto);
+    const cBuf = fs.readFileSync(cepProto);
+    protocolMirrorSynced = sBuf.equals(uBuf) && sBuf.equals(cBuf);
+    if (!protocolMirrorSynced) {
+      warnings.push("protocolClient.js mirrors differ; syncing from shared/protocolClient.js");
+      fs.copyFileSync(sharedProto, uxpProto);
+      fs.copyFileSync(sharedProto, cepProto);
+      protocolMirrorSynced = true;
+    }
+  } else {
+    warnings.push("shared/protocolClient.js or panel mirrors missing");
+  }
+
+  const stagedDir = options?.outputDir
+    ? path.resolve(options.outputDir)
+    : path.join(REPO_ROOT, "dist", "uxp-plugin");
+  fs.mkdirSync(stagedDir, { recursive: true });
+  fs.cpSync(uxpDir, stagedDir, { recursive: true });
+
+  const minAeVersion = manifest.host?.[0]?.minVersion || "27.1.0";
+  log(`  ✓ Validated UXP manifest v${manifest.version} (manifestVersion: 5, AE >= ${minAeVersion})`);
+  log(`  ✓ Verified loopback-only network permissions (${domains.length} entries)`);
+  log(`  ✓ Staged UXP plugin bundle at: ${stagedDir}`);
+  log("\nNext steps in Adobe UXP Developer Tools (UDT):");
+  log("  1. Open Adobe UXP Developer Tools and ensure After Effects Beta (27.1+) is running.");
+  log(`  2. Click 'Add Plugin' -> select ${path.join(stagedDir, "manifest.json")}`);
+  log("  3. Click 'Load' (or 'Watch' for live reload) to open the AE Bridge UXP panel.");
+  log("  4. Run `ae_pair_host` in your AI client and enter the 6-digit code in the UXP panel.\n");
+
+  return {
+    ok: true,
+    manifestPath,
+    stagedDir,
+    version: String(manifest.version || VERSION),
+    minAeVersion,
+    protocolMirrorSynced,
+    warnings
+  };
+}
+
+async function handleInstall(hostTarget: "cep" | "uxp" | "all" = "cep"): Promise<void> {
+  if (hostTarget === "uxp") {
+    await installUxpHost();
+    return;
+  }
   console.log("\n📦 Installing AE Bridge CEP Extension...\n");
   const platform = os.platform();
 
@@ -288,6 +378,10 @@ async function handleInstall(): Promise<void> {
   }
 
   console.log("\n🎉 Installation complete! Restart After Effects and open: Window > Extensions > AE Bridge\n");
+
+  if (hostTarget === "all") {
+    await installUxpHost();
+  }
 }
 
 async function isPortInUse(port: number, host = "127.0.0.1"): Promise<boolean> {
@@ -863,12 +957,13 @@ AE Bridge CLI — The Adobe After Effects MCP Bridge (v${VERSION})
 
 USAGE:
   ae-bridge                           Start the MCP server over stdio
-  ae-bridge install                   Install the CEP panel extension and set debug modes
+  ae-bridge install [--host cep|uxp|all]  Install the CEP panel and/or stage the UXP plugin bundle
   ae-bridge uninstall                 Remove the installed CEP panel extension link safely
   ae-bridge doctor [--json]           Inspect system dependencies, ports, and panel connectivity
   ae-bridge config --client <name>    Output or install MCP client configuration
 
 OPTIONS:
+  --host       Target host for 'install': 'cep' (default), 'uxp', or 'all'
   --client     Target AI client: 'antigravity', 'claude', 'cursor', 'vscode'
   --write      Write configuration directly into the target client's settings file (creates backup)
   --workspace  Write to workspace-local configuration (.antigravity/, .cursor/, .vscode/)
@@ -899,9 +994,19 @@ async function main(): Promise<void> {
   }
 
   switch (command) {
-    case "install":
-      await handleInstall();
+    case "install": {
+      let hostTarget: "cep" | "uxp" | "all" = "cep";
+      for (let i = 1; i < args.length; i++) {
+        if (args[i] === "--host" && args[i + 1]) {
+          const val = args[i + 1].toLowerCase();
+          if (val === "cep" || val === "uxp" || val === "all") {
+            hostTarget = val;
+          }
+        }
+      }
+      await handleInstall(hostTarget);
       break;
+    }
 
     case "uninstall":
       await handleUninstall();
@@ -951,7 +1056,17 @@ async function main(): Promise<void> {
   }
 }
 
-main().catch((err) => {
-  console.error("CLI error:", err);
-  process.exit(1);
-});
+const invokedDirectly =
+  typeof process.argv[1] === "string" &&
+  !process.env.VITEST &&
+  (path.resolve(process.argv[1]) === path.resolve(__filename) ||
+    /ae-bridge/i.test(path.basename(process.argv[1])) ||
+    path.basename(process.argv[1]) === "cli.js" ||
+    path.basename(process.argv[1]) === "cli.ts");
+
+if (invokedDirectly) {
+  main().catch((err) => {
+    console.error("CLI error:", err);
+    process.exit(1);
+  });
+}

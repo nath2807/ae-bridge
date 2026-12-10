@@ -194,7 +194,7 @@ function meta(
  * Every registered MCP tool must have an explicit entry here (verified by unit tests).
  */
 export const TOOL_METADATA: Record<string, ToolMetadata> = {
-  // ---- core (9 tools) ----
+  // ---- core (12 tools) ----
   ae_ping: meta("core", true),
   ae_get_project_info: meta("core", true),
   ae_execute_extendscript: meta("core", false, true),
@@ -204,6 +204,9 @@ export const TOOL_METADATA: Record<string, ToolMetadata> = {
   ae_list_profiles: meta("core", true),
   list_toolsets: meta("core", true),
   ae_undo: meta("core", false),
+  ae_pair_host: meta("core", false),
+  ae_list_hosts: meta("core", true),
+  ae_host_selftest: meta("core", false),
 
   // ---- project (51 tools) ----
   ae_save_project: meta("project", false),

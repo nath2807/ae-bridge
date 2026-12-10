@@ -182,6 +182,8 @@ const LOCAL_ONLY_TOOLS = new Set<string>([
   "ae_search_tools",
   "ae_list_profiles",
   "list_toolsets",
+  "ae_pair_host",
+  "ae_list_hosts",
   // Local disk/sharp/transcript/audio-DSP tools
   "ae_transcribe_audio",
   "ae_analyze_audio_pcm",

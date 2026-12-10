@@ -6,7 +6,8 @@ coverage/
 test-results/
 
 # CEP panel vendor libraries & debug files
-cep-panel/lib/
+cep-panel/lib/*
+!cep-panel/lib/protocolClient.js
 cep-panel/.debug
 
 # Secrets & Local Environment Config

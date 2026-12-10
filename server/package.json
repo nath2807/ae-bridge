@@ -1,6 +1,6 @@
 {
   "name": "ae-bridge",
-  "version": "2.5.0",
+  "version": "2.6.0",
   "description": "Model Context Protocol (MCP) bridge connecting AI agents to Adobe After Effects",
   "license": "MIT",
   "type": "module",

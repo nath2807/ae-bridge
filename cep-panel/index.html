@@ -2,7 +2,7 @@
 <html>
 <head>
     <meta charset="utf-8">
-    <title>AE Bridge v2.5.0</title>
+    <title>AE Bridge v2.6.0</title>
     <style>
         :root {
             --bg: #1e1e1e;
@@ -210,6 +210,33 @@
             padding: 1px 6px;
             color: #ffffff;
         }
+        .pairing-banner {
+            display: none;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            background: #1c2c24;
+            border: 1px solid var(--ok);
+            border-radius: 5px;
+            padding: 6px 9px;
+            margin-bottom: 8px;
+            font-size: 11px;
+            color: #d8f8e8;
+        }
+        .pairing-banner.visible {
+            display: flex;
+        }
+        .pairing-code {
+            font-family: "Cascadia Code", Consolas, monospace;
+            font-size: 14px;
+            font-weight: 700;
+            letter-spacing: 3px;
+            color: #ffffff;
+            background: rgba(45, 157, 120, 0.28);
+            border: 1px solid var(--ok);
+            border-radius: 4px;
+            padding: 2px 8px;
+        }
         .input {
             flex: 1;
             background: var(--surface-alt);
@@ -317,7 +344,7 @@
     <div class="header">
         <div class="brand">
             <span class="brand-title">AE Bridge</span>
-            <span class="brand-ver">v2.5.0</span>
+            <span class="brand-ver">v2.6.0</span>
         </div>
         <div class="status-pill">
             <span id="status-dot" class="status-dot"></span>
@@ -333,6 +360,11 @@
     <div id="budget-bar" class="budget-bar" aria-live="polite">
         <span id="budget-label">Preview Budget</span>
         <span id="budget-chip" class="budget-pill">0 frames</span>
+    </div>
+
+    <div id="pairing-banner" class="pairing-banner" aria-live="polite">
+        <span id="pairing-label">UXP Pairing Code</span>
+        <span id="pairing-code" class="pairing-code">------</span>
     </div>
 
     <div class="tabs" role="tablist">
@@ -417,6 +449,7 @@
     </section>
 
     <script src="lib/CSInterface.js"></script>
+    <script src="lib/protocolClient.js"></script>
     <script src="main.js"></script>
 </body>
 </html>

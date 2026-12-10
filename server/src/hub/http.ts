@@ -4,6 +4,7 @@ import { callAE, getBridgeStatus, hasPanelCapability, CallPriority } from "../br
 import { listRenderJobs, cancelRenderJob } from "../render/jobs.js";
 import { listBlenderJobs, cancelBlenderJob } from "../blender/jobs.js";
 import { listMediaJobs, cancelMediaJob } from "../media/ffmpeg.js";
+import { exchangePairingCode, verifyAnyBridgeToken } from "../safety/pairing.js";
 import {
   checkRenderConsent,
   decidePendingApproval,
@@ -72,16 +73,49 @@ export function startHttpBridge(port: number, expectedToken: string): Promise<ht
         return;
       }
 
-      // Authenticate via Authorization header or query token
+      const url = new URL(req.url || "/", `http://${req.headers.host || "127.0.0.1"}`);
+
+      // Endpoint: POST /pair — exchange a 6-digit pairing code for a per-host session token (loopback-only, 3-attempt locked)
+      if (req.method === "POST" && url.pathname === "/pair") {
+        let body = "";
+        req.on("data", (chunk) => {
+          body += chunk.toString();
+        });
+        req.on("end", () => {
+          try {
+            const payload = JSON.parse(body || "{}");
+            const code = typeof payload.code === "string" ? payload.code : "";
+            const engine = payload.engine === "CEP" ? "CEP" : "UXP";
+            const hostLabel = typeof payload.hostLabel === "string" ? payload.hostLabel : undefined;
+            const exchanged = exchangePairingCode(code, { engine, hostLabel });
+            if (!exchanged.ok) {
+              const statusCode =
+                exchanged.errorCode === "PAIRING_LOCKED"
+                  ? 429
+                  : exchanged.errorCode === "PAIRING_EXPIRED" || exchanged.errorCode === "PAIRING_USED"
+                    ? 410
+                    : 401;
+              res.writeHead(statusCode, { "Content-Type": "application/json" });
+              res.end(JSON.stringify(exchanged));
+              return;
+            }
+            res.writeHead(200, { "Content-Type": "application/json" });
+            res.end(JSON.stringify(exchanged));
+          } catch (err: any) {
+            res.writeHead(400, { "Content-Type": "application/json" });
+            res.end(JSON.stringify({ ok: false, error: err.message || String(err) }));
+          }
+        });
+        return;
+      }
+
+      // Authenticate via Authorization header or query token (accepts master token or paired UXP/CEP session token)
       const authHeader = req.headers.authorization || (req.headers["x-ae-bridge-token"] as string) || "";
       const bearerToken = authHeader.replace(/^Bearer\s+/i, "").trim();
-
-      const url = new URL(req.url || "/", `http://${req.headers.host || "127.0.0.1"}`);
       const queryToken = url.searchParams.get("token") || "";
-
       const providedToken = bearerToken || queryToken;
 
-      if (!timingSafeTokenCompare(providedToken, expectedToken)) {
+      if (!verifyAnyBridgeToken(providedToken, expectedToken).valid && !timingSafeTokenCompare(providedToken, expectedToken)) {
         res.writeHead(401, { "Content-Type": "application/json" });
         res.end(JSON.stringify({ ok: false, error: "Unauthorized: Invalid or missing token" }));
         return;

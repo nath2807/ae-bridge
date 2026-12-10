@@ -44,16 +44,29 @@ export class UxpHostAdapter extends EventEmitter implements HostAdapter {
     this.manifest = {
       id: "com.aebridge.uxp",
       name: "AE Bridge UXP",
-      version: "2.5.0",
-      main: "index.js",
+      version: "2.6.0",
+      main: "index.html",
       manifestVersion: 5,
-      host: [{ app: "AE", minVersion: "24.0.0" }],
+      host: [{ app: "AE", minVersion: "27.1.0" }],
       requiredPermissions: {
         network: {
-          domains: ["ws://127.0.0.1:8765", "http://127.0.0.1:8766"]
+          domains: [
+            "ws://127.0.0.1:8765",
+            "http://127.0.0.1:8766",
+            "http://127.0.0.1:8767",
+            "ws://localhost:8765",
+            "http://localhost:8767"
+          ]
         },
-        localFileSystem: "fullAccess"
+        localFileSystem: "request"
       },
+      entrypoints: [
+        {
+          type: "panel",
+          id: "aebridgeControlRoom",
+          label: "AE Bridge Control Room"
+        }
+      ],
       ...customManifest
     };
   }

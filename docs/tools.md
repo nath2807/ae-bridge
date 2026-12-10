@@ -3,9 +3,9 @@
 > Auto-generated directly from the `ae-bridge` tool registry (`server/src/tools/registry.ts` + `server/src/tools/toolsets.ts`).
 > Do not edit manually — run `npm --prefix server run docs:tools` (or `npm --prefix server run docs`) to regenerate.
 
-Complete reference for all **286 MCP tools** organized across **15 domain toolsets**:
-- **Read-Only**: 81 tools
-- **Mutating**: 186 tools
+Complete reference for all **289 MCP tools** organized across **15 domain toolsets**:
+- **Read-Only**: 82 tools
+- **Mutating**: 188 tools
 - **Mutating (Destructive)**: 19 tools
 
 ## Toolset Selection (`AE_BRIDGE_TOOLSETS`)
@@ -22,7 +22,7 @@ Control which toolsets are exposed to MCP clients via the `AE_BRIDGE_TOOLSETS` e
 
 | Toolset | Default | Tools | Read-Only | Mutating | Destructive | Description |
 |---|:---:|---:|---:|---:|---:|---|
-| [`core`](#toolset-core) | Yes | 9 | 6 | 1 | 2 | Bridge connectivity diagnostics, tool discovery (list_toolsets, ae_search_tools, ae_list_profiles), batching, undo, and raw ExtendScript fallback. |
+| [`core`](#toolset-core) | Yes | 12 | 7 | 3 | 2 | Bridge connectivity diagnostics, tool discovery (list_toolsets, ae_search_tools, ae_list_profiles), batching, undo, and raw ExtendScript fallback. |
 | [`project`](#toolset-project) | Yes | 51 | 16 | 28 | 7 | Project lifecycle, checkpoints, footage/asset management, compositions, social aspect-ratio variants, scene graph import/export, and Director workflows (brand kits, styles, storyboards, recipes). |
 | [`layers`](#toolset-layers) | Yes | 18 | 2 | 14 | 2 | Solid/null layer creation, layer switches, transforms, stacking order, and timeline editing (trim, split, sequence, ripple delete, fit, EDL assembly). |
 | [`text`](#toolset-text) | Yes | 12 | 3 | 9 | 0 | Text layers, title cards, lower thirds, text animators, audio transcription, and kinetic captions. |
@@ -44,7 +44,7 @@ Control which toolsets are exposed to MCP clients via the `AE_BRIDGE_TOOLSETS` e
 
 **Core & Bridge** — Bridge connectivity diagnostics, tool discovery (list_toolsets, ae_search_tools, ae_list_profiles), batching, undo, and raw ExtendScript fallback.
 
-**Default Enabled**: Yes · **Tools**: 9
+**Default Enabled**: Yes · **Tools**: 12
 
 | Tool | Classification | Description |
 |---|---|---|
@@ -57,6 +57,9 @@ Control which toolsets are exposed to MCP clients via the `AE_BRIDGE_TOOLSETS` e
 | [`ae_list_profiles`](#ae_list_profiles) | Read-Only | List active and available tool profiles ('minimal', 'standard', 'blender', 'full') with their descriptions, active status, and tool counts. Profiles reduce token overhead by exposing only the tools relevant to the current task. |
 | [`list_toolsets`](#list_toolsets) | Read-Only | List all available AE Bridge toolsets, whether each is currently enabled, descriptions, tool counts, tool names, and active AE_BRIDGE_TOOLSETS / AE_BRIDGE_PROFILE mode. |
 | [`ae_undo`](#ae_undo) | Mutating | Undo the last action (or multiple actions) in After Effects. |
+| [`ae_pair_host`](#ae_pair_host) | Mutating | Generate a short-lived 6-digit pairing code (2-minute TTL, 3-attempt lockout) to securely pair a sandboxed UXP Control Room panel (or secondary host) without granting full filesystem access. Automatically broadcasts the code to any connected CEP panel. |
+| [`ae_list_hosts`](#ae_list_hosts) | Read-Only | List all concurrently connected After Effects host panels (CEP and UXP), their Protocol v2 capabilities, supported methods, latency, busy telemetry, active routing policy (AE_BRIDGE_HOST_PREFERENCE), and paired session tokens. |
+| [`ae_host_selftest`](#ae_host_selftest) | Mutating | Run a safe, zero-render conformance self-test suite (L0-L2 read/inspect checks and optional scratch comp round-trip) across one or both connected hosts (CEP and UXP) and diff their results for parity. |
 
 ### `ae_ping`
 
@@ -146,6 +149,39 @@ Undo the last action (or multiple actions) in After Effects.
 | Parameter | Type | Required | Description | Default |
 |---|---|---|---|---|
 | `steps` | `integer` | No | Number of undo steps to execute (default 1) | `1` |
+
+### `ae_pair_host`
+
+**Toolset**: `core` · **Classification**: Mutating · **Category**: Core & Health
+
+Generate a short-lived 6-digit pairing code (2-minute TTL, 3-attempt lockout) to securely pair a sandboxed UXP Control Room panel (or secondary host) without granting full filesystem access. Automatically broadcasts the code to any connected CEP panel.
+
+| Parameter | Type | Required | Description | Default |
+|---|---|---|---|---|
+| `engine` | `"UXP" \| "CEP"` | No | Target host engine to pair (default 'UXP') | `UXP` |
+| `ttlSeconds` | `integer` | No | Code expiration window in seconds (default 120s / 2 minutes) | `120` |
+| `revokeTokenId` | `string` | No | Optional paired host tokenId to revoke instead of creating a new pairing challenge | - |
+
+### `ae_list_hosts`
+
+**Toolset**: `core` · **Classification**: Read-Only · **Category**: Core & Health
+
+List all concurrently connected After Effects host panels (CEP and UXP), their Protocol v2 capabilities, supported methods, latency, busy telemetry, active routing policy (AE_BRIDGE_HOST_PREFERENCE), and paired session tokens.
+
+*No parameters required.*
+
+### `ae_host_selftest`
+
+**Toolset**: `core` · **Classification**: Mutating · **Category**: Core & Health
+
+Run a safe, zero-render conformance self-test suite (L0-L2 read/inspect checks and optional scratch comp round-trip) across one or both connected hosts (CEP and UXP) and diff their results for parity.
+
+| Parameter | Type | Required | Description | Default |
+|---|---|---|---|---|
+| `targetHost` | `"auto" \| "uxp" \| "cep" \| "both"` | No | Host target to probe ('auto', 'uxp', 'cep', or 'both' to run parity diff across CEP & UXP) | `auto` |
+| `mutateScratchComp` | `boolean` | No | When true, also creates and deletes a temporary scratch comp to test L2 mutation parity (still zero renders) | `false` |
+| `confirm` | `boolean` | No | Required (confirm: true) after receiving explicit user consent whenever this call triggers rendering, preview capture, or media analysis. | - |
+| `budgetId` | `string` | No | Optional scoped preview budget ID (bgt_...) approved via ae_request_preview_budget allowing iterative frame captures until exhausted or expired. | - |
 
 ---
 

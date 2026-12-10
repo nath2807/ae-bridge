@@ -1,0 +1,50 @@
+{
+  "id": "com.aebridge.uxp",
+  "name": "AE Bridge Control Room",
+  "version": "2.6.0",
+  "main": "index.html",
+  "manifestVersion": 5,
+  "host": [
+    {
+      "app": "AE",
+      "minVersion": "27.1.0"
+    }
+  ],
+  "entrypoints": [
+    {
+      "type": "panel",
+      "id": "aebridgeControlRoom",
+      "label": {
+        "default": "AE Bridge"
+      },
+      "minimumSize": {
+        "width": 280,
+        "height": 360
+      },
+      "maximumSize": {
+        "width": 960,
+        "height": 1400
+      },
+      "preferredDockedSize": {
+        "width": 320,
+        "height": 560
+      },
+      "preferredFloatingSize": {
+        "width": 360,
+        "height": 600
+      }
+    }
+  ],
+  "requiredPermissions": {
+    "network": {
+      "domains": [
+        "ws://127.0.0.1:8765",
+        "http://127.0.0.1:8767",
+        "ws://localhost:8765",
+        "http://localhost:8767"
+      ]
+    },
+    "localFileSystem": "request",
+    "clipboard": "readAndWrite"
+  }
+}
