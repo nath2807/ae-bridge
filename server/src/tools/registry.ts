@@ -50,6 +50,7 @@ import { registerGuiTools } from "./gui.js";
 import { registerDesignTools } from "./design.js";
 import { registerMediaTools } from "./media.js";
 import { registerEditTools } from "./edit.js";
+import { registerDirectModeTools } from "../director/directMode.js";
 import { augmentRenderConsentSchema } from "../safety/renderConsent.js";
 import {
   getToolMetadata,
@@ -143,7 +144,8 @@ export const TOOL_MODULES: ToolModule[] = [
   { name: "Direct GUI Operator", tag: "gui", register: registerGuiTools },
   { name: "Cinema Design & Art-Direction Engine", tag: "design", register: registerDesignTools },
   { name: "Media Intelligence & Analysis", tag: "media", register: registerMediaTools },
-  { name: "Auto-Editing Pipeline & Interchange", tag: "edit", register: registerEditTools }
+  { name: "Auto-Editing Pipeline & Interchange", tag: "edit", register: registerEditTools },
+  { name: "Director Mode & Project Memory", tag: "director", register: registerDirectModeTools }
 ];
 
 let cachedCatalog: ToolCatalogEntry[] | null = null;

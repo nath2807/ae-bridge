@@ -4,6 +4,62 @@ All notable changes to the AE Bridge project are documented in this file.
 
 ---
 
+## [3.0.0] - 2026-12-10
+
+### Added
+- **Director Mode & Persistent Project Memory (`server/src/director/{projectMemory,directMode}.ts`):**
+  - Added `ae_direct` and `ae_get_project_memory` orchestrating brief-to-deliverable planning across multiple aspect ratios (`16:9`, `9:16`, `1:1`, `4:5`), Track A cinema opener compilation + zero-render DOM rubric scoring, zero-render Edit QA, optional chunked AE assembly, and strict Tier A render consent enforcement.
+  - Persists `~/.ae-bridge/projects/<projectId>/project.json` (brief, assets, deliverables, plan IDs by aspect, scores, revision history) enabling conversational follow-ups (`deltaDurationSec`, `openerTemplate`, `style`).
+- **v3.0 Defaults, Toolchain Diagnostics & Documentation:**
+  - Enabled `design` and `edit` in `DEFAULT_TOOLSETS` and added v3 entry tools to `STANDARD_TOOLS`.
+  - Upgraded `ae-bridge doctor` to audit FFmpeg/ffprobe binaries, `whisper.cpp` + models, `~/.ae-bridge/media-index/` cache size, UXP plugin scaffold status, and active Render/Analysis consent & host routing policies.
+  - Added `docs/design-rules.md`, `docs/edit-styles.md`, and updated `skills/ae-bridge`, `skills/render-deliverables`, and `README.md`.
+- Reached **291 MCP tools** across **15 canonical domain toolsets**.
+
+---
+
+## [2.6.0] - 2026-12-10
+
+### Added
+- **UXP Dual-Host Scaffold, Shared Protocol v2 Client, 6-Digit Pairing & Multi-Client Host Router (Track C):**
+  - Extracted transport-independent `shared/protocolClient.js` mirrored byte-identically to `cep-panel/lib/protocolClient.js` and `uxp-plugin/src/protocolClient.js`.
+  - Added `uxp-plugin/` (`manifestVersion: 5`, loopback-only network permissions, Spectrum dark 4-tab Control Room, 6-digit Pair UI, runtime `require("aftereffects")` L0–L5 capability probe, `executeAsModal` wrapper, zero `.innerHTML`).
+  - Added 6-digit secure pairing (`server/src/safety/pairing.ts`: 2-minute TTL, 3-attempt lockout, timing-safe comparison, replay protection, revocable per-host session tokens, WebSocket `pair_request` + HTTP `POST /pair`, CEP pairing banner).
+  - Upgraded `server/src/bridge.ts` with `HostRouter` (`server/src/hub/router.ts`) maintaining concurrent CEP + UXP sessions, routing via `AE_BRIDGE_HOST_PREFERENCE=auto|uxp|cep`, returning structured `UNSUPPORTED_ON_HOST` hints, and synchronizing render approvals & preview budgets across both panels.
+  - Added `ae_pair_host`, `ae_list_hosts`, `ae_host_selftest`, CLI `install --host cep|uxp|all`, `docs/uxp-capability-matrix.md`, and `skills/uxp-dual-host/SKILL.md`.
+
+---
+
+## [2.5.0] - 2026-12-10
+
+### Added
+- **Auto-Editing Pipeline, Media Intelligence & Pure-TS NLE Interchange (Track B — 23 new tools):**
+  - Built safe FFmpeg/ffprobe media workers (`server/src/media/ffmpeg.ts`: `shell: false`, WinGet auto-detection, concurrency cap 2, cancellation, Jobs tab visibility) and content-addressed `~/.ae-bridge/media-index/` 5 GB LRU cache (`cache.ts`).
+  - Added local visual/audio intelligence: `probe.ts`, `phash.ts` (64-bit dHash), `saliency.ts` (spectral-residual + spring smoother), `visual.ts` (scene/black/freeze detection, sharpness, Lab color, 24-shot contact sheets), `whisper.ts` (`whisper.cpp` CLI + SRT/VTT/JSON fallback), `speech.ts` (fillers/false-starts/pauses with 2-frame handles), `music.ts` (Ellis DP beat/downbeat/section tracker with sample-onset peak alignment), and `loudness.ts` (ITU-R BS.1770-4 LUFS/LRA/true-peak).
+  - Added versioned `CutPlan` schema, `planOps.ts` (trim/slip/slide/ripple/swap/lock + diff), `musicFit.ts` (downbeat-aligned cutdown/extend), 6 deterministic strategies (`talkingHead`, `musicMontage`, `trailer`, `socialShort`, `interviewDoc`, `highlightReel`), 12-rule zero-render Edit QA (`edit_plan_validate`, `ae_edit_audit`), pure-ES3 chunked assembly (`cep-panel/jsx/tools/assembly.jsx`), polish tools (`ae_edit_color_continuity`, `ae_edit_audio_mix`, `ae_edit_captions`, `ae_edit_reframe`), and pure-TS interchange exporters (`otio`, `xmeml`, `fcpxml`, `edl`, `srt`/`vtt`).
+  - Added mirrored workflow skills `skills/auto-edit/SKILL.md` and `skills/edit-qa/SKILL.md`.
+
+---
+
+## [2.3.0] - 2026-12-10
+
+### Added
+- **Cinema Design & Art-Direction Engine (Track A — 12 new tools + 20 curated templates):**
+  - Added 3-tier Consent Governance extensions (`PreviewBudget` scoped frame budgets, `AnalysisConsentMode`, Control Room `#budget-bar` chip & tailored approval buttons).
+  - Implemented `server/src/design/{rules,titleSpec,templateEngine,typesetter,choreography,pixelMetrics,rubric,fixCatalog}.ts`, 20 parametric templates in `server/templates/titles/*.json`, pure-ES3 `cep-panel/jsx/tools/design.jsx`, and `server/src/tools/design.ts`.
+  - Added mirrored workflow skills `skills/cinema-titles/SKILL.md` and `skills/art-director-review/SKILL.md`.
+
+---
+
+## [2.2.0] - 2026-12-10
+
+### Added
+- **Consent-Gated Rendering, Accurate Color-Managed Capture & Trustworthy QA:**
+  - Enforced centralized `renderConsent.ts` across AE/Blender renders, previews, raw scripts, `ae_batch`, and HTTP `/call` with CEP panel Approve/Deny UI (`apr_*` tokens + `render_consent.log`).
+  - Fixed 8/16/32-bpc linear-to-sRGB display conversion in preview metrics, removed silent Render Queue fallbacks, added verify-after-write DOM readbacks, zero-render `ae_audit_comp`, and busy-state heartbeats (`AE_BUSY` fail-fast).
+
+---
+
 ## [2.1.0] - 2026-12-05
 
 ### Added

@@ -21,7 +21,7 @@ describe("Phase F — CEP & UXP Control Room Release Alignment", () => {
     const uxpJs = fs.readFileSync(path.join(REPO_ROOT, "uxp-plugin/src/main.js"), "utf-8");
     const uxpManifest = new UxpHostAdapter().getManifest();
 
-    const expected = "2.6.0";
+    const expected = "3.0.0";
     expect(pkg.version).toBe(expected);
     expect(VERSION).toBe(expected);
     expect(plugin.version).toBe(expected);

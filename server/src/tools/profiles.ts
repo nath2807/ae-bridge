@@ -165,7 +165,18 @@ const STANDARD_TOOLS = new Set<string>([
   "ae_remove_finish_pass",
   "ae_analyze_reference",
   "ae_compare_to_reference",
-  "ae_create_style_from_reference"
+  "ae_create_style_from_reference",
+  "ae_direct",
+  "ae_get_project_memory",
+  "ae_design_title",
+  "ae_art_direct_score",
+  "ae_art_direct_iterate",
+  "ae_request_preview_budget",
+  "edit_plan_create",
+  "edit_plan_validate",
+  "ae_assemble_edit",
+  "ae_pair_host",
+  "ae_list_hosts"
 ]);
 
 export const PROFILE_DEFINITIONS: Record<ProfileName, ProfileDefinition> = {

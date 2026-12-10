@@ -1,7 +1,7 @@
 {
   "name": "ae-bridge",
-  "version": "2.6.0",
-  "description": "Professional Adobe After Effects and Blender automation MCP bridge (251 tools) with render-consent gate & CEP Panel approval UI, color-managed 8/16/32-bpc preview capture, verify-after-write & ae_audit_comp linter, non-blocking aerender & busy heartbeat, layered PSD/AI import, 2.5D photo parallax, chroma keying, native Lottie export, PCM/FFT audio DSP, and Studio Preset Vault.",
+  "version": "3.0.0",
+  "description": "AI Video Editor & Adobe After Effects / Blender MCP bridge (291 tools across 15 toolsets) with Director Mode & persistent project memory, Cinema Design & Art-Direction Engine (20 parametric templates + 7-criterion rubric + preview budgets), Auto-Editing Pipeline (FFmpeg/whisper.cpp/beat tracking + 6 edit strategies + 12-rule zero-render QA + OTIO/Premiere XML/FCPXML/EDL interchange), UXP Dual-Host Scaffold & 6-digit pairing, and 3-tier Consent Governance.",
   "skills": [
     "skills/ae-bridge",
     "skills/blender-bridge",

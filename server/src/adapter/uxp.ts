@@ -44,7 +44,7 @@ export class UxpHostAdapter extends EventEmitter implements HostAdapter {
     this.manifest = {
       id: "com.aebridge.uxp",
       name: "AE Bridge UXP",
-      version: "2.6.0",
+      version: "3.0.0",
       main: "index.html",
       manifestVersion: 5,
       host: [{ app: "AE", minVersion: "27.1.0" }],

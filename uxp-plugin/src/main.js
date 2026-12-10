@@ -11,7 +11,7 @@
 (function () {
     "use strict";
 
-    var PANEL_VERSION = "2.6.0";
+    var PANEL_VERSION = "3.0.0";
     var STORAGE_TOKEN_KEY = "ae_bridge_uxp_session_token_v2";
     var MAX_LOGS = 40;
     var Protocol = typeof AeBridgeProtocol !== "undefined"

@@ -61,7 +61,9 @@ export const DEFAULT_TOOLSETS: readonly ToolsetName[] = [
   "effects",
   "animation",
   "render",
-  "qa"
+  "qa",
+  "design",
+  "edit"
 ];
 
 export const ALWAYS_ENABLED_TOOLS: ReadonlySet<string> = new Set<string>([
@@ -165,14 +167,14 @@ export const TOOLSET_DEFINITIONS: Record<ToolsetName, ToolsetDefinition> = {
     title: "Cinema Design & Art-Direction Engine",
     description:
       "Curated parametric cinema title templates, Knuth–Plass typesetting, 3D lighting rigs, clamped optics stacks, 13 motion choreography presets, preview budgets, and 7-criterion rubric iteration.",
-    defaultEnabled: false
+    defaultEnabled: true
   },
   edit: {
     name: "edit",
     title: "Auto-Editing & Media Intelligence",
     description:
       "Local media ingest, visual shot/saliency/dHash analysis, whisper.cpp speech cleanup, Ellis DP beat/section analysis, BS.1770 loudness, 6 CutPlan strategies, zero-render Edit QA, chunked AE assembly, polish, and OTIO/Premiere/FCPXML/EDL/SRT interchange.",
-    defaultEnabled: false
+    defaultEnabled: true
   }
 };
 
@@ -251,6 +253,8 @@ export const TOOL_METADATA: Record<string, ToolMetadata> = {
   ae_list_styles: meta("project", true),
   ae_get_style: meta("project", true),
   ae_set_active_style: meta("project", false),
+  ae_direct: meta("project", false),
+  ae_get_project_memory: meta("project", true),
   ae_build_storyboard: meta("project", false),
   ae_update_scene: meta("project", false),
   ae_storyboard_schema: meta("project", true),

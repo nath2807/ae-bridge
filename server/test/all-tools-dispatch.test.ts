@@ -203,6 +203,8 @@ const LOCAL_ONLY_TOOLS = new Set<string>([
   "ae_list_recipes",
   "ae_get_recipe",
   "ae_storyboard_schema",
+  "ae_direct",
+  "ae_get_project_memory",
   // Studio Preset Vault & Components local catalogs
   "ae_list_presets",
   "ae_list_components",
@@ -777,6 +779,12 @@ describe("Exhaustive Mocked Dispatcher Suite for Every Registered MCP Tool", () 
       },
       ae_get_recipe: { name: "youtubeIntro" },
       ae_run_recipe: { name: "youtubeIntro" },
+      ae_direct: {
+        brief: "Create a 15s cinematic highlight reel",
+        name: "DispatchSmoke",
+        assembleInAe: false
+      },
+      ae_get_project_memory: {},
       ae_set_active_style: { name: "minimalPremium" },
       ae_analyze_reference: { imagePath: sampleRefImagePath },
       ae_compare_to_reference: { imagePath: sampleRefImagePath, time: 0 },

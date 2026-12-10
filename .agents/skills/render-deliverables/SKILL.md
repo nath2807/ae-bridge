@@ -80,6 +80,15 @@ Always ensure every `outputPath` complies with **`AE_BRIDGE_ALLOWED_DIRS`** path
 
 ---
 
+## Three-Tier Consent Governance (v2.3–v3.0)
+
+`ae-bridge` enforces server-side consent across every rendering, previewing, and local media analysis entry point (logged to `~/.ae-bridge/render_consent.log`):
+- **Tier A — Output Renders (`AE_BRIDGE_RENDER_CONSENT=required` default):** Requires `confirm: true` **and** a one-time human click on **Approve Render** in either the CEP or UXP Control Room panel (`apr_*` token, 10-minute TTL).
+- **Tier B — Visual Previews:** Single captures require `confirm: true`, or request a scoped frame budget via `ae_request_preview_budget` (`bgt_*` token, tracked live in the panel budget chip) for iterative QA.
+- **Tier C — Read-Only Media Analysis (`AE_BRIDGE_ANALYSIS_CONSENT=session` default):** One session approval covers read-only `ffprobe`/FFmpeg/`whisper.cpp` indexing into `~/.ae-bridge/media-index/` without unlocking output renders.
+
+---
+
 ## `AE_BRIDGE_ALLOWED_DIRS` Path Rules
 
 When the `AE_BRIDGE_ALLOWED_DIRS` environment variable is set (path-delimiter-separated allowed root directories), `ae-bridge` validates **all** output paths before calling AE, creating directories, or spawning `aerender`:

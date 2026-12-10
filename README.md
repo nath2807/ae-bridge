@@ -28,8 +28,9 @@ flowchart TD
         WSClient["WebSocket Server (127.0.0.1:8765)"]
     end
 
-    subgraph Host["Adobe After Effects (2024+)"]
-        CEP["CEP Extension Panel (Chromium/Node)"]
+    subgraph Host["Adobe After Effects (2024–2027+)"]
+        CEP["CEP Control Room Panel (Chromium/Node)"]
+        UXP["UXP Control Room Panel (V8 / AE 27.1+)"]
         Dispatcher["ExtendScript Dispatcher (jsx)"]
         AE["After Effects Engine & Render Queue"]
     end
@@ -51,7 +52,9 @@ flowchart TD
     CyclesEEVEE --> Passes
     Passes -->|ae_import_blender_render| Dispatcher
     WSClient <-->|"Secure WebSocket (Token Handshake)"| CEP
+    WSClient <-->|"Secure WebSocket (6-Digit Pairing)"| UXP
     CEP <-->|csInterface.evalScript| Dispatcher
+    UXP <-->|"UXP DOM (executeAsModal)"| AE
     Dispatcher <-->|DOM & ExtendScript API| AE
 ```
 
@@ -59,6 +62,12 @@ flowchart TD
 
 ## Core Capabilities
 
+- **AE Bridge v3.0.0 — AI Video Editor, Cinema Design Engine, Dual-Host UXP & Director Mode (291 MCP Tools across 15 Toolsets):**
+  - **Director Mode & Persistent Project Memory (`ae_direct`, `ae_get_project_memory`):** Feed a brief plus raw footage/audio to plan multi-deliverable edits (`16:9`, `9:16`, `1:1`, `4:5`) with Track A cinema openers, zero-render Edit QA + Design Rubric scoring, optional chunked AE assembly, and persistent `~/.ae-bridge/projects/<projectId>/project.json` state for conversational revisions (`"make it 15s shorter"`, `"swap opener to indieMinimal"`). Zero unconsented renders.
+  - **Cinema Design & Art-Direction Engine (`design` toolset, enabled by default — [docs/design-rules.md](docs/design-rules.md)):** 20 curated parametric JSON title templates (`prestigeDrama`, `indieMinimal`, `neonNoir`, `epicTrailerMetal`, `sciFiClinical`, `documentaryClean`, etc.), Knuth–Plass line balancing, optical kerning pairs, abstract font-role fallback chains, 13 named motion choreography presets with reading-time hold floors, clamped optical lighting stacks, 7-criterion art-direction rubric (`>= 85`, 0 hard fails), local WCAG contrast + spectral-residual saliency pixel metrics, deterministic fix catalog, and consent-gated **Preview Budgets** (`ae_request_preview_budget`).
+  - **Auto-Editing Pipeline & NLE Interchange (`edit` toolset, enabled by default — [docs/edit-styles.md](docs/edit-styles.md)):** Safe FFmpeg/ffprobe media workers, content-addressed `~/.ae-bridge/media-index/` LRU cache, scene/sharpness/Lab color/64-bit dHash/saliency analysis, `whisper.cpp` speech transcription + filler/false-start/pause cleanup, Ellis DP beat/downbeat/section tracker (`±10 ms` precision), BS.1770-4 loudness metering, 6 deterministic edit strategies (`talkingHead`, `musicMontage`, `trailer`, `socialShort`, `interviewDoc`, `highlightReel`), 12-rule zero-render Edit QA (`edit_plan_validate`, `ae_edit_audit`), chunked AE assembly with `rebuild-changed`, continuity/mix/captions/reframe polish, and pure-TypeScript writers for **OTIO (`.otio`)**, **Premiere XML (`.xml`)**, **FCPXML (`.fcpxml`)**, **CMX3600 EDL (`.edl`)**, and **SRT/VTT**.
+  - **UXP Dual-Host Scaffold, 6-Digit Pairing & Multi-Client Host Router ([docs/uxp-capability-matrix.md](docs/uxp-capability-matrix.md)):** Concurrent **CEP** (AE 2024–27.x) + **UXP** (`uxp-plugin/`, AE Beta 27.1+ / Q2 2027 GA) sessions over shared Protocol v2 (`shared/protocolClient.js`), `AE_BRIDGE_HOST_PREFERENCE=auto|uxp|cep` routing, sandboxed 6-digit pairing (`ae_pair_host`, 2-min TTL, 3-attempt lockout), shared human approvals across both panels, `ae_list_hosts`, `ae_host_selftest`, and `ae-bridge install --host uxp`.
+  - **CEP → UXP Migration Timeline:** **2026 (Now):** CEP default, UXP preview (`auto` routes supported methods to UXP and falls back to CEP) · **Q2 2027:** UXP GA, `auto` prefers UXP · **2028:** CEP maintenance only · **Dec 2028:** CEP disabled by default by Adobe.
 - **AE Bridge v2.2.0 Consent-Gated Rendering, Accurate Capture & Trustworthy QA (251 MCP Tools across 13 Toolsets):**
   - **Central Render Consent Gate & CEP Panel Approval UI:** Server-enforced consent gate (`AE_BRIDGE_RENDER_CONSENT`: `required` [default] / `previews-allowed` / `off`) covering every AE & Blender output render, preview capture, raw ExtendScript (`ae_execute_extendscript`), `ae_batch`, and HTTP `/call` path; full output renders additionally support human-in-the-loop **Approve Render / Deny** buttons in the AE Bridge panel (10-minute single-use `apr_*` tokens + `~/.ae-bridge/render_consent.log` audit trail).
   - **Accurate Color-Managed Preview Capture (Zero Hidden Renders):** Reports project color settings (`bitsPerChannel`, `workingSpace`, `linearizeWorkingSpace`, `workingGamma`) with every capture, applies 32-bpc HDR headroom & linear-to-sRGB display conversion in Node (`sharp`) so white/mid-grey/black metrics match final output across 8/16/32-bpc, and removes all silent Render Queue fallbacks from `preview.jsx` & `analysis.jsx`.

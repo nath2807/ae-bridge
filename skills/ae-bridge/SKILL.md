@@ -25,11 +25,11 @@ Ensure `connected: true`. If `connected: false`:
 
 ## 2. Domain Toolsets & Environment Selection
 
-AE Bridge v2.1.0 exposes **245 tools** organized across **12 canonical domain toolsets** (`core`, `project`, `layers`, `text`, `shapes`, `effects`, `animation`, `3D`, `render`, `audio`, `qa`, `blender`) via `AE_BRIDGE_TOOLSETS` (e.g., `AE_BRIDGE_TOOLSETS=all` or `AE_BRIDGE_TOOLSETS=core,layers,text,shapes,qa`), with official MCP `ToolAnnotations` and full backwards compatibility for `AE_BRIDGE_PROFILE`:
+AE Bridge v3.0.0 exposes **291 tools** organized across **15 canonical domain toolsets** (`core`, `project`, `layers`, `text`, `shapes`, `effects`, `animation`, `3D`, `render`, `audio`, `qa`, `blender`, `gui`, `design`, `edit`) via `AE_BRIDGE_TOOLSETS` (e.g., `AE_BRIDGE_TOOLSETS=all` or `AE_BRIDGE_TOOLSETS=core,project,design,edit,qa`), with `design` and `edit` enabled in `DEFAULT_TOOLSETS`, official MCP `ToolAnnotations`, and full backwards compatibility for `AE_BRIDGE_PROFILE`:
 - `minimal` (~24 tools): Core comps, layers, text, basic transforms, and render. Ideal for lightweight context windows.
-- `standard` (~85 tools): Full layer generation, motion curves, styles, finish pass, audio, and render.
+- `standard` (~98 tools): Everyday motion graphics, Director Mode (`ae_direct`), Cinema Design Engine, Auto-Editing Pipeline, dual-host controls, styles, finish pass, audio, and render.
 - `blender` (~38 tools): Dedicated 3D scene authoring, Blender rendering, and AE camera sync.
-- `full` (245 tools): Complete access across all 12 domain toolsets, including layered PSD/AI import, 2.5D photo parallax, chroma keying & light wrap, shot-to-shot color matching, native Lottie JSON export, native PCM/FFT audio DSP & SFX spotting, video-native motion QA & 3D auto-exposure, one-click HDRI IBL, multi-pass Blender compositing, Studio Preset Vault & reusable components, full shape operators/gradients, TextDocument CRUD, Essential Graphics/MOGRT, and kinetic typography.
+- `full` (291 tools): Complete access across all 15 domain toolsets, including Director Mode (`ae_direct`, `ae_get_project_memory`), Cinema Design & Art-Direction Engine (20 curated TitleSpec templates, 7-criterion rubric, consent-gated preview budgets), Auto-Editing Pipeline (FFmpeg/whisper.cpp media analysis, 6 edit strategies, 12-rule zero-render QA, chunked AE assembly, OTIO/Premiere XML/FCPXML/EDL/SRT interchange), UXP Dual-Host (`ae_pair_host`, `ae_list_hosts`, `ae_host_selftest`), layered PSD/AI import, 2.5D photo parallax, chroma keying & light wrap, shot-to-shot color matching, native Lottie JSON export, PCM/FFT audio DSP & SFX spotting, motion QA & 3D auto-exposure, HDRI IBL, multi-pass Blender compositing, and Studio Preset Vault.
 
 To inspect active toolsets or search for tools at runtime:
 ```json
@@ -148,7 +148,16 @@ When executing multiple operations, bundle them into a single `ae_batch` call. T
 
 ---
 
-## 5. ExtendScript Pitfalls & Error Recovery
+## 5. v3.0 Director Mode, Cinema Design, Auto-Editing & Dual-Host Workflows
+
+- **Director Mode (`ae_direct`, `ae_get_project_memory`):** Pass a creative brief, footage folder/music, and target deliverables (`16:9`, `9:16`, `1:1`, `4:5`) to generate QA-scored CutPlans + cinema openers and persist project state at `~/.ae-bridge/projects/<projectId>/project.json` for conversational revisions (`"15s shorter"`, `"swap opener to indieMinimal"`). Never renders without explicit consent.
+- **Cinema Design Engine (`ae_list_title_templates`, `ae_design_title`, `ae_design_audit`, `ae_art_direct_score`, `ae_art_direct_iterate`, `ae_request_preview_budget`):** Build from 20 curated parametric TitleSpec templates with Knuth–Plass typesetting, clamped optics stacks, and 7-criterion rubric iteration inside a user-approved preview frame budget.
+- **Auto-Editing Pipeline (`media_ingest`, `media_analyze_shots`, `media_transcribe`, `media_analyze_music`, `edit_plan_create`, `edit_plan_validate`, `ae_assemble_edit`, `edit_export_interchange`):** Analyze footage/speech/music locally, run 6 deterministic edit strategies, verify with 12 zero-render QA rules, assemble chunked AE timelines, and export OTIO/Premiere XML/FCPXML/EDL/SRT.
+- **UXP Dual-Host (`ae_pair_host`, `ae_list_hosts`, `ae_host_selftest`):** Pair a sandboxed UXP Control Room panel (AE Beta 27.1+) alongside CEP via 6-digit codes, route via `AE_BRIDGE_HOST_PREFERENCE=auto|uxp|cep`, and share render approvals across both panels.
+
+---
+
+## 6. ExtendScript Pitfalls & Error Recovery
 
 1. **1-Based Indexing:** In After Effects ExtendScript, comp layers and item collections are 1-based (Layer 1 is index 1, not 0).
 2. **Property Name Navigation:** Never guess property paths or effect parameter names. Call `ae_describe_property_tree` to recursively inspect the property hierarchy of any layer or effect.

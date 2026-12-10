@@ -11,6 +11,11 @@ import { execSync, execFileSync } from "child_process";
 import { fileURLToPath } from "url";
 import { getAuthTokenPath } from "./bridge.js";
 import { CSXS_VERSIONS, CANONICAL_EXTENSION_NAME, VERSION } from "./utils/paths.js";
+import { findFfmpegBinaries } from "./media/ffmpeg.js";
+import { detectWhisperCppStatus } from "./media/whisper.js";
+import { getMediaCacheStatus } from "./media/cache.js";
+import { resolveAnalysisConsentMode, resolveRenderConsentMode } from "./safety/renderConsent.js";
+import { resolveHostPreference } from "./hub/router.js";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -736,6 +741,100 @@ export async function runDiagnostics(): Promise<DoctorReport> {
       }
     } catch {}
   }
+
+  // 9. v3.0 Toolchain: FFmpeg & ffprobe
+  const ff = findFfmpegBinaries();
+  if (ff.ffmpeg && ff.ffprobe) {
+    checks.push({
+      id: "ffmpeg_toolchain",
+      name: "FFmpeg / ffprobe",
+      status: "pass",
+      message: `Found ffmpeg${ff.version ? ` (${ff.version})` : ""} and ffprobe`
+    });
+  } else {
+    checks.push({
+      id: "ffmpeg_toolchain",
+      name: "FFmpeg / ffprobe",
+      status: "warn",
+      message: `FFmpeg: ${ff.ffmpeg || "missing"}, ffprobe: ${ff.ffprobe || "missing"}`,
+      hint: "Install FFmpeg (winget install Gyan.FFmpeg or brew install ffmpeg) for shot/audio analysis."
+    });
+  }
+
+  // 10. v3.0 Toolchain: whisper.cpp & speech models
+  const wh = detectWhisperCppStatus();
+  if (wh.binaryPath && wh.availableModels.length > 0) {
+    checks.push({
+      id: "whisper_toolchain",
+      name: "whisper.cpp Speech Engine",
+      status: "pass",
+      message: `Binary: ${wh.binaryPath} | Models (${wh.availableModels.length}): ${wh.availableModels.slice(0, 3).join(", ")}`
+    });
+  } else {
+    checks.push({
+      id: "whisper_toolchain",
+      name: "whisper.cpp Speech Engine",
+      status: "warn",
+      message: `Binary: ${wh.binaryPath || "not installed"} | Models in ${wh.modelsDir}: ${wh.availableModels.length}`,
+      hint: "Optional for local speech transcription; SRT/VTT/JSON fallback remains available."
+    });
+  }
+
+  // 11. Media Index Cache Status
+  try {
+    const cacheStatus = getMediaCacheStatus();
+    const maxMb = Math.round(cacheStatus.maxBytes / (1024 * 1024));
+    checks.push({
+      id: "media_cache",
+      name: "Media Index Cache",
+      status: "pass",
+      message: `${cacheStatus.cacheRoot} (${cacheStatus.entryCount} entries, ${cacheStatus.totalMb} MB / ${maxMb} MB cap)`
+    });
+  } catch (err) {
+    checks.push({
+      id: "media_cache",
+      name: "Media Index Cache",
+      status: "warn",
+      message: `Unable to inspect cache: ${(err as Error).message}`
+    });
+  }
+
+  // 12. UXP Dual-Host Plugin Scaffold
+  const uxpManifestFile = path.join(REPO_ROOT, "uxp-plugin", "manifest.json");
+  if (fs.existsSync(uxpManifestFile)) {
+    try {
+      const m = JSON.parse(fs.readFileSync(uxpManifestFile, "utf-8"));
+      checks.push({
+        id: "uxp_plugin",
+        name: "UXP Dual-Host Plugin",
+        status: "pass",
+        message: `Scaffold ready v${m.version} (manifestVersion ${m.manifestVersion}, AE >= ${m.host?.[0]?.minVersion || "27.1.0"})`
+      });
+    } catch (err) {
+      checks.push({
+        id: "uxp_plugin",
+        name: "UXP Dual-Host Plugin",
+        status: "warn",
+        message: `Invalid uxp-plugin/manifest.json: ${(err as Error).message}`
+      });
+    }
+  } else {
+    checks.push({
+      id: "uxp_plugin",
+      name: "UXP Dual-Host Plugin",
+      status: "warn",
+      message: "uxp-plugin/manifest.json not found",
+      hint: "Run 'ae-bridge install --host uxp' to stage the UXP Control Room panel."
+    });
+  }
+
+  // 13. Safety & Consent Governance Policy
+  checks.push({
+    id: "consent_policy",
+    name: "Consent & Routing Policy",
+    status: "pass",
+    message: `Render: ${resolveRenderConsentMode()} | Analysis: ${resolveAnalysisConsentMode()} | Host: ${resolveHostPreference()}`
+  });
 
   const hasFailure = checks.some((c) => c.status === "fail");
   return {

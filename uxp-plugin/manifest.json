@@ -1,7 +1,7 @@
 {
   "id": "com.aebridge.uxp",
   "name": "AE Bridge Control Room",
-  "version": "2.6.0",
+  "version": "3.0.0",
   "main": "index.html",
   "manifestVersion": 5,
   "host": [

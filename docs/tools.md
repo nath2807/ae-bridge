@@ -3,16 +3,16 @@
 > Auto-generated directly from the `ae-bridge` tool registry (`server/src/tools/registry.ts` + `server/src/tools/toolsets.ts`).
 > Do not edit manually — run `npm --prefix server run docs:tools` (or `npm --prefix server run docs`) to regenerate.
 
-Complete reference for all **289 MCP tools** organized across **15 domain toolsets**:
-- **Read-Only**: 82 tools
-- **Mutating**: 188 tools
+Complete reference for all **291 MCP tools** organized across **15 domain toolsets**:
+- **Read-Only**: 83 tools
+- **Mutating**: 189 tools
 - **Mutating (Destructive)**: 19 tools
 
 ## Toolset Selection (`AE_BRIDGE_TOOLSETS`)
 
 Control which toolsets are exposed to MCP clients via the `AE_BRIDGE_TOOLSETS` environment variable:
 
-- **Default (unset)**: Enables the core toolset selection (`core, project, layers, text, shapes, effects, animation, render, qa`).
+- **Default (unset)**: Enables the core toolset selection (`core, project, layers, text, shapes, effects, animation, render, qa, design, edit`).
 - **Custom subset**: Comma-separated list of toolset names, e.g. `AE_BRIDGE_TOOLSETS=core,project,layers,text,shapes,qa`.
 - **All tools**: `AE_BRIDGE_TOOLSETS=all` enables every toolset.
 - **Always enabled**: `list_toolsets` is always available regardless of active toolsets or legacy profile.
@@ -23,7 +23,7 @@ Control which toolsets are exposed to MCP clients via the `AE_BRIDGE_TOOLSETS` e
 | Toolset | Default | Tools | Read-Only | Mutating | Destructive | Description |
 |---|:---:|---:|---:|---:|---:|---|
 | [`core`](#toolset-core) | Yes | 12 | 7 | 3 | 2 | Bridge connectivity diagnostics, tool discovery (list_toolsets, ae_search_tools, ae_list_profiles), batching, undo, and raw ExtendScript fallback. |
-| [`project`](#toolset-project) | Yes | 51 | 16 | 28 | 7 | Project lifecycle, checkpoints, footage/asset management, compositions, social aspect-ratio variants, scene graph import/export, and Director workflows (brand kits, styles, storyboards, recipes). |
+| [`project`](#toolset-project) | Yes | 53 | 17 | 29 | 7 | Project lifecycle, checkpoints, footage/asset management, compositions, social aspect-ratio variants, scene graph import/export, and Director workflows (brand kits, styles, storyboards, recipes). |
 | [`layers`](#toolset-layers) | Yes | 18 | 2 | 14 | 2 | Solid/null layer creation, layer switches, transforms, stacking order, and timeline editing (trim, split, sequence, ripple delete, fit, EDL assembly). |
 | [`text`](#toolset-text) | Yes | 12 | 3 | 9 | 0 | Text layers, title cards, lower thirds, text animators, audio transcription, and kinetic captions. |
 | [`shapes`](#toolset-shapes) | Yes | 8 | 1 | 6 | 1 | Vector shape layers, parametric primitives, Bezier paths, shape operators, and layer masks. |
@@ -35,8 +35,8 @@ Control which toolsets are exposed to MCP clients via the `AE_BRIDGE_TOOLSETS` e
 | [`qa`](#toolset-qa) | Yes | 18 | 15 | 3 | 0 | Automated QA diagnostics, bounding boxes, timeline summaries, preview frames/contact sheets, computer vision optical metrics, and reference palette matching. |
 | [`blender`](#toolset-blender) | Opt-in | 17 | 5 | 11 | 1 | Headless Blender photoreal 3D rendering, SceneSpec validation, Poly Haven HDRIs, and Blender-to-AE depth/camera synchronization. |
 | [`gui`](#toolset-gui) | Opt-in | 5 | 1 | 4 | 0 | Opt-in OS-level visual window capture and DPI-aware Win32 mouse/keyboard operator strictly locked to AfterFX.exe with corner/key failsafes. |
-| [`design`](#toolset-design) | Opt-in | 12 | 4 | 8 | 0 | Curated parametric cinema title templates, Knuth–Plass typesetting, 3D lighting rigs, clamped optics stacks, 13 motion choreography presets, preview budgets, and 7-criterion rubric iteration. |
-| [`edit`](#toolset-edit) | Opt-in | 23 | 8 | 15 | 0 | Local media ingest, visual shot/saliency/dHash analysis, whisper.cpp speech cleanup, Ellis DP beat/section analysis, BS.1770 loudness, 6 CutPlan strategies, zero-render Edit QA, chunked AE assembly, polish, and OTIO/Premiere/FCPXML/EDL/SRT interchange. |
+| [`design`](#toolset-design) | Yes | 12 | 4 | 8 | 0 | Curated parametric cinema title templates, Knuth–Plass typesetting, 3D lighting rigs, clamped optics stacks, 13 motion choreography presets, preview budgets, and 7-criterion rubric iteration. |
+| [`edit`](#toolset-edit) | Yes | 23 | 8 | 15 | 0 | Local media ingest, visual shot/saliency/dHash analysis, whisper.cpp speech cleanup, Ellis DP beat/section analysis, BS.1770 loudness, 6 CutPlan strategies, zero-render Edit QA, chunked AE assembly, polish, and OTIO/Premiere/FCPXML/EDL/SRT interchange. |
 
 ---
 
@@ -189,7 +189,7 @@ Run a safe, zero-render conformance self-test suite (L0-L2 read/inspect checks a
 
 **Project, Comps & Media** — Project lifecycle, checkpoints, footage/asset management, compositions, social aspect-ratio variants, scene graph import/export, and Director workflows (brand kits, styles, storyboards, recipes).
 
-**Default Enabled**: Yes · **Tools**: 51
+**Default Enabled**: Yes · **Tools**: 53
 
 | Tool | Classification | Description |
 |---|---|---|
@@ -244,6 +244,8 @@ Run a safe, zero-render conformance self-test suite (L0-L2 read/inspect checks a
 | [`ae_list_components`](#ae_list_components) | Read-Only | List reusable motion graphics components available in the built-in AE Bridge library (hudCallout, cinematicTitleLockup, animatedStatCounter, glassCardOverlay) and user-saved components in ~/.ae-bridge/components. |
 | [`ae_save_component`](#ae_save_component) | Mutating | Export an After Effects composition into a reusable, parameterized component JSON file stored in ~/.ae-bridge/components for one-click reuse across future projects. |
 | [`ae_insert_component`](#ae_insert_component) | Mutating | Instantiate a built-in or user-saved reusable motion graphics component into After Effects with customizable {{TOKEN}} text/parameter overrides. |
+| [`ae_direct`](#ae_direct) | Mutating | Director Mode (v3.0): orchestrate an end-to-end edit from a brief + footage/audio across multiple deliverables (16:9, 9:16, 1:1, 4:5). Runs strategy planning, Track A cinema title compilation + 7-criterion DOM rubric, zero-render Edit QA, optional chunked AE assembly, and persists ~/.ae-bridge/projects/<projectId>/project.json for conversational resume ('15s shorter', 'swap opener to indieMinimal'). Never executes output renders without explicit user consent & panel approval. |
+| [`ae_get_project_memory`](#ae_get_project_memory) | Read-Only | Read saved Director Mode project memory (~/.ae-bridge/projects/<projectId>/project.json) or list all persisted Director Mode projects, including plan versions, opener templates, edit/design scores, and revision history. |
 
 ### `ae_create_comp`
 
@@ -831,6 +833,39 @@ Instantiate a built-in or user-saved reusable motion graphics component into Aft
 | `name` | `string` | **Yes** | Component ID ('hudCallout', 'cinematicTitleLockup', 'animatedStatCounter', 'glassCardOverlay', or a user-saved component ID) | - |
 | `compName` | `string` | No | Optional custom name for the created After Effects composition | - |
 | `overrides` | `object` | No | Key-value overrides for component placeholders (e.g. { TITLE: 'LAUNCH DAY', SUBTITLE: 'Q4 Keynote' }) | - |
+
+### `ae_direct`
+
+**Toolset**: `project` · **Classification**: Mutating · **Category**: Director Mode & Project Memory
+
+Director Mode (v3.0): orchestrate an end-to-end edit from a brief + footage/audio across multiple deliverables (16:9, 9:16, 1:1, 4:5). Runs strategy planning, Track A cinema title compilation + 7-criterion DOM rubric, zero-render Edit QA, optional chunked AE assembly, and persists ~/.ae-bridge/projects/<projectId>/project.json for conversational resume ('15s shorter', 'swap opener to indieMinimal'). Never executes output renders without explicit user consent & panel approval.
+
+| Parameter | Type | Required | Description | Default |
+|---|---|---|---|---|
+| `projectId` | `string` | No | Existing projectId to resume and revise from project memory | - |
+| `name` | `string` | No | Project display name | - |
+| `brief` | `string` | **Yes** | Free-text creative brief or revision instruction | - |
+| `style` | `"talkingHead" \| "musicMontage" \| "trailer" \| "socialShort" \| "interviewDoc" \| "highlightReel"` | No | Optional explicit edit strategy (auto-inferred from brief when omitted) | - |
+| `openerTemplate` | `string` | No | Cinema title template ID for the opener (e.g. 'prestigeDrama', 'indieMinimal', 'neonNoir', 'epicTrailerMetal') | - |
+| `titleText` | `string` | No | Hero title text for the opener | - |
+| `subtitleText` | `string` | No | Subtitle / credit line for the opener | - |
+| `assets` | `object` | No | Media folder and optional music/VO/A-roll file paths | - |
+| `deliverables` | `array` | No | Target deliverables (defaults to 30s 16:9 YouTube master) | - |
+| `assembleInAe` | `boolean` | No | When true, also dispatches chunked assembly into After Effects (still zero renders) | `false` |
+| `revision` | `object` | No | Structured conversational revision overrides applied on top of saved project memory | - |
+| `confirm` | `boolean` | No | Required (confirm: true) after receiving explicit user consent whenever this call triggers rendering, preview capture, or media analysis. | - |
+| `approvalId` | `string` | No | One-time panel approval token (apr_...) granted when the user clicks 'Approve Render' in the AE Bridge panel for full output renders. | - |
+| `budgetId` | `string` | No | Optional scoped preview budget ID (bgt_...) approved via ae_request_preview_budget allowing iterative frame captures until exhausted or expired. | - |
+
+### `ae_get_project_memory`
+
+**Toolset**: `project` · **Classification**: Read-Only · **Category**: Director Mode & Project Memory
+
+Read saved Director Mode project memory (~/.ae-bridge/projects/<projectId>/project.json) or list all persisted Director Mode projects, including plan versions, opener templates, edit/design scores, and revision history.
+
+| Parameter | Type | Required | Description | Default |
+|---|---|---|---|---|
+| `projectId` | `string` | No | Specific projectId to load; omit to list all saved Director projects | - |
 
 ---
 
@@ -3855,7 +3890,7 @@ Inspect or clear a tripped GUI Operator safety failsafe (after moving cursor awa
 
 **Cinema Design & Art-Direction Engine** — Curated parametric cinema title templates, Knuth–Plass typesetting, 3D lighting rigs, clamped optics stacks, 13 motion choreography presets, preview budgets, and 7-criterion rubric iteration.
 
-**Default Enabled**: No (opt-in via `AE_BRIDGE_TOOLSETS`) · **Tools**: 12
+**Default Enabled**: Yes · **Tools**: 12
 
 | Tool | Classification | Description |
 |---|---|---|
@@ -4065,7 +4100,7 @@ Closed-loop art-direction iteration: audits the comp, applies deterministic fixe
 
 **Auto-Editing & Media Intelligence** — Local media ingest, visual shot/saliency/dHash analysis, whisper.cpp speech cleanup, Ellis DP beat/section analysis, BS.1770 loudness, 6 CutPlan strategies, zero-render Edit QA, chunked AE assembly, polish, and OTIO/Premiere/FCPXML/EDL/SRT interchange.
 
-**Default Enabled**: No (opt-in via `AE_BRIDGE_TOOLSETS`) · **Tools**: 23
+**Default Enabled**: Yes · **Tools**: 23
 
 | Tool | Classification | Description |
 |---|---|---|

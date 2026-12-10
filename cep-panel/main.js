@@ -1,5 +1,5 @@
 (function () {
-    var PANEL_VERSION = "2.6.0";
+    var PANEL_VERSION = "3.0.0";
     var Protocol = typeof AeBridgeProtocol !== "undefined" ? AeBridgeProtocol : null;
     var MAX_LOGS = 30;
     var csInterface = new CSInterface();

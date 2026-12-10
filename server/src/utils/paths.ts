@@ -48,7 +48,7 @@ export function getServerPackageJson(): { name: string; version: string; descrip
       } catch {}
     }
   }
-  return { name: "ae-bridge", version: "2.6.0" };
+  return { name: "ae-bridge", version: "3.0.0" };
 }
 
 export const VERSION = getServerPackageJson().version;

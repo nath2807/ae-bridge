@@ -35,6 +35,7 @@ import {
   getPendingApproval
 } from "../src/safety/renderConsent.js";
 import { installUxpHost } from "../src/cli.js";
+import { VERSION } from "../src/utils/paths.js";
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
@@ -235,7 +236,7 @@ describe("Track C (v2.6.0) — UXP Dual-Host, Shared Protocol v2, Pairing & Mult
         Authorization: `Bearer ${token}`
       });
       expect(statusRes.status).toBe(200);
-      expect(statusRes.body.serverVersion).toBe("2.6.0");
+      expect(statusRes.body.serverVersion).toBe(VERSION);
     } finally {
       await new Promise<void>((resolve) => server.close(() => resolve()));
     }
@@ -403,7 +404,7 @@ describe("Track C (v2.6.0) — UXP Dual-Host, Shared Protocol v2, Pairing & Mult
     const outDir = path.join(tmpHome, "staged-uxp");
     const res = await installUxpHost({ outputDir: outDir, silent: true });
     expect(res.ok).toBe(true);
-    expect(res.version).toBe("2.6.0");
+    expect(res.version).toBe(VERSION);
     expect(res.protocolMirrorSynced).toBe(true);
     expect(fs.existsSync(path.join(outDir, "manifest.json"))).toBe(true);
     expect(fs.existsSync(path.join(outDir, "index.html"))).toBe(true);

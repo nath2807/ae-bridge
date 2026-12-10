@@ -101,11 +101,14 @@ export function buildMusicMontagePlan(input: StrategyInput): CutPlan {
     beatEnergy: number,
     isHeroDownbeat: boolean,
     nowSec: number,
-    minDur: number
+    minDur: number,
+    prevShotId: string | null
   ) => {
     const scored = pool.map((s) => {
       const last = lastUsedAt.get(s.shotId);
-      const reusePenalty = last !== undefined && nowSec - last < 20 ? -500 : 0;
+      const dt = last !== undefined ? nowSec - last : Infinity;
+      const reusePenalty = dt < 20 ? -500 - (20 - dt) * 50 : 0;
+      const adjacentPenalty = prevShotId && s.shotId === prevShotId && pool.length > 1 ? -5000 : 0;
       const hashPenalty = lastUsedHash.some(
         (h) => nowSec - h.time < 20 && areNearDuplicateHashes(h.dHash, s.dHash, 10)
       )
@@ -116,7 +119,7 @@ export function buildMusicMontagePlan(input: StrategyInput): CutPlan {
       const heroBonus = isHeroDownbeat ? s.shotScore * 0.8 : 0;
       return {
         shot: s,
-        rank: s.shotScore + energyFit * 0.5 + heroBonus + durOk + reusePenalty + hashPenalty
+        rank: s.shotScore + energyFit * 0.5 + heroBonus + durOk + reusePenalty + adjacentPenalty + hashPenalty
       };
     });
     scored.sort((a, b) => b.rank - a.rank);
@@ -144,7 +147,8 @@ export function buildMusicMontagePlan(input: StrategyInput): CutPlan {
       continue;
     }
 
-    const shot = pickShot(curBeat.energy, curBeat.isDownbeat && curBeat.energy >= 0.7, segStart, segDur);
+    const prevShotId = v1.clips.length > 0 ? (v1.clips[v1.clips.length - 1].mediaRef.shotId ?? null) : null;
+    const shot = pickShot(curBeat.energy, curBeat.isDownbeat && curBeat.energy >= 0.7, segStart, segDur, prevShotId);
     const clipSrcIn = shot.start;
     const clipSrcOut = round3(Math.min(shot.end, shot.start + segDur));
     const actualSpeed =
