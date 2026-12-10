@@ -1,5 +1,5 @@
 (function () {
-    var PANEL_VERSION = "2.1.0";
+    var PANEL_VERSION = "2.2.0";
     var MAX_LOGS = 30;
     var csInterface = new CSInterface();
 
@@ -12,10 +12,16 @@
     var cpLabelEl = document.getElementById("cp-label");
     var metaWsUrlEl = document.getElementById("meta-ws-url");
     var metaTokenEl = document.getElementById("meta-token-state");
+    var approvalBannerEl = document.getElementById("approval-banner");
+    var approvalsListEl = document.getElementById("approvals-list");
 
     var ws = null;
     var commandLogs = [];
+    var pendingApprovals = [];
     var isAuthenticated = false;
+    var activeEvalCount = 0;
+    var activeEvalMethod = null;
+    var activeEvalStartedAt = 0;
     var reconnectDelay = 500;
     var heartbeatInterval = null;
     var jobsPollTimer = null;
@@ -206,6 +212,99 @@
         div.className = "list-empty";
         div.textContent = message;
         container.appendChild(div);
+    }
+
+    function renderPendingApprovals() {
+        if (!approvalBannerEl || !approvalsListEl) return;
+        var active = [];
+        for (var i = 0; i < pendingApprovals.length; i++) {
+            if (pendingApprovals[i] && pendingApprovals[i].status === "pending") {
+                active.push(pendingApprovals[i]);
+            }
+        }
+        clearNode(approvalsListEl);
+        if (active.length === 0) {
+            approvalBannerEl.classList.remove("visible");
+            return;
+        }
+        approvalBannerEl.classList.add("visible");
+        for (var j = 0; j < active.length; j++) {
+            (function (req) {
+                var card = document.createElement("div");
+                card.className = "approval-item";
+
+                var title = document.createElement("div");
+                title.className = "job-name";
+                title.textContent = req.summary || req.tool;
+                card.appendChild(title);
+
+                var details = [];
+                if (req.compName) details.push("Comp: " + req.compName);
+                if (req.preset) details.push("Preset: " + req.preset);
+                if (req.frames) details.push("Frames: " + req.frames);
+                if (req.outputPath) details.push("Out: " + req.outputPath);
+                var meta = document.createElement("div");
+                meta.className = "job-meta";
+                meta.textContent = details.join(" · ") || ("ID: " + req.approvalId);
+                card.appendChild(meta);
+
+                var actions = document.createElement("div");
+                actions.className = "approval-actions";
+
+                var approveBtn = document.createElement("button");
+                approveBtn.className = "btn approve";
+                approveBtn.style.flex = "1";
+                approveBtn.textContent = "Approve Render";
+                approveBtn.addEventListener("click", function () {
+                    sendRenderApprovalDecision(req.approvalId, "approved");
+                });
+
+                var denyBtn = document.createElement("button");
+                denyBtn.className = "btn danger";
+                denyBtn.style.flex = "1";
+                denyBtn.textContent = "Deny";
+                denyBtn.addEventListener("click", function () {
+                    sendRenderApprovalDecision(req.approvalId, "denied");
+                });
+
+                actions.appendChild(approveBtn);
+                actions.appendChild(denyBtn);
+                card.appendChild(actions);
+                approvalsListEl.appendChild(card);
+            })(active[j]);
+        }
+    }
+
+    function sendRenderApprovalDecision(approvalId, decision) {
+        if (ws && ws.readyState === WebSocket.OPEN && isAuthenticated) {
+            try {
+                ws.send(JSON.stringify({
+                    type: "render_approval_decision",
+                    approvalId: approvalId,
+                    decision: decision
+                }));
+                addLog((decision === "approved" ? "✓ Approved " : "✗ Denied ") + "render " + approvalId);
+                return;
+            } catch (eWs) {}
+        }
+        var token = getAuthToken();
+        if (token && typeof fetch === "function") {
+            fetch("http://127.0.0.1:" + httpPort + "/approvals/decide", {
+                method: "POST",
+                headers: {
+                    Authorization: "Bearer " + token,
+                    "Content-Type": "application/json"
+                },
+                body: JSON.stringify({ approvalId: approvalId, decision: decision })
+            })
+                .then(function () {
+                    addLog((decision === "approved" ? "✓ Approved " : "✗ Denied ") + "render " + approvalId);
+                    refreshJobs();
+                })
+                .catch(function (err) {
+                    addLog("Approval send failed: " + err.message);
+                });
+        }
     }
 
     function cancelBackgroundJob(kind, jobId) {
@@ -459,7 +558,7 @@
                     token: token,
                     protocolVersion: 2,
                     panelVersion: PANEL_VERSION,
-                    capabilities: ["executeScript", "ping", "batch", "progress", "cancel", "controlRoom"]
+                    capabilities: ["executeScript", "ping", "batch", "progress", "cancel", "controlRoom", "renderApproval", "busyHeartbeat"]
                 }));
             } catch (eSend) {
                 updateStatus("Auth failed: send error", "#e34850");
@@ -506,9 +605,23 @@
                         try {
                             ws.send(JSON.stringify({
                                 type: "heartbeat_pong",
-                                timestamp: data.timestamp
+                                timestamp: data.timestamp,
+                                aeBusy: activeEvalCount > 0,
+                                activeMethod: activeEvalMethod,
+                                busyForMs: activeEvalCount > 0 && activeEvalStartedAt > 0 ? (Date.now() - activeEvalStartedAt) : 0
                             }));
                         } catch (ePong) {}
+                    }
+                    return;
+                }
+
+                if (data.type === "render_approval_event" || data.type === "render_approval_sync" || data.type === "render_approval_ack") {
+                    if (Array.isArray(data.pendingApprovals)) {
+                        pendingApprovals = data.pendingApprovals;
+                        renderPendingApprovals();
+                    }
+                    if (data.type === "render_approval_event" && data.event === "requested" && data.approval) {
+                        addLog("⚠ Approval requested: " + (data.approval.summary || data.approval.tool));
                     }
                     return;
                 }
@@ -533,8 +646,16 @@
 
                 function dispatchToExtendScript() {
                     var callStr = "aeBridge.dispatch(" + JSON.stringify(method) + "," + JSON.stringify(encodeURIComponent(JSON.stringify(params))) + ")";
+                    activeEvalCount++;
+                    activeEvalMethod = method;
+                    activeEvalStartedAt = Date.now();
 
                     csInterface.evalScript(callStr, function (rawResult) {
+                        activeEvalCount = Math.max(0, activeEvalCount - 1);
+                        if (activeEvalCount === 0) {
+                            activeEvalMethod = null;
+                            activeEvalStartedAt = 0;
+                        }
                         if (rawResult === "EvalScript error." || !rawResult) {
                             addLog("EvalScript error on: " + method);
                             if (ws && ws.readyState === WebSocket.OPEN) {

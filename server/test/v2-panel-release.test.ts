@@ -18,14 +18,14 @@ describe("Phase F — CEP Panel 2.0 Control Room & v2.0.0 Release Alignment", ()
     const panelJs = fs.readFileSync(path.join(REPO_ROOT, "cep-panel/main.js"), "utf-8");
     const uxpManifest = new UxpHostAdapter().getManifest();
 
-    expect(pkg.version).toBe("2.1.0");
-    expect(VERSION).toBe("2.1.0");
-    expect(plugin.version).toBe("2.1.0");
-    expect(uxpManifest.version).toBe("2.1.0");
-    expect(manifestXml).toContain('ExtensionBundleVersion="2.1.0"');
-    expect(manifestXml).toContain('Version="2.1.0"');
-    expect(panelHtml).toContain("v2.1.0");
-    expect(panelJs).toContain('var PANEL_VERSION = "2.1.0"');
+    expect(pkg.version).toBe("2.2.0");
+    expect(VERSION).toBe("2.2.0");
+    expect(plugin.version).toBe("2.2.0");
+    expect(uxpManifest.version).toBe("2.2.0");
+    expect(manifestXml).toContain('ExtensionBundleVersion="2.2.0"');
+    expect(manifestXml).toContain('Version="2.2.0"');
+    expect(panelHtml).toContain("v2.2.0");
+    expect(panelJs).toContain('var PANEL_VERSION = "2.2.0"');
   });
 
   it("renders all 4 Control Room tabs and uses safe DOM manipulation without innerHTML in main.js", () => {

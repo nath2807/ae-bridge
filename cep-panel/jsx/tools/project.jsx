@@ -628,6 +628,9 @@
 
             if (params.workingSpace !== undefined) {
                 var targetSpace = String(params.workingSpace);
+                if (targetSpace.toLowerCase() === "none") {
+                    targetSpace = "";
+                }
                 if (targetSpace !== "" && availableProfiles !== null) {
                     var foundProfile = false;
                     var lowerTarget = targetSpace.toLowerCase();
@@ -677,15 +680,40 @@
                 app.project.linearBlending = !!params.linearBlending;
             }
 
+            var actualWorkingSpace = (typeof app.project.workingSpace === "string") ? app.project.workingSpace : "";
+            var actualWorkingGamma = (typeof app.project.workingGamma !== "undefined") ? app.project.workingGamma : null;
+            var actualLinearize = (typeof app.project.linearizeWorkingSpace !== "undefined") ? !!app.project.linearizeWorkingSpace : null;
+            var actualLinearBlend = (typeof app.project.linearBlending !== "undefined") ? !!app.project.linearBlending : null;
+
+            var colorChecks = [];
+            if (params.bitsPerChannel !== undefined) {
+                colorChecks.push({ field: "bitsPerChannel", expected: Number(params.bitsPerChannel), actual: app.project.bitsPerChannel });
+            }
+            if (params.workingSpace !== undefined) {
+                var expSpace = String(params.workingSpace).toLowerCase() === "none" ? "" : String(params.workingSpace);
+                var normActualSpace = actualWorkingSpace.toLowerCase() === "none" ? "" : actualWorkingSpace;
+                colorChecks.push({ field: "workingSpace", expected: expSpace, actual: normActualSpace });
+            }
+            if (params.workingGamma !== undefined) {
+                colorChecks.push({ field: "workingGamma", expected: Number(params.workingGamma), actual: actualWorkingGamma, tolerance: 0.05 });
+            }
+            if (params.linearizeWorkingSpace !== undefined) {
+                colorChecks.push({ field: "linearizeWorkingSpace", expected: !!params.linearizeWorkingSpace, actual: actualLinearize });
+            }
+            if (params.linearBlending !== undefined) {
+                colorChecks.push({ field: "linearBlending", expected: !!params.linearBlending, actual: actualLinearBlend });
+            }
+
             return {
                 updated: true,
                 bitsPerChannel: app.project.bitsPerChannel,
-                workingSpace: (typeof app.project.workingSpace === "string") ? app.project.workingSpace : "",
-                workingGamma: (typeof app.project.workingGamma !== "undefined") ? app.project.workingGamma : null,
-                linearizeWorkingSpace: (typeof app.project.linearizeWorkingSpace !== "undefined") ? !!app.project.linearizeWorkingSpace : null,
-                linearBlending: (typeof app.project.linearBlending !== "undefined") ? !!app.project.linearBlending : null,
+                workingSpace: actualWorkingSpace,
+                workingGamma: actualWorkingGamma,
+                linearizeWorkingSpace: actualLinearize,
+                linearBlending: actualLinearBlend,
                 totalProfiles: totalProfiles,
-                aeVersion: app.version
+                aeVersion: app.version,
+                verified: buildVerificationBlock(colorChecks)
             };
         });
     }

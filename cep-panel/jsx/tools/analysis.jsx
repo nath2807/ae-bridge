@@ -291,36 +291,11 @@
                             targetFile.parent.create();
                         }
 
-                        var saved = false;
-                        if (typeof compToRender.saveFrameToPng === "function") {
-                            try {
-                                compToRender.saveFrameToPng(time, targetFile);
-                                saved = true;
-                                rendered++;
-                            } catch (eSave) {
-                                saved = false;
-                            }
+                        if (typeof compToRender.saveFrameToPng !== "function") {
+                            throw new Error("saveFrameToPng is unavailable; Render Queue fallback is disabled in v2.2.");
                         }
-
-                        if (!saved && app.project.renderQueue) {
-                            var rqItem = app.project.renderQueue.items.add(compToRender);
-                            try {
-                                rqItem.timeSpanStart = time;
-                                rqItem.timeSpanDuration = compToRender.frameDuration || (1.0 / 30.0);
-                                var om = rqItem.outputModule(1);
-                                for (var t = 0; t < om.templates.length; t++) {
-                                    if (/png/i.test(om.templates[t])) {
-                                        try { om.applyTemplate(om.templates[t]); } catch (eT) {}
-                                        break;
-                                    }
-                                }
-                                om.file = targetFile;
-                                app.project.renderQueue.render();
-                                rendered++;
-                            } finally {
-                                try { rqItem.remove(); } catch (eR) {}
-                            }
-                        }
+                        compToRender.saveFrameToPng(time, targetFile);
+                        rendered++;
                     }
                 }
             } finally {

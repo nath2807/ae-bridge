@@ -6,6 +6,10 @@ import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import sharp from "sharp";
 import { callAE } from "../bridge.js";
 import { compRefSchema, layerRefSchema, toolSuccess, toolError } from "./schemas.js";
+import {
+  normalizeCapturedFrameToDisplaySrgb,
+  type CaptureColorSettings
+} from "../utils/colorDisplay.js";
 
 // Check sharp availability safely
 let isSharpAvailable = true;
@@ -105,19 +109,26 @@ export function registerPreviewTools(server: McpServer): void {
           time: number;
           width: number;
           height: number;
+          resolutionFactor?: [number, number];
+          colorSettings?: CaptureColorSettings;
           outputPath: string;
           method: string;
         };
 
         await waitForStableFile(outputPath);
 
-        let imgBuffer = await fs.promises.readFile(outputPath);
+        let imgBuffer: Buffer = await fs.promises.readFile(outputPath);
         let previewWidth = aeResult.width;
         let previewHeight = aeResult.height;
         let sharpWarning: string | null = null;
+        let colorTransform: unknown = null;
 
         if (isSharpAvailable) {
           try {
+            const normalized = await normalizeCapturedFrameToDisplaySrgb(imgBuffer, aeResult.colorSettings);
+            imgBuffer = normalized.buffer;
+            colorTransform = normalized.appliedTransform;
+
             const meta = await sharp(imgBuffer).metadata();
             if (meta.width && meta.width > params.maxWidth) {
               imgBuffer = await sharp(imgBuffer)
@@ -129,7 +140,7 @@ export function registerPreviewTools(server: McpServer): void {
               previewHeight = newMeta.height ?? previewHeight;
             }
           } catch (sharpErr) {
-            sharpWarning = `Sharp resizing failed: ${(sharpErr as Error).message}`;
+            sharpWarning = `Sharp processing failed: ${(sharpErr as Error).message}`;
           }
         } else {
           sharpWarning = "sharp is not available; returning original resolution frame without resizing.";
@@ -144,6 +155,9 @@ export function registerPreviewTools(server: McpServer): void {
           previewWidth,
           previewHeight,
           captureMethod: aeResult.method,
+          ...(aeResult.resolutionFactor ? { resolutionFactor: aeResult.resolutionFactor } : {}),
+          ...(aeResult.colorSettings ? { colorSettings: aeResult.colorSettings } : {}),
+          ...(colorTransform ? { colorTransform } : {}),
           ...(sharpWarning ? { warning: sharpWarning } : {})
         };
 
@@ -218,14 +232,17 @@ export function registerPreviewTools(server: McpServer): void {
           const randId = Math.random().toString(36).slice(2, 9);
           const outPath = path.join(previewDir, `sheet_${comp.id}_${Date.now()}_${randId}.png`).replace(/\\/g, "/");
 
-          await callAE("ae_preview_frame", {
+          const frameCap = (await callAE("ae_preview_frame", {
             compRef: { compId: comp.id },
             time: t,
             outputPath: outPath
-          });
+          })) as { colorSettings?: CaptureColorSettings };
 
           await waitForStableFile(outPath);
-          const buf = await fs.promises.readFile(outPath);
+          const rawBuf = await fs.promises.readFile(outPath);
+          const buf = isSharpAvailable
+            ? (await normalizeCapturedFrameToDisplaySrgb(rawBuf, frameCap?.colorSettings)).buffer
+            : rawBuf;
           frameBuffers.push({ time: t, buffer: buf });
         }
 
@@ -387,7 +404,7 @@ export function registerPreviewTools(server: McpServer): void {
 
         await waitForStableFile(outputPath);
 
-        let imgBuffer = await fs.promises.readFile(outputPath);
+        let imgBuffer: Buffer = await fs.promises.readFile(outputPath);
         let previewWidth = aeResult.width;
         let previewHeight = aeResult.height;
 

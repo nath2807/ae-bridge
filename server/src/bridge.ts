@@ -8,11 +8,20 @@ import { randomUUID } from "node:crypto";
 import { getAeBridgeHome, VERSION } from "./utils/paths.js";
 import { logger } from "./utils/logger.js";
 import { BridgeError } from "./utils/errors.js";
+import {
+  decidePendingApproval,
+  listPendingApprovals,
+  onRenderApprovalEvent,
+  resolveRenderConsentMode,
+  type RenderConsentMode
+} from "./safety/renderConsent.js";
 
 export const PROTOCOL_VERSION = 2;
 export const SERVER_CAPABILITIES = [
   "priorityQueue",
   "heartbeat",
+  "busyHeartbeat",
+  "renderApproval",
   "structuredErrors",
   "progress",
   "cancel"
@@ -25,6 +34,8 @@ export interface CallOptions {
   timeoutMs?: number;
   onProgress?: (percent: number, message?: string) => void;
   signal?: AbortSignal;
+  /** Optional busy fail-fast threshold in ms; defaults to AE_BRIDGE_BUSY_THRESHOLD_MS (15000ms). */
+  failIfBusyMs?: number;
 }
 
 interface QueueItem {
@@ -44,6 +55,7 @@ interface ActiveCall {
   item: QueueItem;
   socket: WebSocket;
   timer: NodeJS.Timeout;
+  startedAt: number;
 }
 
 interface AeMessage {
@@ -63,6 +75,11 @@ interface AeMessage {
   timestamp?: number;
   progress?: number;
   progressMessage?: string;
+  aeBusy?: boolean;
+  activeMethod?: string;
+  busyForMs?: number;
+  approvalId?: string;
+  decision?: "approved" | "denied";
 }
 
 let wss: WebSocketServer | null = null;
@@ -79,6 +96,25 @@ let roundTripLatencyMs: number | null = null;
 let serverStartTime = Date.now();
 let cachedAeVersion: string | null = null;
 let cachedActiveProject: string | null = null;
+let panelReportedBusy = false;
+let panelReportedMethod: string | null = null;
+let panelReportedBusyMs = 0;
+let unsubscribeApprovalEvents: (() => void) | null = null;
+
+export function hasPanelCapability(capability: string): boolean {
+  if (!activeClient || activeClient.readyState !== WebSocket.OPEN) return false;
+  return panelCapabilities.includes(capability);
+}
+
+export function broadcastPanelEvent(type: string, data: Record<string, unknown> = {}): boolean {
+  if (!activeClient || activeClient.readyState !== WebSocket.OPEN) return false;
+  try {
+    activeClient.send(JSON.stringify({ type, ...data }));
+    return true;
+  } catch {
+    return false;
+  }
+}
 
 let customCallDispatcher: ((method: string, params: object, options?: any) => Promise<unknown>) | null = null;
 
@@ -189,7 +225,8 @@ function processQueue(): void {
   activeExecution = {
     item: nextItem,
     socket,
-    timer
+    timer,
+    startedAt: Date.now()
   };
 
   const requestPayload = JSON.stringify({
@@ -262,6 +299,17 @@ export function startBridge(customPort?: number): Promise<void> {
   const host = "127.0.0.1";
   const expectedToken = getOrCreateAuthToken();
   serverStartTime = Date.now();
+
+  if (unsubscribeApprovalEvents) {
+    unsubscribeApprovalEvents();
+  }
+  unsubscribeApprovalEvents = onRenderApprovalEvent((event, approval) => {
+    broadcastPanelEvent("render_approval_event", {
+      event,
+      approval,
+      pendingApprovals: listPendingApprovals().filter((a) => a.status === "pending")
+    });
+  });
 
   return new Promise((resolve, reject) => {
     wss = new WebSocketServer({
@@ -416,6 +464,13 @@ export function startBridge(customPort?: number): Promise<void> {
                   serverVersion: VERSION,
                   capabilities: SERVER_CAPABILITIES
                 }));
+                const pending = listPendingApprovals().filter((a) => a.status === "pending");
+                if (pending.length > 0) {
+                  ws.send(JSON.stringify({
+                    type: "render_approval_sync",
+                    pendingApprovals: pending
+                  }));
+                }
               } catch {}
               logger.info(`After Effects panel authenticated successfully (panel v${panelVersion}, protocol v${panelProtocolVersion})`);
 
@@ -432,11 +487,16 @@ export function startBridge(customPort?: number): Promise<void> {
             }
           }
 
-          // 2. Heartbeat Ping / Pong Handling
+          // 2. Heartbeat Ping / Pong Handling (with busy telemetry)
           if (payload.type === "heartbeat_pong") {
             lastHeartbeatPong = Date.now();
             if (payload.timestamp) {
               roundTripLatencyMs = Math.max(0, Date.now() - payload.timestamp);
+            }
+            if (typeof payload.aeBusy === "boolean") {
+              panelReportedBusy = payload.aeBusy;
+              panelReportedMethod = payload.activeMethod || null;
+              panelReportedBusyMs = typeof payload.busyForMs === "number" ? payload.busyForMs : 0;
             }
             return;
           }
@@ -448,6 +508,30 @@ export function startBridge(customPort?: number): Promise<void> {
                 timestamp: payload.timestamp || Date.now()
               }));
             } catch {}
+            return;
+          }
+
+          // 2b. Human Render Approval Decision from CEP Panel
+          if (payload.type === "render_approval_decision" && payload.approvalId) {
+            const dec = payload.decision === "approved" ? "approved" : "denied";
+            try {
+              const updated = decidePendingApproval(payload.approvalId, dec, "panel_user");
+              ws.send(JSON.stringify({
+                type: "render_approval_ack",
+                ok: true,
+                approval: updated,
+                pendingApprovals: listPendingApprovals().filter((a) => a.status === "pending")
+              }));
+            } catch (decErr) {
+              try {
+                ws.send(JSON.stringify({
+                  type: "render_approval_ack",
+                  ok: false,
+                  approvalId: payload.approvalId,
+                  error: (decErr as Error).message
+                }));
+              } catch {}
+            }
             return;
           }
 
@@ -562,6 +646,35 @@ export async function callAE(
     return customCallDispatcher(method, params, { timeoutMs, priority, onProgress });
   }
 
+  // Busy fail-fast guard: if AE has been stuck inside a single long-running call beyond threshold,
+  // return AE_BUSY immediately instead of piling up commands and hanging the session.
+  const envBusyThreshold = Number(process.env.AE_BRIDGE_BUSY_THRESHOLD_MS || 15000);
+  const busyThresholdMs =
+    typeof optionsOrTimeout === "object" && optionsOrTimeout.failIfBusyMs !== undefined
+      ? optionsOrTimeout.failIfBusyMs
+      : extraOptions?.failIfBusyMs !== undefined
+        ? extraOptions.failIfBusyMs
+        : Number.isFinite(envBusyThreshold) && envBusyThreshold > 0
+          ? envBusyThreshold
+          : 15000;
+
+  if (priority !== "system") {
+    if (activeExecution) {
+      const elapsed = Date.now() - activeExecution.startedAt;
+      if (elapsed >= busyThresholdMs) {
+        throw new BridgeError(
+          `AE_BUSY: After Effects has been busy executing '${activeExecution.item.method}' for ${elapsed}ms. Wait for it to finish or cancel before dispatching '${method}'.`,
+          { errorName: "AE_BUSY" }
+        );
+      }
+    } else if (panelReportedBusy && panelReportedBusyMs >= busyThresholdMs) {
+      throw new BridgeError(
+        `AE_BUSY: After Effects panel reports busy (${panelReportedMethod || "ExtendScript"}, ${panelReportedBusyMs}ms). Wait before dispatching '${method}'.`,
+        { errorName: "AE_BUSY" }
+      );
+    }
+  }
+
   const id = randomUUID();
 
   return new Promise<unknown>((resolve, reject) => {
@@ -605,6 +718,11 @@ export interface BridgeStatusReport {
   aeVersion: string | null;
   activeProject: string | null;
   queueDepth: number;
+  aeBusy: boolean;
+  activeMethod: string | null;
+  activeCallElapsedMs: number;
+  renderConsentMode: RenderConsentMode;
+  pendingApprovalsCount: number;
   uptimeSeconds: number;
   memory: {
     rssMb: number;
@@ -614,6 +732,7 @@ export interface BridgeStatusReport {
 
 export function getBridgeStatus(): BridgeStatusReport {
   const mem = process.memoryUsage();
+  const activeElapsed = activeExecution ? Date.now() - activeExecution.startedAt : panelReportedBusy ? panelReportedBusyMs : 0;
   return {
     connected: isConnected(),
     protocolVersion: panelProtocolVersion,
@@ -624,6 +743,11 @@ export function getBridgeStatus(): BridgeStatusReport {
     aeVersion: cachedAeVersion,
     activeProject: cachedActiveProject,
     queueDepth: requestQueue.length + (activeExecution ? 1 : 0),
+    aeBusy: Boolean(activeExecution || panelReportedBusy),
+    activeMethod: activeExecution ? activeExecution.item.method : panelReportedBusy ? panelReportedMethod : null,
+    activeCallElapsedMs: activeElapsed,
+    renderConsentMode: resolveRenderConsentMode(),
+    pendingApprovalsCount: listPendingApprovals().filter((a) => a.status === "pending").length,
     uptimeSeconds: Math.floor((Date.now() - serverStartTime) / 1000),
     memory: {
       rssMb: Math.round((mem.rss / (1024 * 1024)) * 100) / 100,
@@ -637,6 +761,13 @@ export function getBridgeStatus(): BridgeStatusReport {
  */
 export async function stopBridge(): Promise<void> {
   stopHeartbeat();
+  if (unsubscribeApprovalEvents) {
+    unsubscribeApprovalEvents();
+    unsubscribeApprovalEvents = null;
+  }
+  panelReportedBusy = false;
+  panelReportedMethod = null;
+  panelReportedBusyMs = 0;
 
   if (activeExecution) {
     clearTimeout(activeExecution.timer);

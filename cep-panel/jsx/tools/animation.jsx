@@ -732,6 +732,35 @@
                 prop.expressionEnabled = !!params.enabled;
             }
 
+            var exprErr = prop.expressionError || null;
+            var exprChecks = [];
+            if (params.expression !== undefined && params.expression !== null) {
+                exprChecks.push({
+                    field: "expression",
+                    expected: String(params.expression),
+                    actual: String(prop.expression || ""),
+                    reason: "Property expression did not match requested string."
+                });
+            }
+            var expectedEnabled = (params.expression !== undefined && params.expression !== null)
+                ? (String(params.expression) === "" ? false : (params.enabled !== undefined ? !!params.enabled : true))
+                : !!params.enabled;
+            exprChecks.push({
+                field: "expressionEnabled",
+                expected: expectedEnabled,
+                actual: !!prop.expressionEnabled,
+                reason: "Expression enabled state differed from requested state (AE disables expressions that fail compilation)."
+            });
+            if (exprErr) {
+                exprChecks.push({
+                    field: "expressionError",
+                    expected: null,
+                    actual: exprErr,
+                    passed: false,
+                    reason: "Expression failed evaluation in After Effects: " + exprErr
+                });
+            }
+
             return {
                 compId: comp.id,
                 compName: comp.name,
@@ -741,7 +770,8 @@
                 matchName: prop.matchName,
                 expression: prop.expression,
                 expressionEnabled: !!prop.expressionEnabled,
-                expressionError: prop.expressionError || null
+                expressionError: exprErr,
+                verified: buildVerificationBlock(exprChecks)
             };
         });
     }

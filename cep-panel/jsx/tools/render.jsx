@@ -262,13 +262,13 @@
 
                 return resultPayload;
             } else {
-                // Mode "ae" - synchronous in-AE render.
-                // Do NOT remove the completed RenderQueueItem synchronously right after
-                // renderQueue.render(): tearing down a DONE item inside the same script
-                // frame can trigger AE internal structure inconsistency (seq) (25 :: 8).
-                app.project.renderQueue.render();
+                // v2.2: Synchronous app.project.renderQueue.render() is removed so AE and the
+                // bridge can never freeze. Clean up the temporary RenderQueueItem cleanly.
+                try { rqItem.remove(); } catch (eRemBlock) {}
                 rqItem = null;
-                return resultPayload;
+                throw new Error(
+                    "Synchronous in-AE renderQueue.render() is disabled in v2.2 because it blocks After Effects and hangs the bridge. Use mode='aerender' (non-blocking background render) or mode='ame'."
+                );
             }
         } catch (errRender) {
             if (rqItem) {
@@ -701,7 +701,41 @@
             };
         }
 
-        throw new Error("Unsupported action '" + action + "' for ae_manage_render_queue. Expected one of: setQueued, applyTemplates, remove, clear, stop, pause, queueInAME.");
+        if (action === "cleanupOrphans") {
+            var cleaned = [];
+            app.beginUndoGroup("AE Bridge: ae_manage_render_queue cleanupOrphans");
+            try {
+                for (var co = rq.numItems; co >= 1; co--) {
+                    var coItem = getRQItem(rq, co);
+                    var coStatus = mapRQItemStatus(coItem.status);
+                    if (
+                        coStatus === "NEEDS_OUTPUT" ||
+                        coStatus === "UNQUEUED" ||
+                        coStatus === "USER_STOPPED" ||
+                        coStatus === "ERR_STOPPED" ||
+                        coStatus === "DONE"
+                    ) {
+                        cleaned.push({
+                            index: co,
+                            compName: coItem.comp ? coItem.comp.name : null,
+                            compId: coItem.comp ? coItem.comp.id : null,
+                            status: coStatus
+                        });
+                        coItem.remove();
+                    }
+                }
+            } finally {
+                app.endUndoGroup();
+            }
+            return {
+                action: "cleanupOrphans",
+                cleanedCount: cleaned.length,
+                cleaned: cleaned,
+                remainingItems: rq.numItems || 0
+            };
+        }
+
+        throw new Error("Unsupported action '" + action + "' for ae_manage_render_queue. Expected one of: setQueued, applyTemplates, remove, clear, cleanupOrphans, stop, pause, queueInAME.");
     }
 
     // 5. ae_save_output_template

@@ -1158,11 +1158,12 @@ describe("Phase 2 Effects: ae_apply_preset, ae_update_effect, and PropertyValueT
         property: "Displacement Map Layer",
         value: 0
       });
-      expect(setLayerNone).toEqual({
+      expect(setLayerNone).toMatchObject({
         effectName: "Displacement Map",
         propertyName: "Displacement Map Layer",
         value: 0,
-        valueType: "LAYER_INDEX"
+        valueType: "LAYER_INDEX",
+        verified: { ok: true, checked: 1, mismatches: [] }
       });
 
       // LAYER_INDEX: set to 1 (1-based layer index) via ae_set_property
@@ -1235,11 +1236,12 @@ describe("Phase 2 Effects: ae_apply_preset, ae_update_effect, and PropertyValueT
         property: "Path Mask",
         value: 2
       });
-      expect(setMask2).toEqual({
+      expect(setMask2).toMatchObject({
         effectName: "Displacement Map",
         propertyName: "Path Mask",
         value: 2,
-        valueType: "MASK_INDEX"
+        valueType: "MASK_INDEX",
+        verified: { ok: true, checked: 1, mismatches: [] }
       });
 
       const setMask0 = env.handlers.ae_set_effect_property({

@@ -951,6 +951,197 @@
         return lines.join("\n");
     }
 
+    // 5. ae_audit_comp (read-only DOM snapshot collector — renders ZERO frames)
+    function auditCompSnapshot(params) {
+        var comp = findComp(params ? params.compRef : null);
+        var resFactor = [1, 1];
+        try {
+            if (comp.resolutionFactor && comp.resolutionFactor.length >= 2) {
+                resFactor = [Number(comp.resolutionFactor[0]), Number(comp.resolutionFactor[1])];
+            }
+        } catch (eRes) {}
+
+        var sampleTimes = [];
+        if (params && params.checkTimes instanceof Array && params.checkTimes.length > 0) {
+            for (var st = 0; st < params.checkTimes.length; st++) {
+                var tv = Number(params.checkTimes[st]);
+                if (!isNaN(tv)) sampleTimes.push(Math.max(0, Math.min(comp.duration, tv)));
+            }
+        } else {
+            var dur = Math.max(0, comp.duration);
+            var fd = comp.frameDuration || (1 / 24);
+            sampleTimes = [0, dur * 0.25, dur * 0.5, dur * 0.75, Math.max(0, dur - fd)];
+        }
+
+        // First identify which layers are referenced as track mattes
+        var matteSourceIndices = {};
+        for (var m = 1; m <= comp.numLayers; m++) {
+            var ml = comp.layer(m);
+            try {
+                if (ml.hasTrackMatte) {
+                    if (ml.trackMatteLayer) {
+                        matteSourceIndices[ml.trackMatteLayer.index] = true;
+                    } else if (m > 1) {
+                        matteSourceIndices[m - 1] = true;
+                    }
+                }
+            } catch (eTm) {}
+        }
+
+        function collectExprErrors(group, prefix, outArr) {
+            if (!group || group.numProperties === undefined) return;
+            for (var p = 1; p <= group.numProperties; p++) {
+                var child = null;
+                try { child = group.property(p); } catch (eC) { continue; }
+                if (!child) continue;
+                var seg = prefix ? (prefix + " > " + child.name) : child.name;
+                if (child.propertyType === PropertyType.PROPERTY) {
+                    try {
+                        if (child.expressionError && String(child.expressionError).length > 0) {
+                            outArr.push({ path: seg, error: String(child.expressionError) });
+                        }
+                    } catch (eErr) {}
+                } else if (child.numProperties !== undefined && child.numProperties > 0) {
+                    collectExprErrors(child, seg, outArr);
+                }
+            }
+        }
+
+        var layersOut = [];
+        for (var i = 1; i <= comp.numLayers; i++) {
+            var layer = comp.layer(i);
+            var lType = getLayerType(layer);
+            var opacities = [];
+            try {
+                var opProp = layer.property("ADBE Transform Group").property("ADBE Opacity");
+                if (opProp) {
+                    for (var s = 0; s < sampleTimes.length; s++) {
+                        opacities.push(Number(opProp.valueAtTime(sampleTimes[s], false)));
+                    }
+                }
+            } catch (eOp) {}
+
+            var hasMasks = false;
+            try {
+                var mp = layer.property("ADBE Mask Parade");
+                if (mp && mp.numProperties > 0) hasMasks = true;
+            } catch (eMk) {}
+
+            var footageMissing = false;
+            var footagePath = null;
+            var opaqueFootage = false;
+            try {
+                if (layer.source && layer.source instanceof FootageItem) {
+                    footageMissing = !!layer.source.footageMissing;
+                    if (layer.source.file) footagePath = cleanPath(layer.source.file.fsName);
+                    if (layer.source.mainSource) {
+                        if (layer.source.mainSource instanceof SolidSource) {
+                            opaqueFootage = true;
+                        } else if (layer.source.mainSource.alphaMode === AlphaMode.IGNORE) {
+                            opaqueFootage = true;
+                        } else if (layer.source.mainSource.hasAlpha === false) {
+                            opaqueFootage = true;
+                        }
+                    }
+                }
+            } catch (eFt) {}
+
+            var tmType = "NONE";
+            var tmIdx = null;
+            try {
+                if (layer.hasTrackMatte) {
+                    tmType = String(layer.trackMatteType || "MATTE");
+                    if (layer.trackMatteLayer) {
+                        tmIdx = layer.trackMatteLayer.index;
+                    } else if (layer.index > 1) {
+                        tmIdx = layer.index - 1;
+                    }
+                }
+            } catch (eTm2) {}
+
+            var effectsOut = [];
+            try {
+                var fxParade = layer.property("ADBE Effect Parade");
+                if (fxParade && fxParade.numProperties > 0) {
+                    for (var f = 1; f <= fxParade.numProperties; f++) {
+                        var fx = fxParade.property(f);
+                        if (!fx) continue;
+                        var layerInputs = [];
+                        var blurRadius = null;
+                        var glowBasedOn = null;
+                        for (var ep = 1; ep <= fx.numProperties; ep++) {
+                            var eProp = null;
+                            try { eProp = fx.property(ep); } catch (eEp) { continue; }
+                            if (!eProp || eProp.propertyType !== PropertyType.PROPERTY) continue;
+                            try {
+                                if (typeof PropertyValueType !== "undefined" && eProp.propertyValueType === PropertyValueType.LAYER_INDEX) {
+                                    layerInputs.push({
+                                        name: eProp.name,
+                                        matchName: eProp.matchName,
+                                        value: Number(eProp.value)
+                                    });
+                                }
+                                if (fx.matchName === "ADBE Camera Lens Blur" && eProp.matchName === "ADBE Camera Lens Blur-0001") {
+                                    blurRadius = Number(eProp.value);
+                                }
+                                if (fx.matchName === "ADBE Glo2" && eProp.matchName === "ADBE Glo2-0001") {
+                                    glowBasedOn = Number(eProp.value);
+                                }
+                            } catch (eVal) {}
+                        }
+                        effectsOut.push({
+                            index: f,
+                            name: fx.name,
+                            matchName: fx.matchName,
+                            enabled: !!fx.enabled,
+                            layerInputProps: layerInputs,
+                            blurRadius: blurRadius,
+                            glowBasedOn: glowBasedOn
+                        });
+                    }
+                }
+            } catch (eFx) {}
+
+            var exprErrors = [];
+            collectExprErrors(layer, "", exprErrors);
+
+            var isGuide = false;
+            try { isGuide = !!layer.guideLayer; } catch (eG) {}
+
+            layersOut.push({
+                index: layer.index,
+                name: layer.name,
+                type: lType,
+                enabled: !!layer.enabled,
+                isTrackMatte: !!matteSourceIndices[layer.index],
+                guideLayer: isGuide,
+                inPoint: layer.inPoint,
+                outPoint: layer.outPoint,
+                opacitiesAtSampleTimes: opacities,
+                hasMasks: hasMasks,
+                opaqueFootage: opaqueFootage,
+                footageMissing: footageMissing,
+                footagePath: footagePath,
+                trackMatteType: tmType,
+                trackMatteLayerIndex: tmIdx,
+                effects: effectsOut,
+                expressionErrors: exprErrors
+            });
+        }
+
+        return {
+            compId: comp.id,
+            compName: comp.name,
+            width: comp.width,
+            height: comp.height,
+            duration: comp.duration,
+            frameRate: comp.frameRate,
+            resolutionFactor: resFactor,
+            draft3d: !!comp.draft3d,
+            layers: layersOut
+        };
+    }
+
     // Register handlers
     var h = $.global.aeBridge.handlers;
     h.ae_get_layer_bounds = getLayerBounds;
@@ -961,4 +1152,6 @@
     h.getTimelineSummary = getTimelineSummary;
     h.ae_lint_expressions = lintExpressions;
     h.lintExpressions = lintExpressions;
+    h.ae_audit_comp = auditCompSnapshot;
+    h.auditComp = auditCompSnapshot;
 })();

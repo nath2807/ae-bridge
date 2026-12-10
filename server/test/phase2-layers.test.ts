@@ -750,7 +750,7 @@ describe("Phase 2 Layers & Compositions", () => {
         matteLayerRef: { layerIndex: 4 }
       });
 
-      expect(setRes).toEqual({
+      expect(setRes).toMatchObject({
         compId: 101,
         compName: "MainComp",
         layerIndex: 2,
@@ -758,7 +758,8 @@ describe("Phase 2 Layers & Compositions", () => {
         trackMatteType: "LUMA_INVERTED",
         trackMatteLayerIndex: 4,
         trackMatteLayerName: "Distant Matte",
-        usedSelectableApi: true
+        usedSelectableApi: true,
+        verified: { ok: true, checked: 2, mismatches: [] }
       });
       expect(env.undoLog).toEqual([
         { type: "begin", name: "AE Bridge: ae_set_track_matte" },

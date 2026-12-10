@@ -1,5 +1,11 @@
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { getToolCatalog } from "./registry.js";
+import { hasPanelCapability } from "../bridge.js";
+import {
+  augmentRenderConsentSchema,
+  checkRenderConsent,
+  isPotentiallyRenderGatedTool
+} from "../safety/renderConsent.js";
 import {
   PROFILE_DEFINITIONS,
   isToolAllowedInProfile,
@@ -403,9 +409,10 @@ export const TOOL_METADATA: Record<string, ToolMetadata> = {
   ae_spot_sfx: meta("audio", false),
   ae_add_audio_effect: meta("audio", false),
 
-  // ---- qa (17 tools) ----
+  // ---- qa (18 tools) ----
   ae_get_layer_bounds: meta("qa", true),
   ae_qa_check: meta("qa", true),
+  ae_audit_comp: meta("qa", true),
   ae_timeline_summary: meta("qa", true),
   ae_lint_expressions: meta("qa", true),
   ae_compare_frames: meta("qa", true),
@@ -714,6 +721,52 @@ export function buildToolAnnotations(toolName: string): McpToolAnnotations {
   };
 }
 
+function wrapHandlerWithRenderConsent(
+  toolName: string,
+  handler: (...handlerArgs: any[]) => Promise<any> | any
+): (...handlerArgs: any[]) => Promise<any> {
+  if (!isPotentiallyRenderGatedTool(toolName)) {
+    return handler;
+  }
+  return async (params: any, extra: any) => {
+    const decision = checkRenderConsent(toolName, (params && typeof params === "object") ? params : {}, {
+      panelApprovalConnected: hasPanelCapability("renderApproval")
+    });
+    if (!decision.allowed) {
+      if (decision.kind === "awaiting_user_approval") {
+        return {
+          content: [
+            {
+              type: "text" as const,
+              text: JSON.stringify(
+                {
+                  status: "awaiting_user_approval",
+                  approvalId: decision.approval.approvalId,
+                  tool: toolName,
+                  tier: decision.tier,
+                  summary: decision.approval.summary,
+                  compName: decision.approval.compName,
+                  outputPath: decision.approval.outputPath,
+                  preset: decision.approval.preset,
+                  expiresAt: decision.approval.expiresAt,
+                  message: decision.message
+                },
+                null,
+                2
+              )
+            }
+          ]
+        };
+      }
+      return {
+        content: [{ type: "text" as const, text: decision.error }],
+        isError: true
+      };
+    }
+    return handler(params, extra);
+  };
+}
+
 export function createToolSurfaceFilter(
   server: McpServer,
   surface: ResolvedToolSurface = resolveToolSurface()
@@ -726,13 +779,17 @@ export function createToolSurfaceFilter(
             return undefined;
           }
           const annotations = buildToolAnnotations(name);
-          // Inject MCP ToolAnnotations into standard McpServer.tool overloads:
-          // (name, description, paramsSchema, cb) -> (name, description, paramsSchema, annotations, cb)
+          // Inject MCP ToolAnnotations and render-consent guard into standard McpServer.tool overloads:
+          // (name, description, paramsSchema, cb) -> (name, description, paramsSchema, annotations, wrappedCb)
           if (args.length === 3 && typeof args[0] === "string" && typeof args[2] === "function") {
-            return (target.tool as any)(name, args[0], args[1], annotations, args[2]);
+            const schema = augmentRenderConsentSchema(name, args[1]);
+            const wrapped = wrapHandlerWithRenderConsent(name, args[2]);
+            return (target.tool as any)(name, args[0], schema, annotations, wrapped);
           }
           if (args.length === 2 && typeof args[0] === "string" && typeof args[1] === "function") {
-            return (target.tool as any)(name, args[0], {}, annotations, args[1]);
+            const schema = augmentRenderConsentSchema(name, {});
+            const wrapped = wrapHandlerWithRenderConsent(name, args[1]);
+            return (target.tool as any)(name, args[0], schema, annotations, wrapped);
           }
           return (target.tool as any)(name, ...args);
         };

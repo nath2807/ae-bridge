@@ -7,6 +7,10 @@ import { callAE } from "../bridge.js";
 import { compRefSchema, toolSuccess, toolError } from "./schemas.js";
 import { getPreviewDir, waitForStableFile } from "./preview.js";
 import { validateAllowedPath } from "../utils/toolSafety.js";
+import {
+  evaluateCompAuditSnapshot,
+  type CompAuditSnapshot
+} from "../qa/auditComp.js";
 
 export interface CompareFrameOptions {
   pixelThreshold?: number;
@@ -498,6 +502,40 @@ export function registerQaTools(server: McpServer): void {
             // Ignore cleanup errors on temp preview files
           }
         }
+      }
+    }
+  );
+
+  // 6. ae_audit_comp (read-only DOM linter — renders ZERO frames)
+  server.tool(
+    "ae_audit_comp",
+    "Read-only composition linter that renders ZERO frames. Detects silent misconfigurations: non-Full resolutionFactor, Draft 3D, unlinked layer-input effects (Camera Lens Blur, Displacement Map, Set Matte, Compound Blur), alpha-keyed Glow on opaque footage, broken track mattes, disabled/zero-opacity/trimmed layers, missing footage, and expression errors with suggested one-call fixes.",
+    {
+      compRef: compRefSchema.optional(),
+      expectFinalQuality: z
+        .boolean()
+        .optional()
+        .default(true)
+        .describe("Flag non-Full comp resolution or Draft 3D mode (default true)"),
+      checkTimes: z
+        .array(z.number().min(0))
+        .optional()
+        .describe("Optional key timestamps (seconds) to sample layer opacity against; defaults to 5 evenly spaced times")
+    },
+    async (params) => {
+      try {
+        const snapshot = (await callAE("ae_audit_comp", {
+          compRef: params.compRef,
+          checkTimes: params.checkTimes
+        })) as CompAuditSnapshot;
+
+        const report = evaluateCompAuditSnapshot({
+          ...snapshot,
+          expectFinalQuality: params.expectFinalQuality !== false
+        });
+        return toolSuccess(report);
+      } catch (err) {
+        return toolError(err);
       }
     }
   );

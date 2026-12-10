@@ -112,6 +112,7 @@
                 throw new Error("Failed to add effect '" + effectIdentifier + "'.");
             }
 
+            var verifyChecks = [];
             if (params.properties && typeof params.properties === "object") {
                 for (var pName in params.properties) {
                     if (params.properties.hasOwnProperty(pName)) {
@@ -136,6 +137,27 @@
                         if (targetProp && targetProp.propertyType === PropertyType.PROPERTY) {
                             var coercedVal = coerceAndValidatePropertyValue(targetProp, pVal, comp, layer);
                             targetProp.setValue(coercedVal);
+                            var readBack = readPropertyValueSafe(targetProp);
+                            if (!readBack.unreadable) {
+                                var reason = "Value read back differed from requested value (possibly clamped or rejected by AE).";
+                                if (readBack.valueType === "LAYER_INDEX" && Number(coercedVal) > 0 && Number(readBack.value) === 0) {
+                                    reason = "Layer reference dropdown remained unlinked (0 / None) after assignment.";
+                                }
+                                verifyChecks.push({
+                                    field: targetProp.name,
+                                    expected: coercedVal,
+                                    actual: readBack.value,
+                                    reason: reason
+                                });
+                            }
+                        } else {
+                            verifyChecks.push({
+                                field: pName,
+                                expected: pVal,
+                                actual: null,
+                                passed: false,
+                                reason: "Property '" + pName + "' not found or not writable on effect '" + fx.name + "'."
+                            });
                         }
                     }
                 }
@@ -155,7 +177,8 @@
                 index: fx.propertyIndex,
                 name: fx.name,
                 matchName: fx.matchName,
-                properties: propNames
+                properties: propNames,
+                verified: buildVerificationBlock(verifyChecks)
             };
         });
     }
@@ -211,12 +234,26 @@
             targetProp.setValue(val);
 
             var readInfo = readPropertyValueSafe(targetProp);
+            var verifyChecks = [];
+            if (!readInfo.unreadable) {
+                var propReason = "Effect property read-back differed from requested value (possibly clamped by bit depth or rejected by AE).";
+                if (readInfo.valueType === "LAYER_INDEX" && Number(val) > 0 && Number(readInfo.value) === 0) {
+                    propReason = "Layer reference dropdown remained unlinked (0 / None) after setValue.";
+                }
+                verifyChecks.push({
+                    field: targetProp.name,
+                    expected: val,
+                    actual: readInfo.value,
+                    reason: propReason
+                });
+            }
 
             return {
                 effectName: fx.name,
                 propertyName: targetProp.name,
                 value: readInfo.value,
-                valueType: readInfo.valueType
+                valueType: readInfo.valueType,
+                verified: buildVerificationBlock(verifyChecks)
             };
         });
     }

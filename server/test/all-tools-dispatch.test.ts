@@ -247,6 +247,7 @@ describe("Exhaustive Mocked Dispatcher Suite for Every Registered MCP Tool", () 
   const originalAeBridgeHome = process.env.AE_BRIDGE_HOME;
   const originalAllowRaw = process.env.AE_BRIDGE_ALLOW_RAW_SCRIPTS;
   const originalToolsets = process.env.AE_BRIDGE_TOOLSETS;
+  const originalRenderConsent = process.env.AE_BRIDGE_RENDER_CONSENT;
   let homedirSpy: ReturnType<typeof vi.spyOn>;
   let httpsGetSpy: ReturnType<typeof vi.spyOn>;
 
@@ -445,11 +446,29 @@ describe("Exhaustive Mocked Dispatcher Suite for Every Registered MCP Tool", () 
         };
       }
 
+      if (method === "ae_audit_comp") {
+        return {
+          compId: 1,
+          compName: "MockComp",
+          width: 1920,
+          height: 1080,
+          duration: 10,
+          frameRate: 24,
+          resolutionFactor: [1, 1],
+          draft3d: false,
+          layers: []
+        };
+      }
+
       return { ok: true, method, receivedKeys: Object.keys(p) };
     });
 
+    // Disable render-consent gate strictly inside the exhaustive mocked fixture dispatcher
+    // (real consent enforcement is tested exhaustively in test/v22-consent-qa-reliability.test.ts)
+    process.env.AE_BRIDGE_RENDER_CONSENT = "off";
+
     // Register every tool on a real McpServer exposed over InMemoryTransport
-    server = new McpServer({ name: "ae-bridge-all-dispatch-test", version: "2.1.0" });
+    server = new McpServer({ name: "ae-bridge-all-dispatch-test", version: "2.2.0" });
     const surface = resolveToolSurface({ AE_BRIDGE_TOOLSETS: "all" });
     const filtered = createToolSurfaceFilter(server, surface);
     for (const mod of TOOL_MODULES) {
@@ -482,6 +501,11 @@ describe("Exhaustive Mocked Dispatcher Suite for Every Registered MCP Tool", () 
       process.env.AE_BRIDGE_ALLOW_RAW_SCRIPTS = originalAllowRaw;
     } else {
       delete process.env.AE_BRIDGE_ALLOW_RAW_SCRIPTS;
+    }
+    if (originalRenderConsent !== undefined) {
+      process.env.AE_BRIDGE_RENDER_CONSENT = originalRenderConsent;
+    } else {
+      delete process.env.AE_BRIDGE_RENDER_CONSENT;
     }
 
     if (originalToolsets !== undefined) {

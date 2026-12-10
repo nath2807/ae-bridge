@@ -8,6 +8,7 @@ import { callAE } from "../bridge.js";
 import { compRefSchema, toolSuccess, toolError } from "./schemas.js";
 import { compileSceneGraphToLottie, type SceneGraphInput } from "../lottie/exporter.js";
 import { startRenderJob, getRenderJob, cancelRenderJob, listRenderJobs } from "../render/jobs.js";
+import { getPendingApproval, listPendingApprovals } from "../safety/renderConsent.js";
 import { validateAllowedPath, requireDestructiveConfirm } from "../utils/toolSafety.js";
 
 export const RENDER_PRESETS = [
@@ -98,7 +99,7 @@ export function registerRenderTools(server: McpServer): void {
       outputPath: z.string().optional().describe("Explicit target file path. If omitted, generates inside <Videos>/ae-bridge-renders"),
       fileName: z.string().optional().describe("Optional custom file name without directory"),
       workAreaOnly: z.boolean().optional().default(true).describe("Whether to render only the composition work area (default true)"),
-      mode: z.enum(["ae", "ame", "aerender"]).optional().default("ame").describe("Render engine: 'ame' (queues in Adobe Media Encoder, non-blocking), 'ae' (direct in-AE blocking render), or 'aerender' (background headless CLI render job)")
+      mode: z.enum(["ae", "ame", "aerender"]).optional().default("aerender").describe("Render engine: 'aerender' (default, non-blocking headless CLI background job), 'ame' (queues in Adobe Media Encoder), or 'ae' (automatically redirected to non-blocking 'aerender' in v2.2 so AE never blocks)")
     },
     async (params) => {
       try {
@@ -125,7 +126,7 @@ export function registerRenderTools(server: McpServer): void {
           }
         }
 
-        if (params.mode === "aerender") {
+        if (params.mode === "aerender" || params.mode === "ae") {
           const compInfo = (await callAE("getComp", { compRef: params.compRef })) as { name: string };
           const job = startRenderJob({
             compName: compInfo.name,
@@ -133,6 +134,7 @@ export function registerRenderTools(server: McpServer): void {
             preset: params.preset
           });
 
+          const redirected = params.mode === "ae";
           return toolSuccess({
             jobId: job.id,
             status: job.status,
@@ -140,12 +142,12 @@ export function registerRenderTools(server: McpServer): void {
             outputPath: targetPath,
             preset: params.preset,
             mode: "aerender",
-            message: "aerender background job started. Monitor progress with ae_render_job_status."
+            ...(redirected ? { redirectedFromBlockingMode: true } : {}),
+            message: redirected
+              ? "Synchronous in-AE rendering is disabled in v2.2 to prevent blocking the bridge; started a non-blocking background aerender job instead. Monitor progress with ae_render_job_status."
+              : "aerender background job started. Monitor progress with ae_render_job_status."
           });
         }
-
-        // In-AE rendering can take a long time; allow up to 2 hours
-        const timeoutMs = params.mode === "ae" ? 2 * 60 * 60 * 1000 : 60000;
 
         const result = await callAE(
           "ae_render",
@@ -157,7 +159,7 @@ export function registerRenderTools(server: McpServer): void {
             mode: params.mode
           },
           {
-            timeoutMs,
+            timeoutMs: 60000,
             priority: "batch"
           }
         );
@@ -220,7 +222,7 @@ export function registerRenderTools(server: McpServer): void {
           fileName: z.string().optional().describe("Optional output file name")
         })
       ).min(1).describe("List of render queue items"),
-      mode: z.enum(["ae", "ame"]).optional().default("ame").describe("Render engine ('ame' recommended for batches)")
+      mode: z.enum(["aerender", "ame", "ae"]).optional().default("aerender").describe("Render engine ('aerender' default non-blocking background jobs, 'ame' queues in Adobe Media Encoder; 'ae' redirects to 'aerender' in v2.2)")
     },
     async (params) => {
       try {
@@ -236,6 +238,7 @@ export function registerRenderTools(server: McpServer): void {
 
         const renderDir = getDefaultRenderDir();
         const results: unknown[] = [];
+        const useAerender = params.mode === "aerender" || params.mode === "ae";
 
         for (const item of params.items) {
           const compInfo = (await callAE("getComp", { compRef: item.compRef })) as { name: string };
@@ -247,25 +250,41 @@ export function registerRenderTools(server: McpServer): void {
             targetPath = enforceAllowedPathIfConfigured(targetPath);
           }
 
-          const timeoutMs = params.mode === "ae" ? 2 * 60 * 60 * 1000 : 60000;
-
-          const res = await callAE(
-            "ae_render",
-            {
-              compRef: item.compRef,
-              preset: item.preset,
+          if (useAerender) {
+            const job = startRenderJob({
+              compName: compInfo.name,
               outputPath: targetPath,
-              mode: params.mode,
-              workAreaOnly: true
-            },
-            timeoutMs
-          );
-          results.push(res);
+              preset: item.preset
+            });
+            results.push({
+              jobId: job.id,
+              status: job.status,
+              compName: compInfo.name,
+              outputPath: targetPath,
+              preset: item.preset,
+              mode: "aerender",
+              ...(params.mode === "ae" ? { redirectedFromBlockingMode: true } : {})
+            });
+          } else {
+            const res = await callAE(
+              "ae_render",
+              {
+                compRef: item.compRef,
+                preset: item.preset,
+                outputPath: targetPath,
+                mode: params.mode,
+                workAreaOnly: true
+              },
+              60000
+            );
+            results.push(res);
+          }
         }
 
         return toolSuccess({
           batchCount: results.length,
-          mode: params.mode,
+          mode: useAerender ? "aerender" : params.mode,
+          ...(params.mode === "ae" ? { redirectedFromBlockingMode: true } : {}),
           items: results
         });
       } catch (err) {
@@ -342,11 +361,21 @@ export function registerRenderTools(server: McpServer): void {
   // 6. ae_render_job_status
   server.tool(
     "ae_render_job_status",
-    "Query the live status, frame progress, percent completion, elapsed time, and log output of an aerender background job.",
+    "Query the live status, frame progress, percent completion, elapsed time, and log output of an aerender background job (or a pending panel render approval 'apr_...').",
     {
-      jobId: z.string().describe("ID of the render job to query")
+      jobId: z.string().describe("ID of the render job (or panel approval ID 'apr_...') to query")
     },
     async ({ jobId }) => {
+      if (jobId.startsWith("apr_")) {
+        const approval = getPendingApproval(jobId);
+        if (!approval) {
+          return toolError(`Render approval not found: ${jobId}`);
+        }
+        return toolSuccess({
+          kind: "render_approval",
+          ...approval
+        });
+      }
       const job = getRenderJob(jobId);
       if (!job) {
         return toolError(`Render job not found: ${jobId}`);
@@ -385,7 +414,13 @@ export function registerRenderTools(server: McpServer): void {
     },
     async ({ limit, status }) => {
       const jobs = listRenderJobs(limit, status);
-      return toolSuccess({ count: jobs.length, jobs });
+      const pendingApprovals = listPendingApprovals().filter((a) => a.status === "pending");
+      return toolSuccess({
+        count: jobs.length,
+        jobs,
+        pendingApprovalsCount: pendingApprovals.length,
+        pendingApprovals
+      });
     }
   );
 
@@ -611,7 +646,7 @@ export function registerRenderTools(server: McpServer): void {
     "Manage After Effects Render Queue items and render control: toggle queued state (setQueued), apply render/output templates, outputPath, or postRenderAction (applyTemplates), remove specific items (remove, confirm=true), clear all or finished items (clear, confirm=true), stop active rendering (stop, confirm=true), pause/resume rendering (pause), or send queued items to Adobe Media Encoder (queueInAME).",
     {
       action: z
-        .enum(["setQueued", "applyTemplates", "remove", "clear", "stop", "pause", "queueInAME"])
+        .enum(["setQueued", "applyTemplates", "remove", "clear", "cleanupOrphans", "stop", "pause", "queueInAME"])
         .describe("Render Queue management action to perform"),
       itemIndex: z
         .number()
@@ -751,6 +786,10 @@ export function registerRenderTools(server: McpServer): void {
             );
             payload.confirm = true;
             payload.doneOnly = params.doneOnly ?? false;
+            break;
+          }
+
+          case "cleanupOrphans": {
             break;
           }
 

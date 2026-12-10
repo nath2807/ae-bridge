@@ -1,8 +1,13 @@
 import http from "http";
 import crypto from "crypto";
-import { callAE, getBridgeStatus, CallPriority } from "../bridge.js";
+import { callAE, getBridgeStatus, hasPanelCapability, CallPriority } from "../bridge.js";
 import { listRenderJobs, cancelRenderJob } from "../render/jobs.js";
 import { listBlenderJobs, cancelBlenderJob } from "../blender/jobs.js";
+import {
+  checkRenderConsent,
+  decidePendingApproval,
+  listPendingApprovals
+} from "../safety/renderConsent.js";
 import { logger } from "../utils/logger.js";
 
 const RAW_SCRIPT_METHODS = new Set([
@@ -88,22 +93,63 @@ export function startHttpBridge(port: number, expectedToken: string): Promise<ht
         return;
       }
 
-      // Endpoint: GET /jobs — lists active & recent aerender + Blender background jobs for CEP Panel 2.0
+      // Endpoint: GET /jobs — lists active & recent aerender + Blender background jobs + pending approvals
       if (req.method === "GET" && url.pathname === "/jobs") {
         const renderJobs = listRenderJobs();
         const blenderJobs = listBlenderJobs();
+        const pendingApprovals = listPendingApprovals().filter((a) => a.status === "pending");
         res.writeHead(200, { "Content-Type": "application/json" });
         res.end(
           JSON.stringify(
             {
               ok: true,
               renderJobs,
-              blenderJobs
+              blenderJobs,
+              pendingApprovals
             },
             null,
             2
           )
         );
+        return;
+      }
+
+      // Endpoint: GET /approvals — lists pending and recent human render approval requests
+      if (req.method === "GET" && url.pathname === "/approvals") {
+        const approvals = listPendingApprovals();
+        res.writeHead(200, { "Content-Type": "application/json" });
+        res.end(JSON.stringify({ ok: true, approvals }, null, 2));
+        return;
+      }
+
+      // Endpoint: POST /approvals/decide — approve or deny a pending render request from CEP Panel
+      if (req.method === "POST" && url.pathname === "/approvals/decide") {
+        let body = "";
+        req.on("data", (chunk) => {
+          body += chunk.toString();
+        });
+        req.on("end", () => {
+          try {
+            const payload = JSON.parse(body || "{}");
+            const { approvalId, decision } = payload;
+            if (!approvalId || typeof approvalId !== "string") {
+              res.writeHead(400, { "Content-Type": "application/json" });
+              res.end(JSON.stringify({ ok: false, error: "Missing required 'approvalId' parameter" }));
+              return;
+            }
+            if (decision !== "approved" && decision !== "denied") {
+              res.writeHead(400, { "Content-Type": "application/json" });
+              res.end(JSON.stringify({ ok: false, error: "Parameter 'decision' must be 'approved' or 'denied'" }));
+              return;
+            }
+            const updated = decidePendingApproval(approvalId, decision, "panel_user");
+            res.writeHead(200, { "Content-Type": "application/json" });
+            res.end(JSON.stringify({ ok: true, approval: updated }, null, 2));
+          } catch (err: any) {
+            res.writeHead(400, { "Content-Type": "application/json" });
+            res.end(JSON.stringify({ ok: false, error: err.message || String(err) }));
+          }
+        });
         return;
       }
 
@@ -180,6 +226,28 @@ export function startHttpBridge(port: number, expectedToken: string): Promise<ht
                   return;
                 }
               }
+            }
+
+            // Enforce render consent gate on HTTP /call as well (closes hidden-path bypasses)
+            const consent = checkRenderConsent(method, params, {
+              panelApprovalConnected: hasPanelCapability("renderApproval")
+            });
+            if (!consent.allowed) {
+              if (consent.kind === "awaiting_user_approval") {
+                res.writeHead(202, { "Content-Type": "application/json" });
+                res.end(
+                  JSON.stringify({
+                    ok: false,
+                    status: "awaiting_user_approval",
+                    approval: consent.approval,
+                    message: consent.message
+                  })
+                );
+                return;
+              }
+              res.writeHead(403, { "Content-Type": "application/json" });
+              res.end(JSON.stringify({ ok: false, error: consent.error }));
+              return;
             }
 
             const result = await callAE(method, params, {

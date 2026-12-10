@@ -1035,6 +1035,22 @@
             }
 
             var tmInfo = getTrackMatteInfo(layer);
+            var tmChecks = [
+                {
+                    field: "trackMatteType",
+                    expected: matteTypeUpper,
+                    actual: tmInfo.trackMatteType,
+                    reason: "Track matte type did not match requested value after assignment."
+                }
+            ];
+            if (matteTypeUpper !== "NONE" && hasModernApi && matteLayer) {
+                tmChecks.push({
+                    field: "trackMatteLayerIndex",
+                    expected: matteLayer.index,
+                    actual: tmInfo.trackMatteLayerIndex,
+                    reason: "Track matte source layer did not bind to the requested layer."
+                });
+            }
             return {
                 compId: comp.id,
                 compName: comp.name,
@@ -1043,7 +1059,8 @@
                 trackMatteType: tmInfo.trackMatteType,
                 trackMatteLayerIndex: tmInfo.trackMatteLayerIndex,
                 trackMatteLayerName: tmInfo.trackMatteLayerName,
-                usedSelectableApi: hasModernApi
+                usedSelectableApi: hasModernApi,
+                verified: buildVerificationBlock(tmChecks)
             };
         } finally {
             app.endUndoGroup();

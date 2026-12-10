@@ -47,6 +47,7 @@ import { registerVisionTools } from "./vision.js";
 import { registerCaptionTools } from "./captions.js";
 import { registerVaultTools } from "./vault.js";
 import { registerGuiTools } from "./gui.js";
+import { augmentRenderConsentSchema } from "../safety/renderConsent.js";
 import {
   getToolMetadata,
   TOOL_METADATA,
@@ -152,8 +153,9 @@ export function getToolCatalog(): ToolCatalogEntry[] {
         const paramList: ToolCatalogEntry["params"] = [];
 
         try {
-          if (schema && typeof schema === "object" && Object.keys(schema).length > 0) {
-            const zObj = z.object(schema);
+          const effectiveSchema = augmentRenderConsentSchema(name, schema);
+          if (effectiveSchema && typeof effectiveSchema === "object" && Object.keys(effectiveSchema).length > 0) {
+            const zObj = z.object(effectiveSchema);
             const jsonSchema = zodToJsonSchema(zObj) as any;
             const props = jsonSchema.properties || {};
             const requiredSet = new Set(jsonSchema.required || []);

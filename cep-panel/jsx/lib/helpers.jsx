@@ -547,6 +547,61 @@
         return false;
     }
 
+    /**
+     * Compare an expected written value against the actual value read back from AE DOM.
+     * Supports numbers (with tolerance), arrays (element-wise), booleans, and strings.
+     */
+    function valuesMatchWithTolerance(expected, actual, tol) {
+        var eps = (tol !== undefined && tol !== null) ? Number(tol) : 0.01;
+        if (expected === actual) return true;
+        if (typeof expected === "number" && typeof actual === "number") {
+            if (isNaN(expected) && isNaN(actual)) return true;
+            return Math.abs(expected - actual) <= eps;
+        }
+        if (typeof expected === "boolean" && typeof actual === "boolean") {
+            return expected === actual;
+        }
+        if (expected instanceof Array && actual instanceof Array) {
+            var len = Math.min(expected.length, actual.length);
+            if (expected.length === 0 && actual.length === 0) return true;
+            if (len === 0) return false;
+            for (var i = 0; i < len; i++) {
+                if (!valuesMatchWithTolerance(expected[i], actual[i], eps)) return false;
+            }
+            return true;
+        }
+        return String(expected) === String(actual);
+    }
+
+    /**
+     * Build a standardized verify-after-write result block:
+     * { ok: boolean, checked: number, mismatches: Array<{ field, expected, actual, reason }> }
+     */
+    function buildVerificationBlock(checks) {
+        var mismatches = [];
+        var list = checks || [];
+        for (var i = 0; i < list.length; i++) {
+            var c = list[i];
+            if (!c) continue;
+            var passed = (c.passed !== undefined)
+                ? !!c.passed
+                : valuesMatchWithTolerance(c.expected, c.actual, c.tolerance);
+            if (!passed) {
+                mismatches.push({
+                    field: String(c.field || "value"),
+                    expected: c.expected,
+                    actual: c.actual,
+                    reason: String(c.reason || "Read-back value differed from requested value (possibly clamped or rejected by After Effects).")
+                });
+            }
+        }
+        return {
+            ok: mismatches.length === 0,
+            checked: list.length,
+            mismatches: mismatches
+        };
+    }
+
     // Export globally for ExtendScript evaluation
     $.global.findComp = findComp;
     $.global.findLayer = findLayer;
@@ -567,6 +622,8 @@
     $.global.parseAeVersion = parseAeVersion;
     $.global.aeVersionAtLeast = aeVersionAtLeast;
     $.global.isSpatialProperty = isSpatialProperty;
+    $.global.valuesMatchWithTolerance = valuesMatchWithTolerance;
+    $.global.buildVerificationBlock = buildVerificationBlock;
 
     if ($.global.aeBridge) {
         $.global.aeBridge.findComp = findComp;
@@ -588,5 +645,7 @@
         $.global.aeBridge.parseAeVersion = parseAeVersion;
         $.global.aeBridge.aeVersionAtLeast = aeVersionAtLeast;
         $.global.aeBridge.isSpatialProperty = isSpatialProperty;
+        $.global.aeBridge.valuesMatchWithTolerance = valuesMatchWithTolerance;
+        $.global.aeBridge.buildVerificationBlock = buildVerificationBlock;
     }
 })();

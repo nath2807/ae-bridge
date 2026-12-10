@@ -132,6 +132,17 @@
                     resFactor = [Number(comp.resolutionFactor[0]), Number(comp.resolutionFactor[1])];
                 }
             } catch (e) {}
+            var compChecks = [];
+            if (params) {
+                if (params.name !== undefined) compChecks.push({ field: "name", expected: String(params.name), actual: comp.name });
+                if (params.width !== undefined) compChecks.push({ field: "width", expected: Number(params.width), actual: comp.width });
+                if (params.height !== undefined) compChecks.push({ field: "height", expected: Number(params.height), actual: comp.height });
+                if (params.duration !== undefined) compChecks.push({ field: "duration", expected: Number(params.duration), actual: comp.duration, tolerance: 0.05 });
+                if (params.frameRate !== undefined) compChecks.push({ field: "frameRate", expected: Number(params.frameRate), actual: comp.frameRate, tolerance: 0.01 });
+                if (params.draft3d !== undefined) compChecks.push({ field: "draft3d", expected: !!params.draft3d, actual: !!comp.draft3d });
+                if (params.motionBlur !== undefined) compChecks.push({ field: "motionBlur", expected: !!params.motionBlur, actual: !!comp.motionBlur });
+                if (parsedResFactor !== null) compChecks.push({ field: "resolutionFactor", expected: parsedResFactor, actual: resFactor });
+            }
             return {
                 id: comp.id,
                 name: comp.name,
@@ -148,7 +159,8 @@
                 frameBlending: !!comp.frameBlending,
                 draft3d: !!comp.draft3d,
                 resolutionFactor: resFactor,
-                numLayers: comp.numLayers
+                numLayers: comp.numLayers,
+                verified: buildVerificationBlock(compChecks)
             };
         } finally {
             app.endUndoGroup();

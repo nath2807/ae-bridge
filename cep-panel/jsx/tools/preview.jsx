@@ -5,60 +5,48 @@
         throw new Error("aeBridge not initialized before loading preview.jsx");
     }
 
+    function readProjectColorSettings() {
+        var ws = "";
+        try { ws = app.project.workingSpace || ""; } catch (eWs) {}
+        var wg = 2.2;
+        try { if (app.project.workingGamma) wg = app.project.workingGamma; } catch (eWg) {}
+        var linWs = false;
+        try { linWs = !!app.project.linearizeWorkingSpace; } catch (eLw) {}
+        var linBlend = false;
+        try { linBlend = !!app.project.linearBlending; } catch (eLb) {}
+        return {
+            bitsPerChannel: app.project.bitsPerChannel || 8,
+            workingSpace: ws || "None",
+            workingGamma: wg,
+            linearizeWorkingSpace: linWs,
+            linearBlending: linBlend,
+            aeVersion: app.version || ""
+        };
+    }
+
     function renderFrameToFile(comp, time, targetFile) {
         var cleanTarget = new File(cleanPath(targetFile.fsName || targetFile));
 
-        // Primary method: comp.saveFrameToPng
-        if (typeof comp.saveFrameToPng === "function") {
-            try {
-                comp.saveFrameToPng(time, cleanTarget);
-                return {
-                    method: "saveFrameToPng",
-                    filePath: cleanPath(cleanTarget.fsName)
-                };
-            } catch (eSave) {
-                // Fall through to Render Queue fallback
-            }
+        // v2.2: Capture strictly via comp.saveFrameToPng with NO Render Queue fallback.
+        // Silent Render Queue fallback is forbidden because it blocks AE and triggers unconsented renders.
+        if (typeof comp.saveFrameToPng !== "function") {
+            throw new Error(
+                "comp.saveFrameToPng is unavailable in this After Effects version. Silent Render Queue fallback is disabled in v2.2."
+            );
         }
 
-        // Fallback: Render Queue single-frame export
-        if (!app.project.renderQueue) {
-            throw new Error("Render queue not accessible for frame fallback.");
-        }
-
-        var rqItem = app.project.renderQueue.items.add(comp);
         try {
-            rqItem.timeSpanStart = Math.max(0, Math.min(comp.duration - comp.frameDuration, time));
-            rqItem.timeSpanDuration = comp.frameDuration;
-
-            var om = rqItem.outputModule(1);
-            var templates = om.templates;
-            var pngTemplate = null;
-
-            for (var t = 0; t < templates.length; t++) {
-                if (/png/i.test(templates[t])) {
-                    pngTemplate = templates[t];
-                    break;
-                }
-            }
-
-            if (pngTemplate) {
-                try {
-                    om.applyTemplate(pngTemplate);
-                } catch (eTemp) {}
-            }
-
-            om.file = cleanTarget;
-            app.project.renderQueue.render();
-
+            comp.saveFrameToPng(time, cleanTarget);
             return {
-                method: "renderQueue",
+                method: "saveFrameToPng",
                 filePath: cleanPath(cleanTarget.fsName)
             };
-        } finally {
-            try {
-                rqItem.remove();
-            } catch (eRemove) {}
+        } catch (eSave) {
+            throw new Error(
+                "Frame capture via saveFrameToPng failed (" +
+                (eSave && eSave.message ? eSave.message : String(eSave)) +
+                "). Silent Render Queue fallback is disabled in v2.2."
+            );
         }
     }
 
@@ -77,6 +65,12 @@
         var targetFile = new File(cleanPath(params.outputPath));
 
         var captureResult = renderFrameToFile(comp, time, targetFile);
+        var resFactor = [1, 1];
+        try {
+            if (comp.resolutionFactor && comp.resolutionFactor.length === 2) {
+                resFactor = [comp.resolutionFactor[0], comp.resolutionFactor[1]];
+            }
+        } catch (eRes) {}
 
         return {
             compName: comp.name,
@@ -84,6 +78,8 @@
             time: time,
             width: comp.width,
             height: comp.height,
+            resolutionFactor: resFactor,
+            colorSettings: readProjectColorSettings(),
             outputPath: captureResult.filePath,
             method: captureResult.method
         };
@@ -132,6 +128,7 @@
             time: time,
             width: comp.width,
             height: comp.height,
+            colorSettings: readProjectColorSettings(),
             outputPath: captureResult.filePath,
             method: captureResult.method
         };

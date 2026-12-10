@@ -2,7 +2,7 @@
 <html>
 <head>
     <meta charset="utf-8">
-    <title>AE Bridge v2.1.0</title>
+    <title>AE Bridge v2.2.0</title>
     <style>
         :root {
             --bg: #1e1e1e;
@@ -142,6 +142,49 @@
         .btn.danger:hover {
             background: rgba(227, 72, 80, 0.16);
         }
+        .btn.approve {
+            background: var(--ok);
+            border-color: var(--ok);
+            color: #ffffff;
+            font-weight: 600;
+        }
+        .btn.approve:hover {
+            background: #248866;
+        }
+        .approval-banner {
+            display: none;
+            background: #2c2317;
+            border: 1px solid var(--warn);
+            border-radius: 5px;
+            padding: 8px 10px;
+            margin-bottom: 8px;
+        }
+        .approval-banner.visible {
+            display: block;
+        }
+        .approval-header {
+            font-size: 10.5px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.4px;
+            color: var(--warn);
+            margin-bottom: 6px;
+        }
+        .approval-item {
+            background: var(--surface-alt);
+            border: 1px solid var(--border);
+            border-radius: 4px;
+            padding: 7px 8px;
+            margin-bottom: 6px;
+        }
+        .approval-item:last-child {
+            margin-bottom: 0;
+        }
+        .approval-actions {
+            display: flex;
+            gap: 6px;
+            margin-top: 6px;
+        }
         .input {
             flex: 1;
             background: var(--surface-alt);
@@ -249,12 +292,17 @@
     <div class="header">
         <div class="brand">
             <span class="brand-title">AE Bridge</span>
-            <span class="brand-ver">v2.1.0</span>
+            <span class="brand-ver">v2.2.0</span>
         </div>
         <div class="status-pill">
             <span id="status-dot" class="status-dot"></span>
             <span id="status">Disconnected</span>
         </div>
+    </div>
+
+    <div id="approval-banner" class="approval-banner" aria-live="assertive">
+        <div class="approval-header">Render Approval Required</div>
+        <div id="approvals-list"></div>
     </div>
 
     <div class="tabs" role="tablist">

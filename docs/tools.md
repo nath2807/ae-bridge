@@ -3,8 +3,8 @@
 > Auto-generated directly from the `ae-bridge` tool registry (`server/src/tools/registry.ts` + `server/src/tools/toolsets.ts`).
 > Do not edit manually — run `npm --prefix server run docs:tools` (or `npm --prefix server run docs`) to regenerate.
 
-Complete reference for all **250 MCP tools** organized across **13 domain toolsets**:
-- **Read-Only**: 68 tools
+Complete reference for all **251 MCP tools** organized across **13 domain toolsets**:
+- **Read-Only**: 69 tools
 - **Mutating**: 163 tools
 - **Mutating (Destructive)**: 19 tools
 
@@ -32,7 +32,7 @@ Control which toolsets are exposed to MCP clients via the `AE_BRIDGE_TOOLSETS` e
 | [`3D`](#toolset-3d) | Opt-in | 25 | 2 | 23 | 0 | 3D renderers, layer extrusion, PBR materials, 3D model import, 3D primitives, cameras/rigs/DoF, lighting rigs, environment lights, and preset 3D scenes. |
 | [`render`](#toolset-render) | Yes | 23 | 6 | 15 | 2 | AME/Render Queue rendering, non-blocking headless aerender jobs, frame/GIF export, draft/final quality presets, Essential Graphics, MOGRTs, and CSV batch versioning. |
 | [`audio`](#toolset-audio) | Opt-in | 15 | 2 | 12 | 1 | Audio gain, fades, dialogue ducking, audio-to-keyframes, composition/layer markers, beat detection, and audio-reactive visualizers. |
-| [`qa`](#toolset-qa) | Yes | 17 | 14 | 3 | 0 | Automated QA diagnostics, bounding boxes, timeline summaries, preview frames/contact sheets, computer vision optical metrics, and reference palette matching. |
+| [`qa`](#toolset-qa) | Yes | 18 | 15 | 3 | 0 | Automated QA diagnostics, bounding boxes, timeline summaries, preview frames/contact sheets, computer vision optical metrics, and reference palette matching. |
 | [`blender`](#toolset-blender) | Opt-in | 17 | 5 | 11 | 1 | Headless Blender photoreal 3D rendering, SceneSpec validation, Poly Haven HDRIs, and Blender-to-AE depth/camera synchronization. |
 | [`gui`](#toolset-gui) | Opt-in | 5 | 1 | 4 | 0 | Opt-in OS-level visual window capture and DPI-aware Win32 mouse/keyboard operator strictly locked to AfterFX.exe with corner/key failsafes. |
 
@@ -81,6 +81,8 @@ LAST RESORT: run raw ExtendScript only when no dedicated ae_ tool can do the job
 | Parameter | Type | Required | Description | Default |
 |---|---|---|---|---|
 | `code` | `string` | **Yes** | ExtendScript code to execute in After Effects | - |
+| `confirm` | `boolean` | No | Required (confirm: true) after receiving explicit user consent whenever this call triggers rendering or frame capture (controlled by AE_BRIDGE_RENDER_CONSENT, default 'required'). | - |
+| `approvalId` | `string` | No | One-time panel approval token (apr_...) granted when the user clicks 'Approve Render' in the AE Bridge panel for full output renders. | - |
 
 ### `ae_bridge_status`
 
@@ -99,6 +101,8 @@ Execute multiple AE Bridge tool calls sequentially in a single round trip wrappe
 | Parameter | Type | Required | Description | Default |
 |---|---|---|---|---|
 | `calls` | `array` | **Yes** | Ordered array of tool calls to execute sequentially | - |
+| `confirm` | `boolean` | No | Required (confirm: true) after receiving explicit user consent whenever this call triggers rendering or frame capture (controlled by AE_BRIDGE_RENDER_CONSENT, default 'required'). | - |
+| `approvalId` | `string` | No | One-time panel approval token (apr_...) granted when the user clicks 'Approve Render' in the AE Bridge panel for full output renders. | - |
 
 ### `ae_search_tools`
 
@@ -613,6 +617,7 @@ Inspect footage, audio, and visual assets in the After Effects project. Returns 
 |---|---|---|---|---|
 | `itemIds` | `array` | No | Optional list of specific project item IDs to inspect | - |
 | `folderName` | `string` | No | Optional project bin/folder name to filter assets by (e.g. 'Footage', 'Audio') | - |
+| `confirm` | `boolean` | No | Required (confirm: true) after receiving explicit user consent whenever this call triggers rendering or frame capture (controlled by AE_BRIDGE_RENDER_CONSENT, default 'required'). | - |
 
 ### `ae_set_brand_kit`
 
@@ -2651,7 +2656,7 @@ List all available high-level 3D motion graphics scene presets with their design
 | [`ae_render_status`](#ae_render_status) | Read-Only | Check status of a rendered or rendering file on disk (existence, file size, growth detection, and last modified timestamp). Useful for monitoring AME renders. |
 | [`ae_batch_render`](#ae_batch_render) | Mutating | Queue multiple compositions in batch for rendering with individual preset mappings. |
 | [`ae_render_job_start`](#ae_render_job_start) | Mutating | Launch a background headless aerender CLI job without blocking After Effects or the AI session. Tracks frame-by-frame progress in $AE_BRIDGE_HOME/render_jobs.json. |
-| [`ae_render_job_status`](#ae_render_job_status) | Read-Only | Query the live status, frame progress, percent completion, elapsed time, and log output of an aerender background job. |
+| [`ae_render_job_status`](#ae_render_job_status) | Read-Only | Query the live status, frame progress, percent completion, elapsed time, and log output of an aerender background job (or a pending panel render approval 'apr_...'). |
 | [`ae_render_job_cancel`](#ae_render_job_cancel) | Mutating (Destructive) | Cancel and terminate an active aerender background process. |
 | [`ae_render_job_list`](#ae_render_job_list) | Read-Only | List all tracked background aerender jobs with their status, progress, and output paths. |
 | [`ae_export_frame`](#ae_export_frame) | Mutating | Export a high-resolution still frame as PNG or JPG to disk and return as MCP image. |
@@ -2691,7 +2696,9 @@ Render a composition via Adobe Media Encoder (mode='ame', non-blocking) or direc
 | `outputPath` | `string` | No | Explicit target file path. If omitted, generates inside <Videos>/ae-bridge-renders | - |
 | `fileName` | `string` | No | Optional custom file name without directory | - |
 | `workAreaOnly` | `boolean` | No | Whether to render only the composition work area (default true) | `true` |
-| `mode` | `"ae" \| "ame" \| "aerender"` | No | Render engine: 'ame' (queues in Adobe Media Encoder, non-blocking), 'ae' (direct in-AE blocking render), or 'aerender' (background headless CLI render job) | `ame` |
+| `mode` | `"ae" \| "ame" \| "aerender"` | No | Render engine: 'aerender' (default, non-blocking headless CLI background job), 'ame' (queues in Adobe Media Encoder), or 'ae' (automatically redirected to non-blocking 'aerender' in v2.2 so AE never blocks) | `aerender` |
+| `confirm` | `boolean` | No | Required (confirm: true) after receiving explicit user consent whenever this call triggers rendering or frame capture (controlled by AE_BRIDGE_RENDER_CONSENT, default 'required'). | - |
+| `approvalId` | `string` | No | One-time panel approval token (apr_...) granted when the user clicks 'Approve Render' in the AE Bridge panel for full output renders. | - |
 
 ### `ae_render_status`
 
@@ -2712,7 +2719,9 @@ Queue multiple compositions in batch for rendering with individual preset mappin
 | Parameter | Type | Required | Description | Default |
 |---|---|---|---|---|
 | `items` | `array` | **Yes** | List of render queue items | - |
-| `mode` | `"ae" \| "ame"` | No | Render engine ('ame' recommended for batches) | `ame` |
+| `mode` | `"aerender" \| "ame" \| "ae"` | No | Render engine ('aerender' default non-blocking background jobs, 'ame' queues in Adobe Media Encoder; 'ae' redirects to 'aerender' in v2.2) | `aerender` |
+| `confirm` | `boolean` | No | Required (confirm: true) after receiving explicit user consent whenever this call triggers rendering or frame capture (controlled by AE_BRIDGE_RENDER_CONSENT, default 'required'). | - |
+| `approvalId` | `string` | No | One-time panel approval token (apr_...) granted when the user clicks 'Approve Render' in the AE Bridge panel for full output renders. | - |
 
 ### `ae_render_job_start`
 
@@ -2731,16 +2740,18 @@ Launch a background headless aerender CLI job without blocking After Effects or 
 | `renderSettingsTemplate` | `string` | No | AE Render Settings template name (e.g. 'Best Settings') | - |
 | `startFrame` | `integer` | No | Starting frame number | - |
 | `endFrame` | `integer` | No | Ending frame number | - |
+| `confirm` | `boolean` | No | Required (confirm: true) after receiving explicit user consent whenever this call triggers rendering or frame capture (controlled by AE_BRIDGE_RENDER_CONSENT, default 'required'). | - |
+| `approvalId` | `string` | No | One-time panel approval token (apr_...) granted when the user clicks 'Approve Render' in the AE Bridge panel for full output renders. | - |
 
 ### `ae_render_job_status`
 
 **Toolset**: `render` · **Classification**: Read-Only · **Category**: Rendering & Export
 
-Query the live status, frame progress, percent completion, elapsed time, and log output of an aerender background job.
+Query the live status, frame progress, percent completion, elapsed time, and log output of an aerender background job (or a pending panel render approval 'apr_...').
 
 | Parameter | Type | Required | Description | Default |
 |---|---|---|---|---|
-| `jobId` | `string` | **Yes** | ID of the render job to query | - |
+| `jobId` | `string` | **Yes** | ID of the render job (or panel approval ID 'apr_...') to query | - |
 
 ### `ae_render_job_cancel`
 
@@ -2775,6 +2786,8 @@ Export a high-resolution still frame as PNG or JPG to disk and return as MCP ima
 | `time` | `number` | No | Time in seconds to export. Defaults to current comp playhead | - |
 | `format` | `"png" \| "jpg"` | No | Image output format: 'png' or 'jpg' | `png` |
 | `outputPath` | `string` | No | Destination file path. If omitted, saved in <Videos>/ae-bridge-renders | - |
+| `confirm` | `boolean` | No | Required (confirm: true) after receiving explicit user consent whenever this call triggers rendering or frame capture (controlled by AE_BRIDGE_RENDER_CONSENT, default 'required'). | - |
+| `approvalId` | `string` | No | One-time panel approval token (apr_...) granted when the user clicks 'Approve Render' in the AE Bridge panel for full output renders. | - |
 
 ### `ae_export_gif`
 
@@ -2788,6 +2801,8 @@ Export a sequence of frames from a composition and compile an animated GIF (or P
 | `fps` | `integer` | No | Frames per second for GIF (default 15) | `15` |
 | `width` | `integer` | No | Width in pixels for GIF (default 720) | `720` |
 | `outputPath` | `string` | No | Destination .gif path. Default <Videos>/ae-bridge-renders/<comp>.gif | - |
+| `confirm` | `boolean` | No | Required (confirm: true) after receiving explicit user consent whenever this call triggers rendering or frame capture (controlled by AE_BRIDGE_RENDER_CONSENT, default 'required'). | - |
+| `approvalId` | `string` | No | One-time panel approval token (apr_...) granted when the user clicks 'Approve Render' in the AE Bridge panel for full output renders. | - |
 
 ### `ae_list_render_queue`
 
@@ -2805,7 +2820,7 @@ Manage After Effects Render Queue items and render control: toggle queued state 
 
 | Parameter | Type | Required | Description | Default |
 |---|---|---|---|---|
-| `action` | `"setQueued" \| "applyTemplates" \| "remove" \| "clear" \| "stop" \| "pause" \| "queueInAME"` | **Yes** | Render Queue management action to perform | - |
+| `action` | `"setQueued" \| "applyTemplates" \| "remove" \| "clear" \| "cleanupOrphans" \| "stop" \| "pause" \| "queueInAME"` | **Yes** | Render Queue management action to perform | - |
 | `itemIndex` | `integer` | No | 1-based RenderQueueItem index (for setQueued, applyTemplates, or single-item remove) | - |
 | `itemIndices` | `array` | No | 1-based RenderQueueItem indices (for remove or multi-item setQueued; removed in descending order) | - |
 | `outputModuleIndex` | `integer` | No | 1-based OutputModule index for applyTemplates (default 1) | `1` |
@@ -2818,6 +2833,7 @@ Manage After Effects Render Queue items and render control: toggle queued state 
 | `paused` | `boolean` | No | For action='pause', true to pause rendering or false to resume (default true) | `true` |
 | `renderImmediately` | `boolean` | No | For action='queueInAME', whether Adobe Media Encoder starts rendering immediately (default false) | `false` |
 | `confirm` | `boolean` | No | Required (confirm: true) for destructive actions: 'remove', 'clear', and 'stop' | - |
+| `approvalId` | `string` | No | One-time panel approval token (apr_...) granted when the user clicks 'Approve Render' in the AE Bridge panel for full output renders. | - |
 
 ### `ae_save_output_template`
 
@@ -2897,6 +2913,8 @@ Export a composition packaged with Essential Graphics controls as a Motion Graph
 |---|---|---|---|---|
 | `compRef` | `object` | No | Reference to a composition (by ID or name). If omitted, the active composition is used. | - |
 | `outputPath` | `string` | No | Target .mogrt file path. Defaults to <Videos>/ae-bridge-renders/<compName>.mogrt | - |
+| `confirm` | `boolean` | No | Required (confirm: true) after receiving explicit user consent whenever this call triggers rendering or frame capture (controlled by AE_BRIDGE_RENDER_CONSENT, default 'required'). | - |
+| `approvalId` | `string` | No | One-time panel approval token (apr_...) granted when the user clicks 'Approve Render' in the AE Bridge panel for full output renders. | - |
 
 ### `ae_replace_text_batch`
 
@@ -2920,6 +2938,8 @@ Data-driven versioning: duplicate a master composition per row, apply text and c
 | `compRef` | `object` | No | Reference to a composition (by ID or name). If omitted, the active composition is used. | - |
 | `rows` | `array` | **Yes** | Data rows to generate versions for | - |
 | `render` | `object` | No | Optional rendering configuration to queue all versions | - |
+| `confirm` | `boolean` | No | Required (confirm: true) after receiving explicit user consent whenever this call triggers rendering or frame capture (controlled by AE_BRIDGE_RENDER_CONSENT, default 'required'). | - |
+| `approvalId` | `string` | No | One-time panel approval token (apr_...) granted when the user clicks 'Approve Render' in the AE Bridge panel for full output renders. | - |
 
 ### `ae_render_mogrt`
 
@@ -2931,6 +2951,8 @@ Package and export a composition containing Essential Graphics controls into a M
 |---|---|---|---|---|
 | `compRef` | `object` | No | Reference to a composition (by ID or name). If omitted, the active composition is used. | - |
 | `outputPath` | `string` | No | Destination .mogrt file path. Defaults to <Videos>/ae-bridge-renders/<compName>.mogrt | - |
+| `confirm` | `boolean` | No | Required (confirm: true) after receiving explicit user consent whenever this call triggers rendering or frame capture (controlled by AE_BRIDGE_RENDER_CONSENT, default 'required'). | - |
+| `approvalId` | `string` | No | One-time panel approval token (apr_...) granted when the user clicks 'Approve Render' in the AE Bridge panel for full output renders. | - |
 
 ### `ae_batch_csv_replace`
 
@@ -2944,6 +2966,8 @@ Data-driven video generation: parse a CSV table (string or file path), duplicate
 | `csvData` | `string` | **Yes** | Raw CSV content or local .csv file path containing data columns | - |
 | `suffixColumn` | `string` | No | Column name to use for comp name suffixing (default 'id') | `id` |
 | `render` | `object` | No | Optional rendering configuration to queue all versions | - |
+| `confirm` | `boolean` | No | Required (confirm: true) after receiving explicit user consent whenever this call triggers rendering or frame capture (controlled by AE_BRIDGE_RENDER_CONSENT, default 'required'). | - |
+| `approvalId` | `string` | No | One-time panel approval token (apr_...) granted when the user clicks 'Approve Render' in the AE Bridge panel for full output renders. | - |
 
 ### `ae_set_quality_mode`
 
@@ -3188,7 +3212,7 @@ Perform volume peak detection and rhythmic beat analysis on an audio track. Esti
 
 **QA, Preview & Vision** — Automated QA diagnostics, bounding boxes, timeline summaries, preview frames/contact sheets, computer vision optical metrics, and reference palette matching.
 
-**Default Enabled**: Yes · **Tools**: 17
+**Default Enabled**: Yes · **Tools**: 18
 
 | Tool | Classification | Description |
 |---|---|---|
@@ -3201,6 +3225,7 @@ Perform volume peak detection and rhythmic beat analysis on an audio track. Esti
 | [`ae_timeline_summary`](#ae_timeline_summary) | Read-Only | Generate a structured, human-readable timeline summary of the composition: layers in stacking order with their in/out times, layer types, 3D status, keyframed properties and ranges, active effects, and expressions. Provides a quick mental model of the entire composition. |
 | [`ae_lint_expressions`](#ae_lint_expressions) | Read-Only | Recursively walk all layer properties across a single composition or the entire project (read-only, no undo group or mutation) to audit expressions and report expression errors, enabled/disabled counts, property paths, matchNames, and expression snippets. |
 | [`ae_compare_frames`](#ae_compare_frames) | Read-Only | Compare two rendered frames pixel-by-pixel using sharp optical diff metrics (meanAbsDiff, rmse, psnr, changedPixelPercent, brightnessDelta, contrastDelta, dimensionMismatch). Compare two timestamps (timeA/timeB) of a comp, two comps (compRefA/compRefB), or two local image files (imagePathA/imagePathB validated against AE_BRIDGE_ALLOWED_DIRS). Optionally returns a diff heatmap or side-by-side image. |
+| [`ae_audit_comp`](#ae_audit_comp) | Read-Only | Read-only composition linter that renders ZERO frames. Detects silent misconfigurations: non-Full resolutionFactor, Draft 3D, unlinked layer-input effects (Camera Lens Blur, Displacement Map, Set Matte, Compound Blur), alpha-keyed Glow on opaque footage, broken track mattes, disabled/zero-opacity/trimmed layers, missing footage, and expression errors with suggested one-call fixes. |
 | [`ae_preview_clip`](#ae_preview_clip) | Read-Only | Sample a specific footage item or video asset across its full duration, producing a multi-frame contact sheet grid labeled with timestamps. |
 | [`ae_analyze_reference`](#ae_analyze_reference) | Read-Only | Analyze a reference image: extracts dominant 6-color palette via k-means clustering, computes average luminance, contrast, saturation, and warm/cool bias, recommends the closest matching built-in style, and generates a ready-to-use custom style JSON. |
 | [`ae_compare_to_reference`](#ae_compare_to_reference) | Read-Only | Create a side-by-side composite comparison between a reference image and the current composition render at a given timestamp. Returns visual comparison file for agent review. |
@@ -3221,6 +3246,7 @@ Capture and inspect a rendered frame from After Effects at a specific time (or c
 | `compRef` | `object` | No | Reference to a composition (by ID or name). If omitted, the active composition is used. | - |
 | `time` | `number` | No | Time in seconds to preview. If omitted, uses current comp playhead time | - |
 | `maxWidth` | `integer` | No | Maximum image width in pixels for the preview (default 960) | `960` |
+| `confirm` | `boolean` | No | Required (confirm: true) after receiving explicit user consent whenever this call triggers rendering or frame capture (controlled by AE_BRIDGE_RENDER_CONSENT, default 'required'). | - |
 
 ### `ae_contact_sheet`
 
@@ -3235,6 +3261,7 @@ Render multiple frames evenly across the composition (or work area) and combine 
 | `times` | `array` | No | Explicit array of sample times in seconds to capture | - |
 | `columns` | `integer` | No | Number of columns in contact sheet grid (default 3) | `3` |
 | `maxWidth` | `integer` | No | Maximum width of contact sheet grid in pixels (default 1600) | `1600` |
+| `confirm` | `boolean` | No | Required (confirm: true) after receiving explicit user consent whenever this call triggers rendering or frame capture (controlled by AE_BRIDGE_RENDER_CONSENT, default 'required'). | - |
 
 ### `ae_preview_layer_isolated`
 
@@ -3248,6 +3275,7 @@ Temporarily solo a single layer, render a preview frame, and cleanly restore all
 | `layerRef` | `object` | **Yes** | Target layer to isolate and preview | - |
 | `time` | `number` | No | Time in seconds to preview. If omitted, uses current comp playhead time | - |
 | `maxWidth` | `integer` | No | Maximum image width in pixels (default 960) | `960` |
+| `confirm` | `boolean` | No | Required (confirm: true) after receiving explicit user consent whenever this call triggers rendering or frame capture (controlled by AE_BRIDGE_RENDER_CONSENT, default 'required'). | - |
 
 ### `ae_set_preview_time`
 
@@ -3284,6 +3312,7 @@ Run an automated quality assurance inspection across a composition: checks actio
 | `expectedFps` | `number` | No | Optional expected delivery frame rate in fps (e.g. 24, 29.97, 30, 60). Flags an error if composition frameRate does not match | - |
 | `expectedResolution` | `array` | No | Optional expected delivery resolution [width, height] in pixels (e.g. [1920, 1080]). Flags an error if composition dimensions do not match | - |
 | `includePreview` | `boolean` | No | If true, captures a rendered preview frame of the composition and includes it as an MCP image payload alongside the QA report | - |
+| `confirm` | `boolean` | No | Required (confirm: true) after receiving explicit user consent whenever this call triggers rendering or frame capture (controlled by AE_BRIDGE_RENDER_CONSENT, default 'required'). | - |
 
 ### `ae_timeline_summary`
 
@@ -3327,6 +3356,19 @@ Compare two rendered frames pixel-by-pixel using sharp optical diff metrics (mea
 | `includeDiffImage` | `boolean` | No | If true, attaches a PNG diff heatmap or side-by-side composite image alongside the JSON metrics | `false` |
 | `diffImageMode` | `"diff" \| "sideBySide"` | No | Visual output mode when includeDiffImage is true: 'diff' (amplified heatmap) or 'sideBySide' (Frame A \| Frame B) | `diff` |
 | `maxWidth` | `integer` | No | Maximum width in pixels for the optional diff/side-by-side output image (default 1280) | `1280` |
+| `confirm` | `boolean` | No | Required (confirm: true) after receiving explicit user consent whenever this call triggers rendering or frame capture (controlled by AE_BRIDGE_RENDER_CONSENT, default 'required'). | - |
+
+### `ae_audit_comp`
+
+**Toolset**: `qa` · **Classification**: Read-Only · **Category**: Quality Assurance (QA)
+
+Read-only composition linter that renders ZERO frames. Detects silent misconfigurations: non-Full resolutionFactor, Draft 3D, unlinked layer-input effects (Camera Lens Blur, Displacement Map, Set Matte, Compound Blur), alpha-keyed Glow on opaque footage, broken track mattes, disabled/zero-opacity/trimmed layers, missing footage, and expression errors with suggested one-call fixes.
+
+| Parameter | Type | Required | Description | Default |
+|---|---|---|---|---|
+| `compRef` | `object` | No | Reference to a composition (by ID or name). If omitted, the active composition is used. | - |
+| `expectFinalQuality` | `boolean` | No | Flag non-Full comp resolution or Draft 3D mode (default true) | `true` |
+| `checkTimes` | `array` | No | Optional key timestamps (seconds) to sample layer opacity against; defaults to 5 evenly spaced times | - |
 
 ### `ae_preview_clip`
 
@@ -3338,6 +3380,7 @@ Sample a specific footage item or video asset across its full duration, producin
 |---|---|---|---|---|
 | `itemId` | `integer` | **Yes** | Project item ID of the video or footage asset | - |
 | `count` | `integer` | No | Number of frames to sample evenly across duration (default 6) | `6` |
+| `confirm` | `boolean` | No | Required (confirm: true) after receiving explicit user consent whenever this call triggers rendering or frame capture (controlled by AE_BRIDGE_RENDER_CONSENT, default 'required'). | - |
 
 ### `ae_analyze_reference`
 
@@ -3383,6 +3426,7 @@ Perform optical computer vision analysis on a rendered composition frame: mean b
 | `compRef` | `object` | No | Reference to a composition (by ID or name). If omitted, the active composition is used. | - |
 | `time` | `number` | No | Time in seconds to measure. If omitted, uses current comp playhead time | - |
 | `imagePath` | `string` | No | Optional path to an existing image file on disk to analyze directly | - |
+| `confirm` | `boolean` | No | Required (confirm: true) after receiving explicit user consent whenever this call triggers rendering or frame capture (controlled by AE_BRIDGE_RENDER_CONSENT, default 'required'). | - |
 
 ### `ae_measure_comp`
 
@@ -3394,6 +3438,7 @@ Evaluate temporal optical stability and dynamic range across multiple sample tim
 |---|---|---|---|---|
 | `compRef` | `object` | No | Reference to a composition (by ID or name). If omitted, the active composition is used. | - |
 | `sampleCount` | `integer` | No | Number of sample points across composition duration (default 5) | `5` |
+| `confirm` | `boolean` | No | Required (confirm: true) after receiving explicit user consent whenever this call triggers rendering or frame capture (controlled by AE_BRIDGE_RENDER_CONSENT, default 'required'). | - |
 
 ### `ae_preview_motion`
 
@@ -3412,6 +3457,8 @@ Capture a motion burst across a composition time span, analyze frame-to-frame op
 | `outputPath` | `string` | No | Optional output path for the rendered filmstrip or MP4 clip | - |
 | `fps` | `number` | No | Playback FPS when encoding an MP4 micro-clip (default 8) | `8` |
 | `includeImage` | `boolean` | No | Return the motion filmstrip inline as an MCP image payload (default true) | `true` |
+| `confirm` | `boolean` | No | Required (confirm: true) after receiving explicit user consent whenever this call triggers rendering or frame capture (controlled by AE_BRIDGE_RENDER_CONSENT, default 'required'). | - |
+| `approvalId` | `string` | No | One-time panel approval token (apr_...) granted when the user clicks 'Approve Render' in the AE Bridge panel for full output renders. | - |
 
 ### `ae_auto_expose_3d`
 
@@ -3426,6 +3473,7 @@ Closed-loop automated 3D scene exposure calibrator. Captures a frame, measures p
 | `profile` | `"darkCinematic" \| "balanced" \| "brightStudio"` | No | Target exposure profile (default 'darkCinematic') | `darkCinematic` |
 | `maxIterations` | `integer` | No | Maximum calibration iterations (default 2) | `2` |
 | `dryRun` | `boolean` | No | When true, measures exposure and computes recommended multiplier without mutating AE lights | `false` |
+| `confirm` | `boolean` | No | Required (confirm: true) after receiving explicit user consent whenever this call triggers rendering or frame capture (controlled by AE_BRIDGE_RENDER_CONSENT, default 'required'). | - |
 
 ---
 
@@ -3484,6 +3532,7 @@ Render an instant EEVEE GPU single frame preview at 960px width, returning the i
 | `spec` | `object` | **Yes** | Scene specification to preview | - |
 | `frame` | `integer` | No | Frame number to render (defaults to start frame) | - |
 | `maxWidth` | `integer` | No | Maximum preview image width in pixels (default 960) | `960` |
+| `confirm` | `boolean` | No | Required (confirm: true) after receiving explicit user consent whenever this call triggers rendering or frame capture (controlled by AE_BRIDGE_RENDER_CONSENT, default 'required'). | - |
 
 ### `blender_render`
 
@@ -3494,6 +3543,8 @@ Dispatch an asynchronous photoreal Blender 3D render job. Returns immediately wi
 | Parameter | Type | Required | Description | Default |
 |---|---|---|---|---|
 | `spec` | `object` | **Yes** | Complete SceneSpec definition | - |
+| `confirm` | `boolean` | No | Required (confirm: true) after receiving explicit user consent whenever this call triggers rendering or frame capture (controlled by AE_BRIDGE_RENDER_CONSENT, default 'required'). | - |
+| `approvalId` | `string` | No | One-time panel approval token (apr_...) granted when the user clicks 'Approve Render' in the AE Bridge panel for full output renders. | - |
 
 ### `blender_job_status`
 
@@ -3550,6 +3601,8 @@ High-level generator: Produce a photoreal 3D title card animation with studio li
 | `duration` | `number` | No | Duration in seconds (default 5s) | `5` |
 | `floor` | `boolean` | No | Whether to include infinite seamless studio cyclorama backdrop | `true` |
 | `perCharacter` | `boolean` | No | Whether to stagger drop individual characters kinetic style | `false` |
+| `confirm` | `boolean` | No | Required (confirm: true) after receiving explicit user consent whenever this call triggers rendering or frame capture (controlled by AE_BRIDGE_RENDER_CONSENT, default 'required'). | - |
+| `approvalId` | `string` | No | One-time panel approval token (apr_...) granted when the user clicks 'Approve Render' in the AE Bridge panel for full output renders. | - |
 
 ### `blender_logo_reveal`
 
@@ -3564,6 +3617,8 @@ High-level generator: Import an SVG vector logo, extrude to 3D, apply reflective
 | `lighting` | `string` | No | Studio lighting rig | `studioDramatic` |
 | `style` | `"spinSettle" \| "riseFromFloor" \| "lightSweep"` | No | Logo reveal choreography style | `spinSettle` |
 | `duration` | `number` | No | Total duration in seconds | `4` |
+| `confirm` | `boolean` | No | Required (confirm: true) after receiving explicit user consent whenever this call triggers rendering or frame capture (controlled by AE_BRIDGE_RENDER_CONSENT, default 'required'). | - |
+| `approvalId` | `string` | No | One-time panel approval token (apr_...) granted when the user clicks 'Approve Render' in the AE Bridge panel for full output renders. | - |
 
 ### `blender_product_shot`
 
@@ -3578,6 +3633,8 @@ High-level generator: Import a 3D model (.glb/.gltf/.obj/.fbx) and render an App
 | `background` | `"cyclorama" \| "transparent"` | No | Background setting | `cyclorama` |
 | `lighting` | `string` | No | Lighting setup ('productWhite', 'studioDramatic', 'darkLuxury') | `productWhite` |
 | `duration` | `number` | No | Duration in seconds | `5` |
+| `confirm` | `boolean` | No | Required (confirm: true) after receiving explicit user consent whenever this call triggers rendering or frame capture (controlled by AE_BRIDGE_RENDER_CONSENT, default 'required'). | - |
+| `approvalId` | `string` | No | One-time panel approval token (apr_...) granted when the user clicks 'Approve Render' in the AE Bridge panel for full output renders. | - |
 
 ### `blender_physics_shot`
 
@@ -3592,6 +3649,8 @@ High-level generator: Simulate dynamic physical interactions (dropAndBounce, sha
 | `modelPath` | `string` | No | Optional 3D model path to simulate | - |
 | `material` | `"chrome" \| "gold" \| "brushedAluminum" \| "glass" \| "frostedGlass" \| "glossyPlastic" \| "matteClay" \| "ceramic" \| "rubber" \| "carbonFiber" \| "holographic" \| "neonEmission" \| "liquidMetal" \| "marble"` | No | PBR material preset | `chrome` |
 | `duration` | `number` | No | Duration in seconds | `4` |
+| `confirm` | `boolean` | No | Required (confirm: true) after receiving explicit user consent whenever this call triggers rendering or frame capture (controlled by AE_BRIDGE_RENDER_CONSENT, default 'required'). | - |
+| `approvalId` | `string` | No | One-time panel approval token (apr_...) granted when the user clicks 'Approve Render' in the AE Bridge panel for full output renders. | - |
 
 ### `blender_hdri_fetch`
 

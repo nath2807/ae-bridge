@@ -10,6 +10,10 @@ import { callAE } from "../bridge.js";
 import { validateAllowedPath } from "../utils/toolSafety.js";
 import { compRefSchema, toolSuccess, toolError } from "./schemas.js";
 import { getPreviewDir, waitForStableFile } from "./preview.js";
+import {
+  normalizeCapturedFrameToDisplaySrgb,
+  type CaptureColorSettings
+} from "../utils/colorDisplay.js";
 
 const execFileAsync = promisify(execFile);
 
@@ -301,6 +305,8 @@ export function registerVisionTools(server: McpServer): void {
     async (params) => {
       try {
         let buffer: Buffer;
+        let colorSettings: CaptureColorSettings | undefined;
+        let colorTransform: unknown = undefined;
 
         if (params.imagePath && fs.existsSync(params.imagePath)) {
           buffer = await fs.promises.readFile(params.imagePath);
@@ -309,20 +315,26 @@ export function registerVisionTools(server: McpServer): void {
           const randId = Math.random().toString(36).slice(2, 9);
           const outPath = path.join(previewDir, `vision_${Date.now()}_${randId}.png`).replace(/\\/g, "/");
 
-          await callAE("ae_preview_frame", {
+          const cap = (await callAE("ae_preview_frame", {
             compRef: params.compRef,
             time: params.time,
             outputPath: outPath
-          });
+          })) as { colorSettings?: CaptureColorSettings };
+          colorSettings = cap?.colorSettings;
 
           await waitForStableFile(outPath, 5000);
-          buffer = await fs.promises.readFile(outPath);
+          const rawBuf = await fs.promises.readFile(outPath);
+          const normalized = await normalizeCapturedFrameToDisplaySrgb(rawBuf, colorSettings);
+          buffer = normalized.buffer;
+          colorTransform = normalized.appliedTransform;
         }
 
         const metrics = await analyzeFrameBuffer(buffer);
         return toolSuccess({
           time: params.time !== undefined ? params.time : "current_playhead",
           metrics,
+          ...(colorSettings ? { colorSettings } : {}),
+          ...(colorTransform ? { colorTransform } : {}),
           assessment: {
             exposure: metrics.meanBrightness < 30 ? "underexposed" : metrics.meanBrightness > 220 ? "overexposed" : "normal",
             contrast: metrics.rmsContrast < 25 ? "low_contrast" : metrics.rmsContrast > 70 ? "high_contrast" : "balanced",
@@ -364,15 +376,16 @@ export function registerVisionTools(server: McpServer): void {
           const randId = Math.random().toString(36).slice(2, 9);
           const outPath = path.join(previewDir, `vision_comp_${comp.id}_${Date.now()}_${randId}.png`).replace(/\\/g, "/");
 
-          await callAE("ae_preview_frame", {
+          const cap = (await callAE("ae_preview_frame", {
             compRef: { compId: comp.id },
             time: t,
             outputPath: outPath
-          });
+          })) as { colorSettings?: CaptureColorSettings };
 
           await waitForStableFile(outPath, 5000);
-          const buf = await fs.promises.readFile(outPath);
-          const m = await analyzeFrameBuffer(buf);
+          const rawBuf = await fs.promises.readFile(outPath);
+          const normalized = await normalizeCapturedFrameToDisplaySrgb(rawBuf, cap?.colorSettings);
+          const m = await analyzeFrameBuffer(normalized.buffer);
           frameResults.push({ time: t, metrics: m });
 
           if (m.clipping.whitePercent > 20) {
