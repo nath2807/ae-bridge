@@ -4,7 +4,7 @@
 
 <br/>
 
-[![Version](https://img.shields.io/badge/release-v3.0.0-378ef0?style=for-the-badge)](CHANGELOG.md)
+[![Release](https://img.shields.io/badge/release-v3.0.0-378ef0?style=for-the-badge)](CHANGELOG.md)
 [![MCP Tools](https://img.shields.io/badge/MCP%20Tools-291%20Tools%20%7C%2015%20Toolsets-2d9d78?style=for-the-badge)](docs/tools.md)
 [![Tests](https://img.shields.io/badge/Tests-400%20Passing-2d9d78?style=for-the-badge)](.github/workflows/ci.yml)
 [![After Effects](https://img.shields.io/badge/After%20Effects-2024%E2%80%932027%2B-9999ff?style=for-the-badge)](#system-requirements)
@@ -13,109 +13,122 @@
 
 <br/>
 
-[**Workstation**](#-workstation-overview) · [**Why AE Bridge**](#-why-ae-bridge) · [**15 Toolsets**](#-15-domain-toolsets) · [**Architecture**](#-architecture) · [**Quick Start**](#-quick-start) · [**Prompts**](#-prompt-showcase) · [**Docs**](#-documentation)
+[**Bento Highlights**](#-what-ae-bridge-v30-does) · [**Cinema Gallery**](#-cinema-design-engine) · [**Workstation**](#-end-to-end-video-workstation) · [**Architecture**](#-system-architecture) · [**Quick Start**](#-quick-start) · [**15 Toolsets**](#-15-domain-toolsets) · [**Docs**](#-documentation)
 
 </div>
 
 ---
 
-**AE Bridge** is an open-source Model Context Protocol (MCP) server and dual-host Control Room (**CEP + UXP**) that transforms AI coding agents into full-stack **Adobe After Effects** video editors, broadcast title designers, and **Blender 3D** VFX compositors.
-
-Give an agent a brief and a folder of raw footage: AE Bridge analyzes shots, speech, and beats locally, designs rubric-scored cinema typography, assembles beat-locked timelines, exports native **Premiere Pro / DaVinci Resolve / Final Cut Pro** projects, and guards every render behind human-in-the-loop panel approvals.
+**AE Bridge** is an open-source **Model Context Protocol (MCP)** server and dual-host Control Room (**CEP + UXP**) that turns AI agents into full-stack **Adobe After Effects** video editors, broadcast title designers, and **Blender 3D** VFX compositors.
 
 > [!IMPORTANT]
-> **Zero Unconsented Renders by Design:** Every output render (`aerender`, AME, Render Queue, Blender) requires `confirm: true` **and** a live human click on **Approve Render** inside the After Effects Control Room (`apr_*` single-use tokens). Visual inspections run inside explicit, frame-capped **Preview Budgets** (`ae_request_preview_budget`), and every decision is audited in `~/.ae-bridge/render_consent.log`.
+> **Zero Unconsented Renders by Design:** Every output render (`aerender`, AME, Render Queue, Blender) requires `confirm: true` **and** a human click on **Approve Render** inside the After Effects Control Room (`apr_*` single-use tokens). Visual inspections run inside explicit frame-capped **Preview Budgets** (`ae_request_preview_budget`), and every decision is audited in `~/.ae-bridge/render_consent.log`.
 
 ---
 
-## 🖥️ Workstation Overview
+## ✨ What AE Bridge v3.0 Does
+
+<table>
+<tr>
+<td width="33%" valign="top">
+
+### 🎥 Director Mode & Memory
+Feed a brief + raw footage folder to build multi-aspect cuts (`16:9`, `9:16`, `1:1`, `4:5`) persisted in `~/.ae-bridge/projects/<id>/project.json`. Resume later with *"make it 15s shorter"* or *"swap opener to indieMinimal"*.
+
+`ae_direct` · `ae_get_project_memory`
+
+</td>
+<td width="33%" valign="top">
+
+### 🎨 Cinema Design Engine
+20 curated parametric JSON title templates, Knuth–Plass line balancing, optical kerning, EBU R 95 & 9:16 safe zones, clamped optics (`protectText`), and a **7-criterion rubric** (`>= 85`, 0 hard fails).
+
+`ae_title_variants` · `ae_typeset` · `ae_design_audit`
+
+</td>
+<td width="33%" valign="top">
+
+### ✂️ Beat-Locked Auto-Editor
+Local FFmpeg/`ffprobe`/`whisper.cpp` workers, `±10 ms` sample-onset beat tracking, ITU-R BS.1770-4 loudness, 6 deterministic edit strategies, and **12-rule zero-render Edit QA**.
+
+`media_ingest` · `edit_plan_create` · `ae_assemble_edit`
+
+</td>
+</tr>
+<tr>
+<td width="33%" valign="top">
+
+### 🔄 Pure-TS NLE Interchange
+Export directly from any `CutPlan` with zero Python dependencies: **DaVinci Resolve `.otio`**, **Premiere Pro `xmeml` `.xml`**, **Final Cut `.fcpxml`**, **CMX3600 `.edl`**, and remapped **`.srt`/`.vtt`**.
+
+`edit_export_interchange` · `edit_export_captions`
+
+</td>
+<td width="33%" valign="top">
+
+### 🛡️ Dual-Host CEP + UXP
+Run **CEP** (`AE 2024–27.x`) and **UXP** (`AE Beta 27.1+`) side by side over shared Protocol v2 with **6-digit pairing** (2-min TTL, 3-attempt lockout), `auto|uxp|cep` routing, and synced approvals.
+
+`ae_pair_host` · `ae_list_hosts` · `ae_host_selftest`
+
+</td>
+<td width="33%" valign="top">
+
+### 🧊 Blender 3D & Pro VFX
+Headless Cycles/EEVEE Next scenes, 14 PBR materials, shatter physics, Poly Haven HDRIs, camera tracking sync, multi-pass EXR compositing, Keylight chroma key, light wrap, and native **Lottie JSON**.
+
+`blender_render` · `ae_import_blender_render` · `ae_export_lottie`
+
+</td>
+</tr>
+</table>
+
+---
+
+## 🎨 Cinema Design Engine
+
+Every template compiles through `server/src/design/` with balanced typography, reading-time hold floors, clamped bloom/halation/grain, and zero-render DOM + budgeted pixel art-direction scoring:
 
 <div align="center">
-  <img src="docs/media/product-showcase.svg" alt="AE Bridge v3.0 Workstation Overview — Director Mode, Multi-Track CutPlan, and Dual-Host Control Room" width="100%" />
+  <img src="docs/media/cinema-gallery.svg" alt="AE Bridge Cinema Design Engine — epicTrailerMetal, neonNoir, prestigeDrama, and sciFiClinical Showcase" width="100%" />
 </div>
 
-<br/>
+<details>
+<summary><b>Browse All 20 Curated Templates &amp; 7-Criterion Rubric Weights</b></summary>
 
-| Pillar | What You Get Out of the Box | Entry Tools |
-|---|---|---|
-| 🎥 **Director Mode & Memory** | Brief + footage folder → multi-aspect deliverables (`16:9`, `9:16`, `1:1`, `4:5`) persisted in `~/.ae-bridge/projects/<id>/project.json` so you can iterate conversationally (*"15s shorter"*, *"swap opener to indieMinimal"*). | `ae_direct`, `ae_get_project_memory` |
-| 🎨 **Cinema Design Engine** | 20 curated parametric JSON templates, Knuth–Plass balanced line wrapping, optical pair kerning, 3D lighting rigs, clamped optics (`protectText: true`), and a 7-criterion art-direction rubric (`>= 85`, 0 hard fails). | `ae_title_variants`, `ae_typeset`, `ae_design_audit`, `ae_art_direct_iterate` |
-| ✂️ **Auto-Editing Pipeline** | Local FFmpeg/`ffprobe`/`whisper.cpp` workers, `±10 ms` sample-onset beat tracking, ITU-R BS.1770-4 loudness, 6 deterministic edit strategies, 12-rule zero-render Edit QA, chunked AE assembly, and **OTIO / Premiere XML / FCPXML / EDL / SRT** export. | `media_ingest`, `edit_plan_create`, `ae_assemble_edit`, `edit_export_interchange` |
-| 🛡️ **Dual-Host CEP + UXP** | Concurrent **CEP** (`AE 2024–27.x`) + **UXP** (`AE Beta 27.1+`) panels over shared Protocol v2, 6-digit secure pairing (2-min TTL, 3-attempt lockout), `AE_BRIDGE_HOST_PREFERENCE=auto\|uxp\|cep`, and shared cross-panel approvals. | `ae_pair_host`, `ae_list_hosts`, `ae_host_selftest` |
-| 🧊 **Blender 3D & Pro VFX** | Headless Cycles/EEVEE Next 3D scenes, 14 PBR materials, rigid-body physics, Poly Haven HDRIs, camera tracking sync, multi-pass EXR compositing, Keylight chroma key, light wrap, and zero-dependency Lottie JSON export. | `blender_render`, `ae_import_blender_render`, `ae_key_screen`, `ae_export_lottie` |
+- **20 Parametric Templates** ([docs/design-rules.md](docs/design-rules.md)): `prestigeDrama` · `epicTrailerMetal` · `neonNoir` · `indieMinimal` · `sciFiClinical` · `documentaryClean` · `lowerThirdPro` · `endCardSocial` · `chapterCard` · `countdownTimer` · `creditsRoll` · `horrorFlicker` · `logoSting` · `luxuryBrand` · `quoteKinetic` · `seriesOpener` · `sportsHype` · `techKeynote` · `thrillerFracture` · `youtubeIntro`
+- **7-Criterion Rubric (Pass ≥ 85, Every Criterion ≥ 60, 0 Hard Fails):** Legibility & Contrast (`20`), Hierarchy (`15`), Layout & Safe Area (`15`), Typography Craft (`15`), Motion & Pacing (`15`), Colour & Palette Harmony (`10`), Optical Restraint (`10`).
+
+</details>
 
 ---
 
-## ⚡ Why AE Bridge?
+## 🖥️ End-to-End Video Workstation
+
+<div align="center">
+  <img src="docs/media/product-showcase.svg" alt="AE Bridge v3.0 Animated Workstation — Director Mode, Multi-Track CutPlan, and Dual-Host Control Room" width="100%" />
+</div>
+
+### ⚡ Raw ExtendScript vs. AE Bridge v3.0
 
 | Dimension | Raw LLM ExtendScript Snippets | **AE Bridge v3.0** |
 |---|---|---|
 | **Typography & Framing** | Guessed font sizes, clipped edges, generic glow/shadow stacks | **20 curated templates**, Knuth–Plass balancing, EBU R 95 & 9:16 safe zones, clamped optics, **7-criterion rubric** |
-| **Video Editing** | Manual layer timing math, off-beat cuts, jump-cut artifacts | **6 edit strategies**, `±10 ms` beat lock, filler/pause cleanup, **12-rule zero-render QA**, native **OTIO / Premiere XML / FCPXML / EDL** |
-| **Reliability & Verification** | Silent ExtendScript failures, frozen AE UI, broken expressions | **Verify-after-write** DOM readbacks, zero-render `ae_audit_comp` linter, busy heartbeat (`AE_BUSY`), non-blocking `aerender` |
+| **Video Editing** | Manual timing math, off-beat cuts, jump-cut artifacts | **6 edit strategies**, `±10 ms` beat lock, filler/pause cleanup, **12-rule zero-render QA**, **OTIO / Premiere XML / FCPXML / EDL** |
+| **Reliability & Verification** | Silent ExtendScript failures, frozen AE UI, broken expressions | **Verify-after-write** readbacks, zero-render `ae_audit_comp` linter, busy heartbeat (`AE_BUSY`), non-blocking `aerender` |
 | **Render Safety** | Accidental blocking renders or surprise overwrites | **3-tier consent gate**, in-panel **Approve Render** & **Preview Budgets**, `AE_BRIDGE_ALLOWED_DIRS` containment |
-| **Security & Future-Proofing** | `eval()` JSON parsing, CEP-only dead end (Dec 2028) | **Zero-eval RFC 8259 parser**, loopback-only WS/HTTP, **dual-host CEP + UXP** with 6-digit pairing |
+| **Security & Longevity** | `eval()` JSON parsing, CEP-only dead end (Dec 2028) | **Zero-eval RFC 8259 parser**, loopback-only WS/HTTP, **dual-host CEP + UXP** with 6-digit pairing |
 
 ---
 
-## 🧰 15 Domain Toolsets
+## 🏗️ System Architecture
 
-AE Bridge organizes **291 MCP tools** across **15 canonical toolsets** (`AE_BRIDGE_TOOLSETS=all` or comma-separated list, plus `AE_BRIDGE_PROFILE=minimal|standard|blender|full`). Eleven core toolsets load automatically by default; four specialized domains are opt-in to keep agent context lean.
-
-| Toolset | Mode | Highlights |
-|---|---|---|
-| `core` | **Default** | Bridge health, `ae_batch`, `ae_undo`, `list_toolsets`, `ae_pair_host`, `ae_list_hosts`, `ae_host_selftest` |
-| `project` | **Default** | Director Mode (`ae_direct`), project memory, comps, checkpoints, footage, PSD/AI import, recipes, styles, brand kits |
-| `design` | **Default** | 20 cinema title templates, `ae_typeset`, lighting rigs, clamped optics, choreography, 7-criterion rubric, preview budgets |
-| `edit` | **Default** | Local media ingest/analysis, speech/music/loudness, 6 edit strategies, 12-rule QA, chunked assembly, 5 NLE exporters |
-| `layers` | **Default** | Solids, nulls, transforms, track mattes, layer styles, trim/split/sequence/ripple edit |
-| `text` | **Default** | TextDocument CRUD, box text, text-on-path, animators, per-character 3D, `whisper.cpp` kinetic captions |
-| `shapes` | **Default** | Parametric & Bezier paths, masks, all 10 native shape operators, linear/radial gradients |
-| `effects` | **Default** | Effects CRUD, `Keylight 1.2` chroma keying, light wrap, `sharp` → Lumetri color match, looks, particles, finish pass |
-| `animation` | **Default** | Eased keyframes, named motion curves, stagger, spatial curves, `ae_loop_property`, expression linting/autofix |
-| `qa` | **Default** | Zero-render `ae_audit_comp`, `ae_qa_check`, color-managed 8/16/32-bpc previews, contact sheets, motion QA, frame diff |
-| `render` | **Default** | Non-blocking `aerender` jobs, AME batching, Render Queue CRUD, MOGRT, GIF, zero-dep Lottie JSON |
-| `3D` | *Opt-In* | Advanced 3D (`ADBE Calder`), cameras, lights, HDRI IBL, 2.5D frustum-compensated photo parallax, auto-exposure |
-| `audio` | *Opt-In* | Native WAV/FFT beat & drop DSP, procedural 48 kHz cinema SFX synthesis, auto-ducking, audio FX presets |
-| `blender` | *Opt-In* | Headless Cycles/EEVEE Next, 14 PBR materials, physics shatter, camera sync, multi-pass EXR compositing |
-| `gui` | *Opt-In* | Windows Win32 DPI-aware capture & mouse/keyboard operator strictly locked to `AfterFX.exe` with failsafes |
+<div align="center">
+  <img src="docs/media/architecture-blueprint.svg" alt="AE Bridge v3.0 System Architecture Blueprint — AI Clients, MCP Server Hub, CEP & UXP Dual-Host, After Effects & Blender" width="100%" />
+</div>
 
 <details>
-<summary><b>Browse All 20 Curated Cinema Title Templates (<code>server/templates/titles/</code>)</b></summary>
-
-`prestigeDrama` · `epicTrailerMetal` · `neonNoir` · `indieMinimal` · `sciFiClinical` · `documentaryClean` · `lowerThirdPro` · `endCardSocial` · `chapterCard` · `countdownTimer` · `creditsRoll` · `horrorFlicker` · `logoSting` · `luxuryBrand` · `quoteKinetic` · `seriesOpener` · `sportsHype` · `techKeynote` · `thrillerFracture` · `youtubeIntro`
-
-See [docs/design-rules.md](docs/design-rules.md) for the typography hierarchy, safe-area profiles, optical caps, and 7-criterion scoring rubric.
-
-</details>
-
-<details>
-<summary><b>Browse All 6 Auto-Edit Strategies &amp; 12 Zero-Render QA Rules</b></summary>
-
-- **Strategies:** `talkingHead` (filler/false-start/pause cleanup + 100%/112% punch-ins + B-roll + J-cuts + room tone), `musicMontage` (beat-locked energy-curve pacing), `trailer` (3-act accelerating curve), `socialShort` (9:16 hook + pattern interrupts), `interviewDoc` (L-cuts + documentary lower thirds), `highlightReel` (quality + `dHash` uniqueness).
-- **12 Zero-Render QA Checks:** Flash frames (`< 4f`), unintended jump cuts, A1 dialogue gaps (`> 0.25s`), off-downbeat music ends, `< 20s` shot reuse, ASL bounds, caption CPS/lines/duration, V3 TitleSpec rubric, black/frozen clips, low-score clips (`< 40`), target duration `±5%`, and invalid transition overlaps.
-
-See [docs/edit-styles.md](docs/edit-styles.md) for loudness targets (`-14` YouTube / `-23` Broadcast / `-16` Podcast / `-24` Cinema) and interchange specs.
-
-</details>
-
-<details>
-<summary><b>CEP → UXP Dual-Host Migration Timeline (2026–2028)</b></summary>
-
-| Window | Default Host | Status |
-|---|---|---|
-| **2026 (Now — v3.0)** | **CEP default**, UXP preview | Both connect concurrently; `auto` uses UXP for supported methods and falls back seamlessly to CEP. |
-| **Q2 2027** | **UXP GA** | Adobe ships UXP GA for After Effects; `auto` prefers UXP natively. |
-| **2028** | **UXP primary** | CEP enters maintenance-only mode. |
-| **December 2028** | **UXP required** | Adobe disables CEP panels by default. |
-
-See [docs/uxp-capability-matrix.md](docs/uxp-capability-matrix.md) for the L0–L5 parity ladder and UDT setup.
-
-</details>
-
----
-
-## 🏗️ Architecture
+<summary><b>View Copyable Mermaid Source Diagram &amp; CEP → UXP Migration Timeline</b></summary>
 
 ```mermaid
 flowchart TD
@@ -160,19 +173,23 @@ flowchart TD
     Dispatcher <-->|DOM & ExtendScript API| AE
 ```
 
----
+| Window | Default Host | Status |
+|---|---|---|
+| **2026 (Now — v3.0)** | **CEP default**, UXP preview | Both connect concurrently; `auto` uses UXP for supported methods and falls back seamlessly to CEP. |
+| **Q2 2027** | **UXP GA** | Adobe ships UXP GA for After Effects; `auto` prefers UXP natively. |
+| **2028 / Dec 2028** | **UXP primary → required** | CEP enters maintenance-only mode before Adobe disables CEP panels by default. |
 
-## 💻 System Requirements
-
-- **Adobe After Effects:** 2024 or higher (`v24.0+` / `v25.0+` / `v27.0+`; AE Beta `27.1+` for live UXP)
-- **Node.js:** `v20.0.0` or higher
-- **FFmpeg / ffprobe:** Recommended for local shot, beat & loudness analysis (`winget install Gyan.FFmpeg` or `brew install ffmpeg`)
-- **Blender (Optional):** `v4.2.0+` / `5.x` for headless photoreal 3D rendering
-- **whisper.cpp (Optional):** Offline GPU speech-to-text (SRT/VTT fallback works without it)
+</details>
 
 ---
 
 ## 🚀 Quick Start
+
+<div align="center">
+  <img src="docs/media/terminal-demo.svg" alt="AE Bridge v3.0 CLI Doctor and Director Mode Session" width="100%" />
+</div>
+
+<br/>
 
 ```bash
 # 1. Clone, install dependencies, and compile TypeScript
@@ -181,10 +198,10 @@ cd ae-bridge
 npm --prefix server install
 npm --prefix server run build
 
-# 2. Install the CEP panel (use --host uxp or --host all to stage the UXP bundle too)
+# 2. Install the CEP panel (pass --host uxp or --host all to stage the UXP bundle too)
 node server/dist/cli.js install
 
-# 3. Run full toolchain & live AE diagnostics
+# 3. Verify toolchain & live After Effects connection
 node server/dist/cli.js doctor
 
 # 4. Generate MCP config for your AI client
@@ -223,9 +240,33 @@ Restart After Effects and open **Window → Extensions → AE Bridge** (`v3.0.0`
 ```
 
 > [!TIP]
-> Add `"env": { "AE_BRIDGE_TOOLSETS": "all" }` if you also want `3D`, `audio`, `blender`, and `gui` active alongside the 11 default toolsets.
+> Add `"env": { "AE_BRIDGE_TOOLSETS": "all" }` if you also want `3D`, `audio`, `blender`, and `gui` enabled alongside the 11 default toolsets.
 
 </details>
+
+---
+
+## 🧰 15 Domain Toolsets
+
+AE Bridge organizes **291 MCP tools** into **15 canonical toolsets** (`AE_BRIDGE_TOOLSETS` or `AE_BRIDGE_PROFILE=minimal|standard|blender|full`). Eleven core toolsets load automatically by default; four specialized domains are opt-in.
+
+| Toolset | Mode | Highlights |
+|---|---|---|
+| `core` | **Default** | Bridge health, `ae_batch`, `ae_undo`, `list_toolsets`, `ae_pair_host`, `ae_list_hosts`, `ae_host_selftest` |
+| `project` | **Default** | Director Mode (`ae_direct`), project memory, comps, checkpoints, footage, PSD/AI import, recipes, styles, brand kits |
+| `design` | **Default** | 20 cinema title templates, `ae_typeset`, lighting rigs, clamped optics, choreography, 7-criterion rubric, preview budgets |
+| `edit` | **Default** | Local media ingest/analysis, speech/music/loudness, 6 edit strategies, 12-rule QA, chunked assembly, 5 NLE exporters |
+| `layers` | **Default** | Solids, nulls, transforms, track mattes, layer styles, trim/split/sequence/ripple edit |
+| `text` | **Default** | TextDocument CRUD, box text, text-on-path, animators, per-character 3D, `whisper.cpp` kinetic captions |
+| `shapes` | **Default** | Parametric & Bezier paths, masks, all 10 native shape operators, linear/radial gradients |
+| `effects` | **Default** | Effects CRUD, `Keylight 1.2` chroma keying, light wrap, `sharp` → Lumetri color match, looks, particles, finish pass |
+| `animation` | **Default** | Eased keyframes, named motion curves, stagger, spatial curves, `ae_loop_property`, expression linting/autofix |
+| `qa` | **Default** | Zero-render `ae_audit_comp`, `ae_qa_check`, color-managed 8/16/32-bpc previews, contact sheets, motion QA, frame diff |
+| `render` | **Default** | Non-blocking `aerender` jobs, AME batching, Render Queue CRUD, MOGRT, GIF, zero-dep Lottie JSON |
+| `3D` | *Opt-In* | Advanced 3D (`ADBE Calder`), cameras, lights, HDRI IBL, 2.5D frustum-compensated photo parallax, auto-exposure |
+| `audio` | *Opt-In* | Native WAV/FFT beat & drop DSP, procedural 48 kHz cinema SFX synthesis, auto-ducking, audio FX presets |
+| `blender` | *Opt-In* | Headless Cycles/EEVEE Next, 14 PBR materials, physics shatter, camera sync, multi-pass EXR compositing |
+| `gui` | *Opt-In* | Windows Win32 DPI-aware capture & mouse/keyboard operator strictly locked to `AfterFX.exe` with failsafes |
 
 ---
 
@@ -238,7 +279,7 @@ Restart After Effects and open **Window → Extensions → AE Bridge** (`v3.0.0`
 **🎥 Director Mode (Brief → Multi-Aspect Cut)**
 > *"Direct a 30s 16:9 launch montage and a 15s 9:16 Reels cut from `./footage` and `./score.wav` using an `epicTrailerMetal` opener for 'NATH', verify QA ≥ 85, and export Premiere XML."*
 
-**Follow-up in a later session:**
+**Conversational Resume:**
 > *"Resume my NATH project — make the 16:9 cut 15s shorter and swap the opener to `indieMinimal`."*
 
 </td>
@@ -253,6 +294,16 @@ Restart After Effects and open **Window → Extensions → AE Bridge** (`v3.0.0`
 </td>
 </tr>
 </table>
+
+---
+
+## 💻 System Requirements
+
+- **Adobe After Effects:** 2024 or higher (`v24.0+` / `v25.0+` / `v27.0+`; AE Beta `27.1+` for live UXP)
+- **Node.js:** `v20.0.0` or higher
+- **FFmpeg / ffprobe:** Recommended for shot, beat & loudness analysis (`winget install Gyan.FFmpeg` or `brew install ffmpeg`)
+- **Blender (Optional):** `v4.2.0+` / `5.x` for headless photoreal 3D rendering
+- **whisper.cpp (Optional):** Offline GPU speech-to-text (SRT/VTT fallback works out of the box)
 
 ---
 

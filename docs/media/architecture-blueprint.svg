@@ -1,0 +1,146 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 400" width="1200" height="400" role="img" aria-label="AE Bridge v3.0 System Architecture Blueprint">
+  <defs>
+    <style>
+      .flow-line { stroke-dasharray: 6 6; animation: dashFlow 1.6s linear infinite; }
+      .flow-line-gold { stroke-dasharray: 6 6; animation: dashFlow 2.1s linear infinite; }
+      @keyframes dashFlow {
+        from { stroke-dashoffset: 24; }
+        to { stroke-dashoffset: 0; }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .flow-line, .flow-line-gold { animation: none !important; }
+      }
+    </style>
+
+    <linearGradient id="bpBg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#070A12"/>
+      <stop offset="100%" stop-color="#0F1525"/>
+    </linearGradient>
+    <pattern id="bpGrid" width="32" height="32" patternUnits="userSpaceOnUse">
+      <path d="M 32 0 L 0 0 0 32" fill="none" stroke="#19233A" stroke-width="0.7" stroke-opacity="0.5"/>
+    </pattern>
+    <clipPath id="bpClip"><rect x="0" y="0" width="1200" height="400" rx="16"/></clipPath>
+  </defs>
+
+  <g clip-path="url(#bpClip)">
+    <rect width="1200" height="400" fill="url(#bpBg)"/>
+    <rect width="1200" height="400" fill="url(#bpGrid)"/>
+
+    <!-- Title Strip -->
+    <text x="28" y="34" font-family="ui-monospace, SFMono-Regular, Consolas, monospace" font-size="11" font-weight="700" letter-spacing="1.6" fill="#7FA2D4">SYSTEM ARCHITECTURE  ·  PROTOCOL v2 DUAL-HOST + LOOPBACK SECURITY</text>
+    <text x="1172" y="34" text-anchor="end" font-family="ui-monospace, Consolas, monospace" font-size="10.5" fill="#6EE7B7">127.0.0.1 Only · Zero-Eval JSON · Shared Approvals</text>
+    <line x1="28" y1="46" x2="1172" y2="46" stroke="#1E2A45" stroke-width="1"/>
+
+    <!-- Animated Connector Wires -->
+    <!-- Col 1 -> Col 2 -->
+    <line class="flow-line" x1="224" y1="214" x2="294" y2="214" stroke="#38BDF8" stroke-width="2"/>
+    <polygon points="294,209 304,214 294,219" fill="#38BDF8"/>
+    <text x="260" y="203" text-anchor="middle" font-family="ui-monospace, Consolas, monospace" font-size="9.5" font-weight="700" fill="#7DD3FC">MCP</text>
+
+    <!-- Col 2 -> Col 3 (CEP) -->
+    <path class="flow-line" d="M 594 166 C 632 166, 632 142, 666 142" fill="none" stroke="#9999FF" stroke-width="2"/>
+    <polygon points="666,137 676,142 666,147" fill="#9999FF"/>
+    <text x="634" y="132" text-anchor="middle" font-family="ui-monospace, Consolas, monospace" font-size="9" fill="#C4B5FD">WS Token</text>
+
+    <!-- Col 2 -> Col 3 (UXP) -->
+    <path class="flow-line" d="M 594 252 C 632 252, 632 280, 666 280" fill="none" stroke="#3CC79A" stroke-width="2"/>
+    <polygon points="666,275 676,280 666,285" fill="#3CC79A"/>
+    <text x="634" y="299" text-anchor="middle" font-family="ui-monospace, Consolas, monospace" font-size="9" fill="#6EE7B7">6-Digit Pair</text>
+
+    <!-- Col 3 -> Col 4 (AE Engine) -->
+    <line class="flow-line" x1="900" y1="142" x2="948" y2="142" stroke="#9999FF" stroke-width="2"/>
+    <polygon points="948,137 958,142 948,147" fill="#9999FF"/>
+    <path class="flow-line" d="M 900 280 C 928 280, 928 176, 948 176" fill="none" stroke="#3CC79A" stroke-width="1.8"/>
+    <polygon points="948,171 958,176 948,181" fill="#3CC79A"/>
+
+    <!-- Col 2 -> Col 4 (Blender + NLE Direct) -->
+    <path class="flow-line-gold" d="M 594 358 L 948 358" fill="none" stroke="#E5C07B" stroke-width="1.8"/>
+    <polygon points="948,353 958,358 948,363" fill="#E5C07B"/>
+    <text x="786" y="349" text-anchor="middle" font-family="ui-monospace, Consolas, monospace" font-size="9" fill="#F0CE88">Blender Subprocess &amp; Pure-TS NLE Writers</text>
+
+    <!-- ================================================= -->
+    <!-- COLUMN 1: AI CLIENTS                              -->
+    <!-- ================================================= -->
+    <rect x="28" y="80" width="196" height="270" rx="12" fill="#101728" stroke="#28385C" stroke-width="1.2"/>
+    <text x="44" y="106" font-family="ui-monospace, Consolas, monospace" font-size="10" font-weight="700" letter-spacing="1" fill="#60A5FA">AI CLIENTS</text>
+    <line x1="44" y1="116" x2="208" y2="116" stroke="#1E2C4A" stroke-width="1"/>
+
+    <rect x="44" y="132" width="164" height="36" rx="7" fill="#16213A" stroke="#304875" stroke-width="1"/>
+    <text x="126" y="154" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="12" font-weight="600" fill="#E2E8F0">Antigravity</text>
+
+    <rect x="44" y="178" width="164" height="36" rx="7" fill="#16213A" stroke="#304875" stroke-width="1"/>
+    <text x="126" y="200" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="12" font-weight="600" fill="#E2E8F0">Claude Desktop</text>
+
+    <rect x="44" y="224" width="164" height="36" rx="7" fill="#16213A" stroke="#304875" stroke-width="1"/>
+    <text x="126" y="246" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="12" font-weight="600" fill="#E2E8F0">Cursor / VS Code</text>
+
+    <rect x="44" y="280" width="164" height="52" rx="7" fill="#0B111E" stroke="#1E2C4A" stroke-width="1"/>
+    <text x="126" y="301" text-anchor="middle" font-family="ui-monospace, Consolas, monospace" font-size="10" fill="#7DD3FC">stdio / HTTP MCP</text>
+    <text x="126" y="319" text-anchor="middle" font-family="ui-monospace, Consolas, monospace" font-size="9.5" fill="#64748B">Multi-Agent Hub IPC</text>
+
+    <!-- ================================================= -->
+    <!-- COLUMN 2: AE BRIDGE v3.0 SERVER HUB               -->
+    <!-- ================================================= -->
+    <rect x="304" y="64" width="290" height="314" rx="12" fill="#11192C" stroke="#378EF0" stroke-width="1.3"/>
+    <text x="320" y="90" font-family="ui-monospace, Consolas, monospace" font-size="10.5" font-weight="700" letter-spacing="1" fill="#7CC0FF">AE BRIDGE v3.0 SERVER (NODE 20+)</text>
+    <line x1="320" y1="100" x2="578" y2="100" stroke="#223557" stroke-width="1"/>
+
+    <rect x="320" y="112" width="258" height="40" rx="7" fill="#17243D" stroke="#2F4C7A" stroke-width="1"/>
+    <text x="332" y="130" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="11.5" font-weight="700" fill="#F1F5F9">Director Mode &amp; Project Memory</text>
+    <text x="332" y="144" font-family="ui-monospace, Consolas, monospace" font-size="9.5" fill="#93C5FD">ae_direct · ~/.ae-bridge/projects/</text>
+
+    <rect x="320" y="160" width="258" height="40" rx="7" fill="#1E1C26" stroke="#5C4D2E" stroke-width="1"/>
+    <text x="332" y="178" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="11.5" font-weight="700" fill="#F1F5F9">Cinema Design &amp; Art-Direction</text>
+    <text x="332" y="192" font-family="ui-monospace, Consolas, monospace" font-size="9.5" fill="#E5C07B">20 Templates · Knuth-Plass · 7-Rubric</text>
+
+    <rect x="320" y="208" width="258" height="40" rx="7" fill="#122423" stroke="#265A4C" stroke-width="1"/>
+    <text x="332" y="226" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="11.5" font-weight="700" fill="#F1F5F9">Auto-Edit &amp; Local Media Workers</text>
+    <text x="332" y="240" font-family="ui-monospace, Consolas, monospace" font-size="9.5" fill="#6EE7B7">FFmpeg · whisper.cpp · 6 Styles · QA</text>
+
+    <rect x="320" y="256" width="258" height="40" rx="7" fill="#251C14" stroke="#7A4F1D" stroke-width="1"/>
+    <text x="332" y="274" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="11.5" font-weight="700" fill="#F1F5F9">3-Tier Consent Gate &amp; Audit Log</text>
+    <text x="332" y="288" font-family="ui-monospace, Consolas, monospace" font-size="9.5" fill="#FBBF24">Approve Render · Preview Budgets</text>
+
+    <rect x="320" y="306" width="258" height="54" rx="7" fill="#0B111E" stroke="#314B75" stroke-width="1"/>
+    <text x="332" y="326" font-family="ui-monospace, Consolas, monospace" font-size="10.5" font-weight="700" fill="#93C5FD">Multi-Host Router (ws://127.0.0.1:8765)</text>
+    <text x="332" y="344" font-family="ui-monospace, Consolas, monospace" font-size="9.5" fill="#94A3B8">AE_BRIDGE_HOST_PREFERENCE = auto|uxp|cep</text>
+
+    <!-- ================================================= -->
+    <!-- COLUMN 3: DUAL-HOST CONTROL ROOMS                 -->
+    <!-- ================================================= -->
+    <rect x="676" y="76" width="224" height="122" rx="12" fill="#15142B" stroke="#7C6BFF" stroke-width="1.2"/>
+    <text x="692" y="100" font-family="ui-monospace, Consolas, monospace" font-size="10" font-weight="700" fill="#B5B5FF">CEP CONTROL ROOM</text>
+    <text x="692" y="122" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="12" font-weight="600" fill="#F1F5F9">After Effects 2024–27.x</text>
+    <text x="692" y="142" font-family="ui-monospace, Consolas, monospace" font-size="9.5" fill="#94A3B8">· Zero-Eval RFC 8259 JSON</text>
+    <text x="692" y="158" font-family="ui-monospace, Consolas, monospace" font-size="9.5" fill="#94A3B8">· 39 Hot-Reloadable JSX</text>
+    <text x="692" y="174" font-family="ui-monospace, Consolas, monospace" font-size="9.5" fill="#94A3B8">· Full ExtendScript Parity</text>
+
+    <rect x="676" y="214" width="224" height="114" rx="12" fill="#0F201D" stroke="#2D9D78" stroke-width="1.2"/>
+    <text x="692" y="238" font-family="ui-monospace, Consolas, monospace" font-size="10" font-weight="700" fill="#6EE7B7">UXP CONTROL ROOM</text>
+    <text x="692" y="260" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="12" font-weight="600" fill="#F1F5F9">AE Beta 27.1+ / Q2 2027</text>
+    <text x="692" y="280" font-family="ui-monospace, Consolas, monospace" font-size="9.5" fill="#94A3B8">· Manifest v5 · Loopback</text>
+    <text x="692" y="296" font-family="ui-monospace, Consolas, monospace" font-size="9.5" fill="#94A3B8">· V8 + executeAsModal</text>
+    <text x="692" y="312" font-family="ui-monospace, Consolas, monospace" font-size="9.5" fill="#94A3B8">· Shared Consent Banner</text>
+
+    <!-- ================================================= -->
+    <!-- COLUMN 4: EXECUTION & EXPORT ENGINES              -->
+    <!-- ================================================= -->
+    <rect x="958" y="76" width="214" height="148" rx="12" fill="#131629" stroke="#5D54A4" stroke-width="1.2"/>
+    <text x="974" y="100" font-family="ui-monospace, Consolas, monospace" font-size="10" font-weight="700" fill="#C4B5FD">ADOBE AFTER EFFECTS</text>
+    <text x="974" y="124" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="12" font-weight="600" fill="#F1F5F9">Live Comp DOM &amp; GPU</text>
+    <text x="974" y="146" font-family="ui-monospace, Consolas, monospace" font-size="9.5" fill="#94A3B8">· Advanced 3D (Calder)</text>
+    <text x="974" y="164" font-family="ui-monospace, Consolas, monospace" font-size="9.5" fill="#94A3B8">· Verify-After-Write</text>
+    <text x="974" y="182" font-family="ui-monospace, Consolas, monospace" font-size="9.5" fill="#94A3B8">· Background aerender</text>
+    <text x="974" y="200" font-family="ui-monospace, Consolas, monospace" font-size="9.5" fill="#94A3B8">· AME &amp; MOGRT / Lottie</text>
+
+    <rect x="958" y="238" width="214" height="140" rx="12" fill="#1C1814" stroke="#8C632B" stroke-width="1.2"/>
+    <text x="974" y="262" font-family="ui-monospace, Consolas, monospace" font-size="10" font-weight="700" fill="#F0CE88">3D &amp; NLE ECOSYSTEM</text>
+    <text x="974" y="286" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="12" font-weight="600" fill="#F1F5F9">Blender 4.2+ / 5.x</text>
+    <text x="974" y="304" font-family="ui-monospace, Consolas, monospace" font-size="9.5" fill="#94A3B8">· Cycles / EEVEE · EXR</text>
+    <line x1="974" y1="318" x2="1156" y2="318" stroke="#362C20" stroke-width="1"/>
+    <text x="974" y="338" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="12" font-weight="600" fill="#F1F5F9">NLE Interchange</text>
+    <text x="974" y="356" font-family="ui-monospace, Consolas, monospace" font-size="9.5" fill="#E5C07B">.otio · .xml · .fcpxml · .edl</text>
+  </g>
+
+  <rect x="0.75" y="0.75" width="1198.5" height="398.5" rx="16" fill="none" stroke="#24314E" stroke-width="1.5"/>
+</svg>

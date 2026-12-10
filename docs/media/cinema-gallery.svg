@@ -1,0 +1,187 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 520" width="1200" height="520" role="img" aria-label="AE Bridge Cinema Design Engine — 4 Curated Title Style Showcases">
+  <defs>
+    <style>
+      .scanline { animation: scanY 4.2s linear infinite; }
+      .neon-pulse { animation: neonPulse 3.2s ease-in-out infinite; }
+      @keyframes scanY {
+        0% { transform: translateY(0px); opacity: 0.7; }
+        85% { transform: translateY(134px); opacity: 0.7; }
+        100% { transform: translateY(134px); opacity: 0; }
+      }
+      @keyframes neonPulse {
+        0%, 100% { opacity: 0.9; }
+        50% { opacity: 0.45; }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .scanline, .neon-pulse { animation: none !important; }
+      }
+    </style>
+
+    <linearGradient id="galBg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#080B13"/>
+      <stop offset="100%" stop-color="#101524"/>
+    </linearGradient>
+
+    <!-- Card 1: epicTrailerMetal -->
+    <radialGradient id="c1Bg" cx="50%" cy="48%" r="60%">
+      <stop offset="0%" stop-color="#1D263A"/>
+      <stop offset="65%" stop-color="#0A0E17"/>
+      <stop offset="100%" stop-color="#05070B"/>
+    </radialGradient>
+    <radialGradient id="c1Bloom" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#E5B966" stop-opacity="0.24"/>
+      <stop offset="100%" stop-color="#E5B966" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="c1Metal" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="55%" stop-color="#ECE6DA"/>
+      <stop offset="100%" stop-color="#BFA988"/>
+    </linearGradient>
+
+    <!-- Card 2: neonNoir -->
+    <radialGradient id="c2Bg" cx="50%" cy="50%" r="65%">
+      <stop offset="0%" stop-color="#22103E"/>
+      <stop offset="60%" stop-color="#0D081D"/>
+      <stop offset="100%" stop-color="#06050F"/>
+    </radialGradient>
+    <radialGradient id="c2Pink" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#FF5EA8" stop-opacity="0.28"/>
+      <stop offset="100%" stop-color="#FF5EA8" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="c2Rule" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#8BE9FD" stop-opacity="0"/>
+      <stop offset="30%" stop-color="#8BE9FD" stop-opacity="0.95"/>
+      <stop offset="70%" stop-color="#FF5EA8" stop-opacity="0.95"/>
+      <stop offset="100%" stop-color="#FF5EA8" stop-opacity="0"/>
+    </linearGradient>
+
+    <!-- Card 3: prestigeDrama -->
+    <radialGradient id="c3Bg" cx="50%" cy="50%" r="62%">
+      <stop offset="0%" stop-color="#191B24"/>
+      <stop offset="68%" stop-color="#0B0C10"/>
+      <stop offset="100%" stop-color="#07080A"/>
+    </radialGradient>
+    <linearGradient id="c3Rule" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#D4AF6A" stop-opacity="0"/>
+      <stop offset="50%" stop-color="#D4AF6A" stop-opacity="0.9"/>
+      <stop offset="100%" stop-color="#D4AF6A" stop-opacity="0"/>
+    </linearGradient>
+
+    <!-- Card 4: sciFiClinical -->
+    <radialGradient id="c4Bg" cx="50%" cy="50%" r="65%">
+      <stop offset="0%" stop-color="#0E222E"/>
+      <stop offset="62%" stop-color="#061018"/>
+      <stop offset="100%" stop-color="#03080D"/>
+    </radialGradient>
+    <linearGradient id="c4Scan" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#38BDF8" stop-opacity="0"/>
+      <stop offset="50%" stop-color="#38BDF8" stop-opacity="0.65"/>
+      <stop offset="100%" stop-color="#38BDF8" stop-opacity="0"/>
+    </linearGradient>
+
+    <clipPath id="galClip"><rect x="0" y="0" width="1200" height="520" rx="16"/></clipPath>
+    <clipPath id="tile1"><rect x="28" y="64" width="560" height="206" rx="10"/></clipPath>
+    <clipPath id="tile2"><rect x="612" y="64" width="560" height="206" rx="10"/></clipPath>
+    <clipPath id="tile3"><rect x="28" y="290" width="560" height="206" rx="10"/></clipPath>
+    <clipPath id="tile4"><rect x="612" y="290" width="560" height="206" rx="10"/></clipPath>
+  </defs>
+
+  <g clip-path="url(#galClip)">
+    <rect width="1200" height="520" fill="url(#galBg)"/>
+
+    <!-- Header bar -->
+    <text x="28" y="38" font-family="ui-monospace, SFMono-Regular, Consolas, monospace" font-size="11.5" font-weight="700" letter-spacing="1.5" fill="#9BB6DE">CINEMA DESIGN ENGINE  ·  4 OF 20 CURATED PARAMETRIC TITLE TEMPLATES</text>
+    <text x="1172" y="38" text-anchor="end" font-family="ui-monospace, Consolas, monospace" font-size="11" fill="#6EE7B7">Knuth-Plass Typesetting · Clamped Optics · 7-Criterion Rubric &gt;= 85</text>
+    <line x1="28" y1="50" x2="1172" y2="50" stroke="#1E2842" stroke-width="1"/>
+
+    <!-- =================================================== -->
+    <!-- TILE 1 (Top-Left): epicTrailerMetal                 -->
+    <!-- =================================================== -->
+    <g clip-path="url(#tile1)">
+      <rect x="28" y="64" width="560" height="206" fill="url(#c1Bg)"/>
+      <rect x="28" y="64" width="560" height="18" fill="#020305"/>
+      <rect x="28" y="252" width="560" height="18" fill="#020305"/>
+      <rect x="128" y="96" width="360" height="138" fill="url(#c1Bloom)"/>
+
+      <text x="308" y="130" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="9.5" font-weight="600" letter-spacing="4" fill="#AEB8C6">AN ORIGINAL MOTION PICTURE</text>
+      <text x="308" y="182" text-anchor="middle" font-family="Georgia, 'Times New Roman', serif" font-size="50" font-weight="700" letter-spacing="14" fill="url(#c1Metal)">NATH</text>
+      <rect x="218" y="196" width="180" height="1.3" fill="url(#c3Rule)"/>
+      <text x="308" y="218" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="10.5" font-weight="600" letter-spacing="4" fill="#E2A84B">ONLY IN THEATERS</text>
+
+      <!-- Footer metadata -->
+      <rect x="40" y="232" width="136" height="22" rx="5" fill="#101829" fill-opacity="0.88" stroke="#304166" stroke-width="0.9"/>
+      <text x="108" y="246.5" text-anchor="middle" font-family="ui-monospace, Consolas, monospace" font-size="10" font-weight="700" fill="#E5C07B">epicTrailerMetal</text>
+      <rect x="488" y="232" width="88" height="22" rx="5" fill="#102C23" fill-opacity="0.9" stroke="#2D9D78" stroke-width="0.9"/>
+      <text x="532" y="246.5" text-anchor="middle" font-family="ui-monospace, Consolas, monospace" font-size="10" font-weight="700" fill="#7BF0C5">100 / 100</text>
+    </g>
+    <rect x="28" y="64" width="560" height="206" rx="10" fill="none" stroke="#2D3A58" stroke-width="1.2"/>
+
+    <!-- =================================================== -->
+    <!-- TILE 2 (Top-Right): neonNoir                        -->
+    <!-- =================================================== -->
+    <g clip-path="url(#tile2)">
+      <rect x="612" y="64" width="560" height="206" fill="url(#c2Bg)"/>
+      <rect x="612" y="64" width="560" height="18" fill="#030208"/>
+      <rect x="612" y="252" width="560" height="18" fill="#030208"/>
+      <rect class="neon-pulse" x="702" y="92" width="380" height="146" fill="url(#c2Pink)"/>
+
+      <text x="892" y="130" text-anchor="middle" font-family="ui-monospace, Consolas, monospace" font-size="10" font-weight="700" letter-spacing="3.5" fill="#FF5EA8">MIDNIGHT TRANSMISSION</text>
+      <text x="892" y="180" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif" font-size="44" font-weight="800" letter-spacing="10" fill="#F4F6FF">AFTERGLOW</text>
+      <rect x="782" y="196" width="220" height="1.6" fill="url(#c2Rule)"/>
+      <text x="892" y="218" text-anchor="middle" font-family="ui-monospace, Consolas, monospace" font-size="10.5" letter-spacing="3.2" fill="#8BE9FD">NEON DISTRICT // 02:14</text>
+
+      <rect x="624" y="232" width="94" height="22" rx="5" fill="#1E1233" fill-opacity="0.9" stroke="#7A366C" stroke-width="0.9"/>
+      <text x="671" y="246.5" text-anchor="middle" font-family="ui-monospace, Consolas, monospace" font-size="10" font-weight="700" fill="#FF8BC2">neonNoir</text>
+      <rect x="1072" y="232" width="88" height="22" rx="5" fill="#102C23" fill-opacity="0.9" stroke="#2D9D78" stroke-width="0.9"/>
+      <text x="1116" y="246.5" text-anchor="middle" font-family="ui-monospace, Consolas, monospace" font-size="10" font-weight="700" fill="#7BF0C5">100 / 100</text>
+    </g>
+    <rect x="612" y="64" width="560" height="206" rx="10" fill="none" stroke="#45285E" stroke-width="1.2"/>
+
+    <!-- =================================================== -->
+    <!-- TILE 3 (Bottom-Left): prestigeDrama                 -->
+    <!-- =================================================== -->
+    <g clip-path="url(#tile3)">
+      <rect x="28" y="290" width="560" height="206" fill="url(#c3Bg)"/>
+      <rect x="28" y="290" width="560" height="18" fill="#030304"/>
+      <rect x="28" y="478" width="560" height="18" fill="#030304"/>
+
+      <text x="308" y="356" text-anchor="middle" font-family="Georgia, 'Times New Roman', serif" font-size="10" letter-spacing="4.8" fill="#B9B2A6">A FILM BY</text>
+      <text x="308" y="399" text-anchor="middle" font-family="Georgia, 'Times New Roman', serif" font-size="31" font-weight="400" letter-spacing="8" fill="#F4EFE6">THE SILENT ARCHIVE</text>
+      <rect x="228" y="415" width="160" height="1" fill="url(#c3Rule)"/>
+      <text x="308" y="438" text-anchor="middle" font-family="Georgia, 'Times New Roman', serif" font-size="10.5" letter-spacing="4.2" fill="#D4AF6A">CHAPTER ONE</text>
+
+      <rect x="40" y="458" width="118" height="22" rx="5" fill="#1A1814" fill-opacity="0.9" stroke="#5A4B31" stroke-width="0.9"/>
+      <text x="99" y="472.5" text-anchor="middle" font-family="ui-monospace, Consolas, monospace" font-size="10" font-weight="700" fill="#EFE6D5">prestigeDrama</text>
+      <rect x="488" y="458" width="88" height="22" rx="5" fill="#102C23" fill-opacity="0.9" stroke="#2D9D78" stroke-width="0.9"/>
+      <text x="532" y="472.5" text-anchor="middle" font-family="ui-monospace, Consolas, monospace" font-size="10" font-weight="700" fill="#7BF0C5">100 / 100</text>
+    </g>
+    <rect x="28" y="290" width="560" height="206" rx="10" fill="none" stroke="#3B352A" stroke-width="1.2"/>
+
+    <!-- =================================================== -->
+    <!-- TILE 4 (Bottom-Right): sciFiClinical                -->
+    <!-- =================================================== -->
+    <g clip-path="url(#tile4)">
+      <rect x="612" y="290" width="560" height="206" fill="url(#c4Bg)"/>
+
+      <!-- Precision HUD corner brackets -->
+      <path d="M 642 326 L 642 312 L 656 312 M 1142 326 L 1142 312 L 1128 312 M 642 434 L 642 448 L 656 448 M 1142 434 L 1142 448 L 1128 448" fill="none" stroke="#38BDF8" stroke-width="1.3" opacity="0.55"/>
+      <line x1="654" y1="393" x2="672" y2="393" stroke="#38BDF8" stroke-width="1" opacity="0.45"/>
+      <line x1="1112" y1="393" x2="1130" y2="393" stroke="#38BDF8" stroke-width="1" opacity="0.45"/>
+
+      <!-- Animated telemetry scanline -->
+      <rect class="scanline" x="642" y="312" width="500" height="1.5" fill="url(#c4Scan)"/>
+
+      <text x="892" y="352" text-anchor="middle" font-family="ui-monospace, Consolas, monospace" font-size="9.5" letter-spacing="3.2" fill="#38BDF8">LAT 35.6762 N  //  SEQ-04</text>
+      <text x="892" y="401" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif" font-size="38" font-weight="700" letter-spacing="9" fill="#E6F4FA">HORIZON ZERO</text>
+      <text x="892" y="432" text-anchor="middle" font-family="ui-monospace, Consolas, monospace" font-size="10" letter-spacing="3" fill="#7FB8CC">TELEMETRY LOCK · 24.000 FPS</text>
+
+      <rect x="624" y="458" width="118" height="22" rx="5" fill="#0B1D29" fill-opacity="0.9" stroke="#256382" stroke-width="0.9"/>
+      <text x="683" y="472.5" text-anchor="middle" font-family="ui-monospace, Consolas, monospace" font-size="10" font-weight="700" fill="#7DD3FC">sciFiClinical</text>
+      <rect x="1072" y="458" width="88" height="22" rx="5" fill="#102C23" fill-opacity="0.9" stroke="#2D9D78" stroke-width="0.9"/>
+      <text x="1116" y="472.5" text-anchor="middle" font-family="ui-monospace, Consolas, monospace" font-size="10" font-weight="700" fill="#7BF0C5">100 / 100</text>
+    </g>
+    <rect x="612" y="290" width="560" height="206" rx="10" fill="none" stroke="#1E465E" stroke-width="1.2"/>
+  </g>
+
+  <rect x="0.75" y="0.75" width="1198.5" height="518.5" rx="16" fill="none" stroke="#222E4A" stroke-width="1.5"/>
+</svg>
