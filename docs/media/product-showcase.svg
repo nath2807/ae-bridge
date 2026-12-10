@@ -1,0 +1,203 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 460" width="1200" height="460" role="img" aria-label="AE Bridge v3.0 Workstation Overview: Director Mode, Multi-Track CutPlan Timeline, and Dual-Host Control Room">
+  <defs>
+    <linearGradient id="wsBg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#0A0D16"/>
+      <stop offset="100%" stop-color="#111726"/>
+    </linearGradient>
+    <linearGradient id="cardBg" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#141B2D"/>
+      <stop offset="100%" stop-color="#0E1320"/>
+    </linearGradient>
+    <clipPath id="wsClip">
+      <rect x="0" y="0" width="1200" height="460" rx="16"/>
+    </clipPath>
+  </defs>
+
+  <g clip-path="url(#wsClip)">
+    <rect width="1200" height="460" fill="url(#wsBg)"/>
+
+    <!-- Header Strip -->
+    <text x="32" y="38" font-family="ui-monospace, SFMono-Regular, Consolas, monospace" font-size="11" font-weight="700" letter-spacing="1.6" fill="#7D96BA">END-TO-END AI VIDEO PRODUCTION WORKFLOW</text>
+    <text x="1168" y="38" text-anchor="end" font-family="ui-monospace, SFMono-Regular, Consolas, monospace" font-size="11" fill="#5D7496">Brief  -&gt;  Analyze  -&gt;  CutPlan  -&gt;  Zero-Render QA  -&gt;  Assemble  -&gt;  Approve</text>
+    <line x1="32" y1="52" x2="1168" y2="52" stroke="#1E2840" stroke-width="1"/>
+
+    <!-- ========================================================= -->
+    <!-- CARD 1: DIRECTOR MODE & PERSISTENT PROJECT MEMORY         -->
+    <!-- ========================================================= -->
+    <rect x="32" y="70" width="360" height="362" rx="12" fill="url(#cardBg)" stroke="#263352" stroke-width="1.2"/>
+    <rect x="48" y="86" width="24" height="24" rx="6" fill="#1C2C4A" stroke="#378EF0" stroke-width="1"/>
+    <text x="60" y="102" text-anchor="middle" font-family="ui-monospace, Consolas, monospace" font-size="12" font-weight="700" fill="#6BB3FF">1</text>
+    <text x="82" y="103" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif" font-size="14.5" font-weight="700" fill="#F1F5F9">Director Mode &amp; Memory</text>
+
+    <!-- Prompt box -->
+    <rect x="48" y="124" width="328" height="66" rx="8" fill="#0B101B" stroke="#24314D" stroke-width="1"/>
+    <text x="60" y="143" font-family="ui-monospace, Consolas, monospace" font-size="10" font-weight="700" fill="#5CA8FF">ae_direct</text>
+    <text x="60" y="161" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif" font-size="12" fill="#CBD5E1">&quot;30s 16:9 launch montage + 15s 9:16 Reels</text>
+    <text x="60" y="178" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif" font-size="12" fill="#CBD5E1">with epicTrailerMetal opener for NATH&quot;</text>
+
+    <!-- Deliverable Cards -->
+    <rect x="48" y="204" width="328" height="46" rx="8" fill="#111A2B" stroke="#263656" stroke-width="1"/>
+    <rect x="58" y="216" width="44" height="22" rx="5" fill="#1B3054"/>
+    <text x="80" y="231" text-anchor="middle" font-family="ui-monospace, Consolas, monospace" font-size="10.5" font-weight="700" fill="#7CC0FF">16:9</text>
+    <text x="112" y="224" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="12" font-weight="600" fill="#E2E8F0">YouTube Master · 30.0s</text>
+    <text x="112" y="240" font-family="ui-monospace, Consolas, monospace" font-size="10" fill="#8BA1BF">musicMontage · epicTrailerMetal</text>
+    <rect x="306" y="216" width="60" height="22" rx="11" fill="#123026" stroke="#2D9D78" stroke-width="0.9"/>
+    <text x="336" y="231" text-anchor="middle" font-family="ui-monospace, Consolas, monospace" font-size="10" font-weight="700" fill="#7BF0C5">QA 96</text>
+
+    <rect x="48" y="260" width="328" height="46" rx="8" fill="#111A2B" stroke="#263656" stroke-width="1"/>
+    <rect x="58" y="272" width="44" height="22" rx="5" fill="#2E1F47"/>
+    <text x="80" y="287" text-anchor="middle" font-family="ui-monospace, Consolas, monospace" font-size="10.5" font-weight="700" fill="#C4B5FD">9:16</text>
+    <text x="112" y="280" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="12" font-weight="600" fill="#E2E8F0">Reels / Shorts · 15.0s</text>
+    <text x="112" y="296" font-family="ui-monospace, Consolas, monospace" font-size="10" fill="#8BA1BF">socialShort · saliency reframe</text>
+    <rect x="306" y="272" width="60" height="22" rx="11" fill="#123026" stroke="#2D9D78" stroke-width="0.9"/>
+    <text x="336" y="287" text-anchor="middle" font-family="ui-monospace, Consolas, monospace" font-size="10" font-weight="700" fill="#7BF0C5">QA 94</text>
+
+    <!-- Conversational Resume Memory Box -->
+    <rect x="48" y="322" width="328" height="94" rx="8" fill="#121A18" stroke="#254C3E" stroke-width="1"/>
+    <text x="60" y="342" font-family="ui-monospace, Consolas, monospace" font-size="10" font-weight="700" fill="#4DD6A8">PERSISTENT PROJECT MEMORY (project.json)</text>
+    <text x="60" y="362" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="11.5" fill="#CBD5E1">Rev #2: &quot;Make it 15s shorter &amp; swap opener</text>
+    <text x="60" y="378" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="11.5" fill="#CBD5E1">to indieMinimal&quot;</text>
+    <text x="60" y="401" font-family="ui-monospace, Consolas, monospace" font-size="10" fill="#86EFAC">Saved: ~/.ae-bridge/projects/nath_launch/</text>
+
+    <!-- ========================================================= -->
+    <!-- CARD 2: MULTI-TRACK BEAT-LOCKED TIMELINE & INTERCHANGE    -->
+    <!-- ========================================================= -->
+    <rect x="420" y="70" width="360" height="362" rx="12" fill="url(#cardBg)" stroke="#263352" stroke-width="1.2"/>
+    <rect x="436" y="86" width="24" height="24" rx="6" fill="#2B2214" stroke="#D4AF6A" stroke-width="1"/>
+    <text x="448" y="102" text-anchor="middle" font-family="ui-monospace, Consolas, monospace" font-size="12" font-weight="700" fill="#E9C982">2</text>
+    <text x="470" y="103" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif" font-size="14.5" font-weight="700" fill="#F1F5F9">Multi-Track CutPlan &amp; NLE</text>
+
+    <!-- Timeline Canvas -->
+    <rect x="436" y="124" width="328" height="218" rx="8" fill="#090D16" stroke="#23304C" stroke-width="1"/>
+
+    <!-- Ruler & beat ticks -->
+    <rect x="436" y="124" width="328" height="24" rx="8" fill="#101726"/>
+    <rect x="436" y="138" width="328" height="10" fill="#101726"/>
+    <line x1="436" y1="148" x2="764" y2="148" stroke="#24314E" stroke-width="1"/>
+    <text x="446" y="140" font-family="ui-monospace, Consolas, monospace" font-size="9" fill="#64748B">00:00</text>
+    <text x="518" y="140" font-family="ui-monospace, Consolas, monospace" font-size="9" fill="#64748B">00:08</text>
+    <text x="614" y="140" font-family="ui-monospace, Consolas, monospace" font-size="9" fill="#E5C07B">DROP 12s</text>
+    <text x="720" y="140" font-family="ui-monospace, Consolas, monospace" font-size="9" fill="#64748B">00:30</text>
+
+    <!-- Track Labels + Colored Clips -->
+    <!-- V4 Captions -->
+    <text x="444" y="168" font-family="ui-monospace, Consolas, monospace" font-size="9.5" font-weight="700" fill="#94A3B8">V4</text>
+    <rect x="472" y="156" width="54" height="16" rx="3" fill="#47285C" stroke="#A855F7" stroke-width="0.8"/>
+    <rect x="532" y="156" width="66" height="16" rx="3" fill="#47285C" stroke="#A855F7" stroke-width="0.8"/>
+    <rect x="606" y="156" width="52" height="16" rx="3" fill="#47285C" stroke="#A855F7" stroke-width="0.8"/>
+    <rect x="664" y="156" width="76" height="16" rx="3" fill="#47285C" stroke="#A855F7" stroke-width="0.8"/>
+
+    <!-- V3 Cinema Titles -->
+    <text x="444" y="194" font-family="ui-monospace, Consolas, monospace" font-size="9.5" font-weight="700" fill="#E5C07B">V3</text>
+    <rect x="472" y="182" width="84" height="18" rx="3" fill="#3B2E14" stroke="#E5C07B" stroke-width="1"/>
+    <text x="514" y="194" text-anchor="middle" font-family="ui-monospace, Consolas, monospace" font-size="8.5" fill="#FDE68A">NATH Opener</text>
+    <rect x="606" y="182" width="58" height="18" rx="3" fill="#3B2E14" stroke="#E5C07B" stroke-width="1"/>
+    <text x="635" y="194" text-anchor="middle" font-family="ui-monospace, Consolas, monospace" font-size="8.5" fill="#FDE68A">Hit Card</text>
+
+    <!-- V2 B-Roll -->
+    <text x="444" y="220" font-family="ui-monospace, Consolas, monospace" font-size="9.5" font-weight="700" fill="#94A3B8">V2</text>
+    <rect x="506" y="208" width="64" height="18" rx="3" fill="#1A3A4A" stroke="#38BDF8" stroke-width="0.9"/>
+    <rect x="640" y="208" width="72" height="18" rx="3" fill="#1A3A4A" stroke="#38BDF8" stroke-width="0.9"/>
+
+    <!-- V1 Beat-Locked Spine -->
+    <text x="444" y="247" font-family="ui-monospace, Consolas, monospace" font-size="9.5" font-weight="700" fill="#60A5FA">V1</text>
+    <rect x="472" y="234" width="44" height="20" rx="3" fill="#1D3A6E" stroke="#378EF0" stroke-width="1"/>
+    <rect x="519" y="234" width="44" height="20" rx="3" fill="#1D3A6E" stroke="#378EF0" stroke-width="1"/>
+    <rect x="566" y="234" width="38" height="20" rx="3" fill="#1D3A6E" stroke="#378EF0" stroke-width="1"/>
+    <rect x="607" y="234" width="24" height="20" rx="3" fill="#254C91" stroke="#60A5FA" stroke-width="1"/>
+    <rect x="634" y="234" width="24" height="20" rx="3" fill="#254C91" stroke="#60A5FA" stroke-width="1"/>
+    <rect x="661" y="234" width="24" height="20" rx="3" fill="#254C91" stroke="#60A5FA" stroke-width="1"/>
+    <rect x="688" y="234" width="30" height="20" rx="3" fill="#1D3A6E" stroke="#378EF0" stroke-width="1"/>
+    <rect x="721" y="234" width="34" height="20" rx="3" fill="#1D3A6E" stroke="#378EF0" stroke-width="1"/>
+
+    <!-- Divider between Video & Audio -->
+    <line x1="442" y1="264" x2="758" y2="264" stroke="#1E2A44" stroke-width="1"/>
+
+    <!-- A1 Dialogue / J-Cuts -->
+    <text x="444" y="284" font-family="ui-monospace, Consolas, monospace" font-size="9.5" font-weight="700" fill="#4DD6A8">A1</text>
+    <rect x="472" y="272" width="96" height="17" rx="3" fill="#12382C" stroke="#2D9D78" stroke-width="0.9"/>
+    <rect x="572" y="272" width="112" height="17" rx="3" fill="#12382C" stroke="#2D9D78" stroke-width="0.9"/>
+    <rect x="688" y="272" width="67" height="17" rx="3" fill="#12382C" stroke="#2D9D78" stroke-width="0.9"/>
+
+    <!-- A2 Downbeat-Fitted Music Score -->
+    <text x="444" y="310" font-family="ui-monospace, Consolas, monospace" font-size="9.5" font-weight="700" fill="#4DD6A8">A2</text>
+    <rect x="472" y="297" width="283" height="20" rx="3" fill="#0F2D33" stroke="#22D3EE" stroke-width="0.9"/>
+    <text x="614" y="310" text-anchor="middle" font-family="ui-monospace, Consolas, monospace" font-size="9" fill="#A5F3FC">120 BPM Score · -14 LUFS · Downbeat Lock</text>
+
+    <!-- Playhead needle -->
+    <line x1="606" y1="124" x2="606" y2="342" stroke="#38BDF8" stroke-width="1.5"/>
+    <polygon points="601,124 611,124 606,132" fill="#38BDF8"/>
+
+    <!-- Interchange Format Export Badges -->
+    <text x="436" y="366" font-family="ui-monospace, Consolas, monospace" font-size="10" font-weight="700" fill="#94A3B8">PURE-TS NLE INTERCHANGE (0 PYTHON)</text>
+    <g transform="translate(436, 378)">
+      <rect x="0" y="0" width="60" height="32" rx="6" fill="#131E33" stroke="#334B75" stroke-width="1"/>
+      <text x="30" y="20" text-anchor="middle" font-family="ui-monospace, Consolas, monospace" font-size="10.5" font-weight="700" fill="#93C5FD">.otio</text>
+
+      <rect x="67" y="0" width="66" height="32" rx="6" fill="#1E1838" stroke="#6D5BD0" stroke-width="1"/>
+      <text x="100" y="20" text-anchor="middle" font-family="ui-monospace, Consolas, monospace" font-size="10.5" font-weight="700" fill="#C4B5FD">Pr .xml</text>
+
+      <rect x="140" y="0" width="68" height="32" rx="6" fill="#13262E" stroke="#2B7A8C" stroke-width="1"/>
+      <text x="174" y="20" text-anchor="middle" font-family="ui-monospace, Consolas, monospace" font-size="10.5" font-weight="700" fill="#67E8F9">.fcpxml</text>
+
+      <rect x="215" y="0" width="52" height="32" rx="6" fill="#1C2434" stroke="#475569" stroke-width="1"/>
+      <text x="241" y="20" text-anchor="middle" font-family="ui-monospace, Consolas, monospace" font-size="10.5" font-weight="700" fill="#CBD5E1">.edl</text>
+
+      <rect x="274" y="0" width="54" height="32" rx="6" fill="#132B23" stroke="#2D9D78" stroke-width="1"/>
+      <text x="301" y="20" text-anchor="middle" font-family="ui-monospace, Consolas, monospace" font-size="10.5" font-weight="700" fill="#6EE7B7">.srt</text>
+    </g>
+
+    <!-- ========================================================= -->
+    <!-- CARD 3: DUAL-HOST CONTROL ROOM (CEP + UXP)                -->
+    <!-- ========================================================= -->
+    <rect x="808" y="70" width="360" height="362" rx="12" fill="url(#cardBg)" stroke="#263352" stroke-width="1.2"/>
+    <rect x="824" y="86" width="24" height="24" rx="6" fill="#122E25" stroke="#2D9D78" stroke-width="1"/>
+    <text x="836" y="102" text-anchor="middle" font-family="ui-monospace, Consolas, monospace" font-size="12" font-weight="700" fill="#6EE7B7">3</text>
+    <text x="858" y="103" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif" font-size="14.5" font-weight="700" fill="#F1F5F9">Control Room (CEP + UXP)</text>
+
+    <!-- Panel Frame inside Card 3 -->
+    <rect x="824" y="124" width="328" height="292" rx="8" fill="#1A1C22" stroke="#343A4A" stroke-width="1"/>
+
+    <!-- Panel Header -->
+    <text x="838" y="147" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="12.5" font-weight="700" fill="#F1F5F9">AE Bridge</text>
+    <rect x="904" y="135" width="34" height="17" rx="4" fill="#1D2F4D" stroke="#378EF0" stroke-width="0.8"/>
+    <text x="921" y="147" text-anchor="middle" font-family="ui-monospace, Consolas, monospace" font-size="9" font-weight="700" fill="#93C5FD">UXP</text>
+    <rect x="944" y="135" width="44" height="17" rx="4" fill="#262932" stroke="#454C5E" stroke-width="0.8"/>
+    <text x="966" y="147" text-anchor="middle" font-family="ui-monospace, Consolas, monospace" font-size="9" fill="#CBD5E1">v3.0.0</text>
+    <circle cx="1076" cy="143" r="3.5" fill="#3CC79A"/>
+    <text x="1085" y="147" font-family="ui-monospace, Consolas, monospace" font-size="10" font-weight="600" fill="#6EE7B7">Connected</text>
+
+    <!-- Approval Required Banner -->
+    <rect x="836" y="162" width="304" height="106" rx="6" fill="#2A2013" stroke="#E68619" stroke-width="1.2"/>
+    <text x="848" y="180" font-family="ui-monospace, Consolas, monospace" font-size="9.5" font-weight="700" letter-spacing="0.8" fill="#FBBF24">APPROVAL REQUIRED (TIER A)</text>
+    <rect x="846" y="189" width="284" height="68" rx="5" fill="#14161B" stroke="#3A342A" stroke-width="0.9"/>
+    <text x="856" y="207" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="11.5" font-weight="600" fill="#F8FAFC">Render NATH_Master_16x9.mp4</text>
+    <text x="856" y="222" font-family="ui-monospace, Consolas, monospace" font-size="9.5" fill="#94A3B8">Preset: mp4High · Comp: 1920x1080</text>
+    <rect x="856" y="231" width="116" height="20" rx="4" fill="#2D9D78"/>
+    <text x="914" y="244" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="10" font-weight="700" fill="#FFFFFF">Approve Render</text>
+    <rect x="980" y="231" width="60" height="20" rx="4" fill="#26191D" stroke="#E34850" stroke-width="0.9"/>
+    <text x="1010" y="244" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="10" font-weight="600" fill="#FCA5A5">Deny</text>
+
+    <!-- Preview Budget Chip -->
+    <rect x="836" y="278" width="304" height="32" rx="6" fill="#162436" stroke="#378EF0" stroke-width="1"/>
+    <text x="848" y="298" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="10.5" fill="#D6E8FF">Preview Budget: NATH QA</text>
+    <rect x="1044" y="284" width="86" height="20" rx="10" fill="#214675" stroke="#5CA8FF" stroke-width="0.8"/>
+    <text x="1087" y="297" text-anchor="middle" font-family="ui-monospace, Consolas, monospace" font-size="9.5" font-weight="700" fill="#FFFFFF">9/12 left</text>
+
+    <!-- 6-Digit Pairing Banner -->
+    <rect x="836" y="320" width="304" height="36" rx="6" fill="#152920" stroke="#2D9D78" stroke-width="1"/>
+    <text x="848" y="342" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="10.5" fill="#D1FAE5">UXP 6-Digit Pairing (120s)</text>
+    <rect x="1050" y="327" width="80" height="22" rx="4" fill="#1D4A38" stroke="#3CC79A" stroke-width="0.9"/>
+    <text x="1090" y="342" text-anchor="middle" font-family="ui-monospace, Consolas, monospace" font-size="12" font-weight="700" letter-spacing="2" fill="#FFFFFF">482915</text>
+
+    <!-- Control Room Tabs Strip -->
+    <rect x="836" y="368" width="304" height="34" rx="6" fill="#13151B" stroke="#2B303D" stroke-width="0.9"/>
+    <rect x="842" y="374" width="68" height="22" rx="4" fill="#378EF0"/>
+    <text x="876" y="388" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="10" font-weight="700" fill="#FFFFFF">Live</text>
+    <text x="946" y="388" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="10" fill="#94A3B8">Jobs</text>
+    <text x="1024" y="388" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="10" fill="#94A3B8">Checkpoints</text>
+    <text x="1104" y="388" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="10" fill="#94A3B8">Controls</text>
+  </g>
+
+  <rect x="0.75" y="0.75" width="1198.5" height="458.5" rx="16" fill="none" stroke="#232E47" stroke-width="1.5"/>
+</svg>
