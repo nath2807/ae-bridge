@@ -224,7 +224,11 @@ const LOCAL_ONLY_TOOLS = new Set<string>([
   "gui_capture_ae_window",
   "gui_mouse_action",
   "gui_keyboard_action",
-  "gui_reset_failsafe"
+  "gui_reset_failsafe",
+  // Cinema Design Engine local catalog & budget tools
+  "ae_request_preview_budget",
+  "ae_list_title_templates",
+  "ae_get_title_template"
 ]);
 
 const TEST_REF_STYLE_NAME = "__phase4_tmp_ref_style__";
@@ -457,6 +461,59 @@ describe("Exhaustive Mocked Dispatcher Suite for Every Registered MCP Tool", () 
           resolutionFactor: [1, 1],
           draft3d: false,
           layers: []
+        };
+      }
+
+      if (method === "ae_design_snapshot") {
+        return {
+          compId: 1,
+          compName: "MockTitleComp",
+          width: 1920,
+          height: 1080,
+          fps: 24,
+          duration: 6,
+          backgroundColor: "#090A0D",
+          layers: [
+            {
+              index: 1,
+              name: "TITLE::title",
+              type: "text",
+              role: "title",
+              enabled: true,
+              inPoint: 0,
+              outPoint: 6,
+              text: "NATH",
+              font: "Cinzel-Regular",
+              fontFamily: "Cinzel",
+              fontStyle: "Regular",
+              fontSize: 120,
+              tracking: 240,
+              leading: 128,
+              fillColor: "#F5F7FA",
+              kerningMode: "optical",
+              bounds: { left: 660, top: 470, width: 600, height: 140 },
+              hasLinearSpatialKeyframes: false,
+              entranceDuration: 0.8,
+              holdDuration: 4.4,
+              exitDuration: 0.6,
+              holdScaleDriftPct: 1.5,
+              effects: []
+            }
+          ]
+        };
+      }
+
+      if (method === "ae_build_title_spec") {
+        return {
+          compId: 1,
+          compName: p.compName || "MockTitleComp",
+          width: 1920,
+          height: 1080,
+          duration: 6,
+          fps: 24,
+          specHash: p.specHash || "deadbeef",
+          layers: [],
+          verified: { ok: true, checked: 1, mismatches: [] }
         };
       }
 
@@ -766,6 +823,38 @@ describe("Exhaustive Mocked Dispatcher Suite for Every Registered MCP Tool", () 
       ae_compare_frames: {
         timeA: 0,
         timeB: 0.5
+      },
+      ae_request_preview_budget: {
+        compRef: { compName: "MockTitleComp" },
+        maxFrames: 12,
+        expiresInMinutes: 20,
+        purpose: "Art-direct mock title",
+        confirm: true
+      },
+      ae_get_title_template: {
+        templateId: "prestigeDrama"
+      },
+      ae_design_title: {
+        text: "NATH",
+        subtitle: "A MOTION PICTURE",
+        templateId: "epicTrailerMetal"
+      },
+      ae_title_variants: {
+        text: "NATH",
+        count: 2,
+        contactSheet: false
+      },
+      ae_apply_choreography: {
+        preset: "trackingIn",
+        timing: "auto"
+      },
+      ae_art_direct_score: {
+        sampleFrames: 2,
+        includeContactSheet: false
+      },
+      ae_art_direct_iterate: {
+        domOnly: true,
+        maxIterations: 2
       }
     };
 

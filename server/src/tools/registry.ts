@@ -47,6 +47,7 @@ import { registerVisionTools } from "./vision.js";
 import { registerCaptionTools } from "./captions.js";
 import { registerVaultTools } from "./vault.js";
 import { registerGuiTools } from "./gui.js";
+import { registerDesignTools } from "./design.js";
 import { augmentRenderConsentSchema } from "../safety/renderConsent.js";
 import {
   getToolMetadata,
@@ -137,7 +138,8 @@ export const TOOL_MODULES: ToolModule[] = [
   { name: "Computer Vision & Quality", tag: "vision", register: registerVisionTools },
   { name: "Audio Transcription & Captions", tag: "captions", register: registerCaptionTools },
   { name: "Studio Preset Vault & Components", tag: "vault", register: registerVaultTools },
-  { name: "Direct GUI Operator", tag: "gui", register: registerGuiTools }
+  { name: "Direct GUI Operator", tag: "gui", register: registerGuiTools },
+  { name: "Cinema Design & Art-Direction Engine", tag: "design", register: registerDesignTools }
 ];
 
 let cachedCatalog: ToolCatalogEntry[] | null = null;

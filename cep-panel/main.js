@@ -1,5 +1,5 @@
 (function () {
-    var PANEL_VERSION = "2.2.0";
+    var PANEL_VERSION = "2.3.0";
     var MAX_LOGS = 30;
     var csInterface = new CSInterface();
 
@@ -14,10 +14,14 @@
     var metaTokenEl = document.getElementById("meta-token-state");
     var approvalBannerEl = document.getElementById("approval-banner");
     var approvalsListEl = document.getElementById("approvals-list");
+    var budgetBarEl = document.getElementById("budget-bar");
+    var budgetLabelEl = document.getElementById("budget-label");
+    var budgetChipEl = document.getElementById("budget-chip");
 
     var ws = null;
     var commandLogs = [];
     var pendingApprovals = [];
+    var activeBudgets = [];
     var isAuthenticated = false;
     var activeEvalCount = 0;
     var activeEvalMethod = null;
@@ -254,7 +258,12 @@
                 var approveBtn = document.createElement("button");
                 approveBtn.className = "btn approve";
                 approveBtn.style.flex = "1";
-                approveBtn.textContent = "Approve Render";
+                approveBtn.textContent =
+                    req.approvalKind === "preview_budget"
+                        ? "Approve Budget"
+                        : req.tier === "analysis"
+                            ? "Approve Analysis"
+                            : "Approve Render";
                 approveBtn.addEventListener("click", function () {
                     sendRenderApprovalDecision(req.approvalId, "approved");
                 });
@@ -273,6 +282,25 @@
                 approvalsListEl.appendChild(card);
             })(active[j]);
         }
+    }
+
+    function renderActiveBudgets() {
+        if (!budgetBarEl || !budgetLabelEl || !budgetChipEl) return;
+        var valid = [];
+        for (var i = 0; i < activeBudgets.length; i++) {
+            var b = activeBudgets[i];
+            if (b && typeof b.remainingFrames === "number" && b.remainingFrames > 0) {
+                valid.push(b);
+            }
+        }
+        if (valid.length === 0) {
+            budgetBarEl.classList.remove("visible");
+            return;
+        }
+        var top = valid[0];
+        budgetBarEl.classList.add("visible");
+        budgetLabelEl.textContent = "Preview Budget (" + (top.compName || "active comp") + ")";
+        budgetChipEl.textContent = top.remainingFrames + "/" + top.maxFrames + " frames";
     }
 
     function sendRenderApprovalDecision(approvalId, decision) {
@@ -620,8 +648,23 @@
                         pendingApprovals = data.pendingApprovals;
                         renderPendingApprovals();
                     }
+                    if (Array.isArray(data.activeBudgets)) {
+                        activeBudgets = data.activeBudgets;
+                        renderActiveBudgets();
+                    }
                     if (data.type === "render_approval_event" && data.event === "requested" && data.approval) {
                         addLog("⚠ Approval requested: " + (data.approval.summary || data.approval.tool));
+                    }
+                    return;
+                }
+
+                if (data.type === "preview_budget_event") {
+                    if (Array.isArray(data.activeBudgets)) {
+                        activeBudgets = data.activeBudgets;
+                        renderActiveBudgets();
+                    }
+                    if (data.budget) {
+                        addLog("🎞 Preview budget (" + data.event + "): " + data.budget.remainingFrames + "/" + data.budget.maxFrames + " frames");
                     }
                     return;
                 }

@@ -1,0 +1,78 @@
+{
+  "id": "quoteKinetic",
+  "name": "Kinetic Quote Statement",
+  "genre": "editorial",
+  "mood": "Thoughtful, balanced editorial typography with per-word reveal",
+  "bestFor": "Pull quotes, manifesto statements, documentary epigraphs, social quote cards",
+  "fontRoles": ["editorialSerif", "groteskSans"],
+  "thumbnailHint": "Knuth-Plass balanced quote with per-word cascade reveal and crisp attribution",
+  "tokens": {
+    "TITLE": "Cinema is a matter of what is in the frame and what is out.",
+    "SUBTITLE": "MARTIN SCORSESE"
+  },
+  "spec": {
+    "id": "quoteKinetic",
+    "name": "Kinetic Quote Statement",
+    "genre": "editorial",
+    "canvas": { "width": 1920, "height": 1080, "fps": 24, "duration": 7.5, "aspect": "16:9" },
+    "roles": [
+      {
+        "role": "title",
+        "text": "{{TITLE}}",
+        "fontRole": "editorialSerif",
+        "scaleStep": 1.6,
+        "fontSize": 72,
+        "weight": "regular",
+        "case": "mixed",
+        "tracking": 4,
+        "leadingRatio": 1.15,
+        "alignment": "center",
+        "maxLines": 3,
+        "colorRole": "text",
+        "required": true,
+        "is3D": false
+      },
+      {
+        "role": "subtitle",
+        "text": "{{SUBTITLE}}",
+        "fontRole": "groteskSans",
+        "scaleStep": 0,
+        "fontSize": 40,
+        "weight": "medium",
+        "case": "uppercase",
+        "tracking": 220,
+        "leadingRatio": 1.25,
+        "alignment": "center",
+        "maxLines": 1,
+        "colorRole": "accent",
+        "required": false,
+        "is3D": false
+      }
+    ],
+    "layout": {
+      "grid": "centeredStack",
+      "safeAreaProfile": "broadcast_16x9",
+      "anchorX": 0.5,
+      "anchorY": 0.5,
+      "verticalGapPx": 32,
+      "typeScaleRatio": 1.5,
+      "baseFontSize1080p": 40,
+      "accentRule": true,
+      "cinemaBars": false
+    },
+    "background": { "kind": "solid", "color": "#101114" },
+    "lighting": { "rig": "none", "intensity": 0, "lightSweepCount": 0 },
+    "optics": { "profile": "restrained", "intensity": 0.3, "protectText": true },
+    "motion": { "preset": "cascadeWords", "curve": "quintOut", "timing": "auto", "staggerMs": 110, "holdScaleDriftPct": 1.0 },
+    "palette": {
+      "bg": "#101114",
+      "surface": "#1A1C22",
+      "primary": "#F5F2EB",
+      "secondary": "#BCB6AA",
+      "accent": "#E0A458",
+      "text": "#F5F2EB",
+      "glow": "#FFD49B"
+    },
+    "constraints": { "minContrast": 4.5, "maxLines": 3, "autoFitRange": [40, 96], "minTitleSubtitleRatio": 1.6 }
+  }
+}

@@ -1,0 +1,95 @@
+{
+  "id": "endCardSocial",
+  "name": "Social 9:16 End Card",
+  "genre": "social",
+  "mood": "Mobile-first CTA strictly respecting Reels/TikTok/Shorts UI exclusion zones",
+  "bestFor": "Instagram Reels, TikTok, YouTube Shorts call-to-action end cards",
+  "fontRoles": ["groteskSans", "monoTech"],
+  "thumbnailHint": "Vertical 9:16 CTA + handle positioned cleanly inside the safe aperture away from top/bottom/right platform UI",
+  "tokens": {
+    "KICKER": "WATCH THE FULL FILM",
+    "TITLE": "Follow For More",
+    "SUBTITLE": "@AEBRIDGE.STUDIO"
+  },
+  "spec": {
+    "id": "endCardSocial",
+    "name": "Social 9:16 End Card",
+    "genre": "social",
+    "canvas": { "width": 1080, "height": 1920, "fps": 30, "duration": 5.0, "aspect": "9:16" },
+    "roles": [
+      {
+        "role": "kicker",
+        "text": "{{KICKER}}",
+        "fontRole": "monoTech",
+        "scaleStep": -0.3,
+        "fontSize": 52,
+        "weight": "regular",
+        "case": "uppercase",
+        "tracking": 160,
+        "leadingRatio": 1.25,
+        "alignment": "center",
+        "maxLines": 1,
+        "colorRole": "accent",
+        "required": false,
+        "is3D": false
+      },
+      {
+        "role": "title",
+        "text": "{{TITLE}}",
+        "fontRole": "groteskSans",
+        "scaleStep": 1.8,
+        "fontSize": 124,
+        "weight": "bold",
+        "case": "mixed",
+        "tracking": 0,
+        "leadingRatio": 1.08,
+        "alignment": "center",
+        "maxLines": 2,
+        "colorRole": "text",
+        "required": true,
+        "is3D": false
+      },
+      {
+        "role": "subtitle",
+        "text": "{{SUBTITLE}}",
+        "fontRole": "monoTech",
+        "scaleStep": 0,
+        "fontSize": 64,
+        "weight": "medium",
+        "case": "uppercase",
+        "tracking": 150,
+        "leadingRatio": 1.25,
+        "alignment": "center",
+        "maxLines": 1,
+        "colorRole": "secondary",
+        "required": false,
+        "is3D": false
+      }
+    ],
+    "layout": {
+      "grid": "centeredStack",
+      "safeAreaProfile": "social_9x16",
+      "anchorX": 0.5,
+      "anchorY": 0.48,
+      "verticalGapPx": 28,
+      "typeScaleRatio": 1.5,
+      "baseFontSize1080p": 42,
+      "accentRule": true,
+      "cinemaBars": false
+    },
+    "background": { "kind": "gradient", "color": "#0B0D14", "secondaryColor": "#1A1E30" },
+    "lighting": { "rig": "none", "intensity": 0, "lightSweepCount": 0 },
+    "optics": { "profile": "restrained", "intensity": 0.3, "protectText": true },
+    "motion": { "preset": "maskWipeUp", "curve": "quintOut", "timing": "auto", "staggerMs": 95, "holdScaleDriftPct": 1.0 },
+    "palette": {
+      "bg": "#0B0D14",
+      "surface": "#1A1E30",
+      "primary": "#FFFFFF",
+      "secondary": "#C2CADB",
+      "accent": "#4BE3AC",
+      "text": "#FFFFFF",
+      "glow": "#8CF2CE"
+    },
+    "constraints": { "minContrast": 4.5, "maxLines": 2, "autoFitRange": [52, 160], "minTitleSubtitleRatio": 1.6 }
+  }
+}

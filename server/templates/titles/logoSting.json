@@ -1,0 +1,78 @@
+{
+  "id": "logoSting",
+  "name": "Brand Logo Sting",
+  "genre": "brand",
+  "mood": "Clean, memorable, rapid brand signature with glint pass",
+  "bestFor": "Studio bumpers, product closers, commercial brand signatures",
+  "fontRoles": ["geometricSans", "groteskSans"],
+  "thumbnailHint": "Centered brand mark lockup with single directional edge glint and crisp expoOut settle",
+  "tokens": {
+    "TITLE": "AE BRIDGE",
+    "SUBTITLE": "STUDIO AUTOMATION"
+  },
+  "spec": {
+    "id": "logoSting",
+    "name": "Brand Logo Sting",
+    "genre": "brand",
+    "canvas": { "width": 1920, "height": 1080, "fps": 30, "duration": 4.5, "aspect": "16:9" },
+    "roles": [
+      {
+        "role": "title",
+        "text": "{{TITLE}}",
+        "fontRole": "geometricSans",
+        "scaleStep": 2.2,
+        "fontSize": 118,
+        "weight": "bold",
+        "case": "uppercase",
+        "tracking": 260,
+        "leadingRatio": 1.05,
+        "alignment": "center",
+        "maxLines": 1,
+        "colorRole": "text",
+        "required": true,
+        "is3D": false
+      },
+      {
+        "role": "subtitle",
+        "text": "{{SUBTITLE}}",
+        "fontRole": "groteskSans",
+        "scaleStep": 0,
+        "fontSize": 40,
+        "weight": "regular",
+        "case": "uppercase",
+        "tracking": 240,
+        "leadingRatio": 1.25,
+        "alignment": "center",
+        "maxLines": 1,
+        "colorRole": "accent",
+        "required": false,
+        "is3D": false
+      }
+    ],
+    "layout": {
+      "grid": "centeredStack",
+      "safeAreaProfile": "broadcast_16x9",
+      "anchorX": 0.5,
+      "anchorY": 0.5,
+      "verticalGapPx": 22,
+      "typeScaleRatio": 1.618,
+      "baseFontSize1080p": 40,
+      "accentRule": true,
+      "cinemaBars": false
+    },
+    "background": { "kind": "gradient", "color": "#080B10", "secondaryColor": "#121B28" },
+    "lighting": { "rig": "edgeGlint", "intensity": 0.85, "lightSweepCount": 1 },
+    "optics": { "profile": "restrained", "intensity": 0.45, "protectText": true },
+    "motion": { "preset": "trackingIn", "curve": "expoOut", "timing": "auto", "staggerMs": 26, "holdScaleDriftPct": 1.4 },
+    "palette": {
+      "bg": "#080B10",
+      "surface": "#121B28",
+      "primary": "#FFFFFF",
+      "secondary": "#B6C2D1",
+      "accent": "#4DA3FF",
+      "text": "#FFFFFF",
+      "glow": "#90C8FF"
+    },
+    "constraints": { "minContrast": 4.5, "maxLines": 2, "autoFitRange": [40, 160], "minTitleSubtitleRatio": 1.6 }
+  }
+}

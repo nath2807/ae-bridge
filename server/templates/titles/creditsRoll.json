@@ -1,0 +1,95 @@
+{
+  "id": "creditsRoll",
+  "name": "Theatrical Credits Roll",
+  "genre": "drama",
+  "mood": "Clean broadcast/cinema two-column end-credits scroll",
+  "bestFor": "Feature end credits, short film crew rolls, documentary acknowledgments",
+  "fontRoles": ["groteskSans"],
+  "thumbnailHint": "Constant-speed integer-pixel credit block inside broadcast safe margins",
+  "tokens": {
+    "KICKER": "DIRECTED BY",
+    "TITLE": "YASWANTH NATH",
+    "SUBTITLE": "PRODUCED BY AE BRIDGE STUDIOS"
+  },
+  "spec": {
+    "id": "creditsRoll",
+    "name": "Theatrical Credits Roll",
+    "genre": "drama",
+    "canvas": { "width": 1920, "height": 1080, "fps": 24, "duration": 10.0, "aspect": "16:9" },
+    "roles": [
+      {
+        "role": "kicker",
+        "text": "{{KICKER}}",
+        "fontRole": "groteskSans",
+        "scaleStep": -0.3,
+        "fontSize": 36,
+        "weight": "medium",
+        "case": "uppercase",
+        "tracking": 220,
+        "leadingRatio": 1.25,
+        "alignment": "center",
+        "maxLines": 1,
+        "colorRole": "secondary",
+        "required": false,
+        "is3D": false
+      },
+      {
+        "role": "title",
+        "text": "{{TITLE}}",
+        "fontRole": "groteskSans",
+        "scaleStep": 1.5,
+        "fontSize": 78,
+        "weight": "semibold",
+        "case": "uppercase",
+        "tracking": 180,
+        "leadingRatio": 1.12,
+        "alignment": "center",
+        "maxLines": 2,
+        "colorRole": "text",
+        "required": true,
+        "is3D": false
+      },
+      {
+        "role": "credit",
+        "text": "{{SUBTITLE}}",
+        "fontRole": "groteskSans",
+        "scaleStep": 0,
+        "fontSize": 40,
+        "weight": "regular",
+        "case": "uppercase",
+        "tracking": 160,
+        "leadingRatio": 1.3,
+        "alignment": "center",
+        "maxLines": 4,
+        "colorRole": "secondary",
+        "required": false,
+        "is3D": false
+      }
+    ],
+    "layout": {
+      "grid": "creditBlock",
+      "safeAreaProfile": "broadcast_16x9",
+      "anchorX": 0.5,
+      "anchorY": 0.5,
+      "verticalGapPx": 24,
+      "typeScaleRatio": 1.5,
+      "baseFontSize1080p": 40,
+      "accentRule": false,
+      "cinemaBars": false
+    },
+    "background": { "kind": "solid", "color": "#050506" },
+    "lighting": { "rig": "none", "intensity": 0, "lightSweepCount": 0 },
+    "optics": { "profile": "none", "intensity": 0, "protectText": true },
+    "motion": { "preset": "rollCredits", "curve": "smooth", "timing": "auto", "holdScaleDriftPct": 0 },
+    "palette": {
+      "bg": "#050506",
+      "surface": "#121216",
+      "primary": "#ECEEF2",
+      "secondary": "#B4B9C2",
+      "accent": "#ECEEF2",
+      "text": "#ECEEF2",
+      "glow": "#FFFFFF"
+    },
+    "constraints": { "minContrast": 4.5, "maxLines": 4, "autoFitRange": [36, 96], "minTitleSubtitleRatio": 1.6 }
+  }
+}

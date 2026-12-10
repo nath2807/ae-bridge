@@ -1,0 +1,95 @@
+{
+  "id": "sciFiClinical",
+  "name": "Sci-Fi Clinical",
+  "genre": "scifi",
+  "mood": "Precise, cold, sterile orbital telemetry",
+  "bestFor": "Sci-fi features, space documentaries, futuristic tech teasers",
+  "fontRoles": ["geometricSans", "monoTech"],
+  "thumbnailHint": "Clean geometric sans title with mono telemetry kicker, cold cyan palette, disciplined micro-glitch",
+  "tokens": {
+    "KICKER": "SECTOR 04 // ORBITAL TELEMETRY",
+    "TITLE": "EXODUS PROTOCOL",
+    "SUBTITLE": "SIGNAL ACQUIRED"
+  },
+  "spec": {
+    "id": "sciFiClinical",
+    "name": "Sci-Fi Clinical",
+    "genre": "scifi",
+    "canvas": { "width": 1920, "height": 1080, "fps": 24, "duration": 6.0, "aspect": "16:9" },
+    "roles": [
+      {
+        "role": "kicker",
+        "text": "{{KICKER}}",
+        "fontRole": "monoTech",
+        "scaleStep": -0.5,
+        "fontSize": 34,
+        "weight": "regular",
+        "case": "uppercase",
+        "tracking": 180,
+        "leadingRatio": 1.25,
+        "alignment": "center",
+        "maxLines": 1,
+        "colorRole": "accent",
+        "required": false,
+        "is3D": false
+      },
+      {
+        "role": "title",
+        "text": "{{TITLE}}",
+        "fontRole": "geometricSans",
+        "scaleStep": 2,
+        "fontSize": 98,
+        "weight": "light",
+        "case": "uppercase",
+        "tracking": 290,
+        "leadingRatio": 1.08,
+        "alignment": "center",
+        "maxLines": 2,
+        "colorRole": "text",
+        "required": true,
+        "is3D": false
+      },
+      {
+        "role": "subtitle",
+        "text": "{{SUBTITLE}}",
+        "fontRole": "monoTech",
+        "scaleStep": 0,
+        "fontSize": 40,
+        "weight": "regular",
+        "case": "uppercase",
+        "tracking": 180,
+        "leadingRatio": 1.25,
+        "alignment": "center",
+        "maxLines": 1,
+        "colorRole": "secondary",
+        "required": false,
+        "is3D": false
+      }
+    ],
+    "layout": {
+      "grid": "centeredStack",
+      "safeAreaProfile": "broadcast_16x9",
+      "anchorX": 0.5,
+      "anchorY": 0.5,
+      "verticalGapPx": 26,
+      "typeScaleRatio": 1.5,
+      "baseFontSize1080p": 42,
+      "accentRule": true,
+      "cinemaBars": true
+    },
+    "background": { "kind": "gradient", "color": "#050A10", "secondaryColor": "#0D1A26" },
+    "lighting": { "rig": "coldMoon", "intensity": 0.85, "lightSweepCount": 0 },
+    "optics": { "profile": "filmic", "intensity": 0.5, "protectText": true },
+    "motion": { "preset": "glitchIn", "curve": "snap", "timing": "auto", "staggerMs": 28, "holdScaleDriftPct": 1.2 },
+    "palette": {
+      "bg": "#050A10",
+      "surface": "#0D1A26",
+      "primary": "#E7F4FA",
+      "secondary": "#8FB8CC",
+      "accent": "#5CE1E6",
+      "text": "#E7F4FA",
+      "glow": "#7BF0F5"
+    },
+    "constraints": { "minContrast": 4.5, "maxLines": 2, "autoFitRange": [40, 150], "minTitleSubtitleRatio": 1.6 }
+  }
+}

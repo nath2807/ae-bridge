@@ -1,0 +1,79 @@
+{
+  "id": "lowerThirdPro",
+  "name": "Broadcast Lower Third Pro",
+  "genre": "documentary",
+  "mood": "Clean, broadcast-ready speaker identification",
+  "bestFor": "Interviews, documentaries, keynotes, news and podcast lower thirds",
+  "fontRoles": ["groteskSans", "monoTech"],
+  "thumbnailHint": "Left-aligned name/role lockup with vertical accent bar and smooth mask slide inside title-safe",
+  "tokens": {
+    "NAME": "Dr. Maya Lin",
+    "ROLE": "LEAD VISUAL DIRECTOR"
+  },
+  "spec": {
+    "id": "lowerThirdPro",
+    "name": "Broadcast Lower Third Pro",
+    "genre": "documentary",
+    "canvas": { "width": 1920, "height": 1080, "fps": 24, "duration": 5.5, "aspect": "16:9" },
+    "roles": [
+      {
+        "role": "name",
+        "text": "{{NAME}}",
+        "fontRole": "groteskSans",
+        "scaleStep": 1.4,
+        "fontSize": 66,
+        "weight": "semibold",
+        "case": "mixed",
+        "tracking": 0,
+        "leadingRatio": 1.08,
+        "alignment": "left",
+        "maxLines": 1,
+        "colorRole": "text",
+        "required": true,
+        "is3D": false,
+        "accentBar": true
+      },
+      {
+        "role": "role",
+        "text": "{{ROLE}}",
+        "fontRole": "monoTech",
+        "scaleStep": 0,
+        "fontSize": 38,
+        "weight": "regular",
+        "case": "uppercase",
+        "tracking": 160,
+        "leadingRatio": 1.25,
+        "alignment": "left",
+        "maxLines": 1,
+        "colorRole": "accent",
+        "required": true,
+        "is3D": false
+      }
+    ],
+    "layout": {
+      "grid": "lowerThirdLeft",
+      "safeAreaProfile": "broadcast_16x9",
+      "anchorX": 0.08,
+      "anchorY": 0.82,
+      "verticalGapPx": 12,
+      "typeScaleRatio": 1.5,
+      "baseFontSize1080p": 38,
+      "accentRule": true,
+      "cinemaBars": false
+    },
+    "background": { "kind": "plate", "color": "#0D1117", "scrimOpacity": 75 },
+    "lighting": { "rig": "none", "intensity": 0, "lightSweepCount": 0 },
+    "optics": { "profile": "none", "intensity": 0, "protectText": true },
+    "motion": { "preset": "maskWipeUp", "curve": "quintOut", "timing": "auto", "staggerMs": 90, "holdScaleDriftPct": 0 },
+    "palette": {
+      "bg": "#0D1117",
+      "surface": "#161B22",
+      "primary": "#F6F8FA",
+      "secondary": "#B6C0CC",
+      "accent": "#4DA3FF",
+      "text": "#F6F8FA",
+      "glow": "#8CC4FF"
+    },
+    "constraints": { "minContrast": 4.5, "maxLines": 1, "autoFitRange": [34, 88], "minTitleSubtitleRatio": 1.6 }
+  }
+}

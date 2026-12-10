@@ -25,7 +25,8 @@ export const TOOLSET_NAMES = [
   "audio",
   "qa",
   "blender",
-  "gui"
+  "gui",
+  "design"
 ] as const;
 
 export type ToolsetName = (typeof TOOLSET_NAMES)[number];
@@ -156,6 +157,13 @@ export const TOOLSET_DEFINITIONS: Record<ToolsetName, ToolsetDefinition> = {
     title: "Direct GUI Operator (Windows)",
     description:
       "Opt-in OS-level visual window capture and DPI-aware Win32 mouse/keyboard operator strictly locked to AfterFX.exe with corner/key failsafes.",
+    defaultEnabled: false
+  },
+  design: {
+    name: "design",
+    title: "Cinema Design & Art-Direction Engine",
+    description:
+      "Curated parametric cinema title templates, Knuth–Plass typesetting, 3D lighting rigs, clamped optics stacks, 13 motion choreography presets, preview budgets, and 7-criterion rubric iteration.",
     defaultEnabled: false
   }
 };
@@ -453,7 +461,21 @@ export const TOOL_METADATA: Record<string, ToolMetadata> = {
   gui_capture_ae_window: meta("gui", true),
   gui_mouse_action: meta("gui", false),
   gui_keyboard_action: meta("gui", false),
-  gui_reset_failsafe: meta("gui", false)
+  gui_reset_failsafe: meta("gui", false),
+
+  // ---- design (12 tools — Cinema Design & Art-Direction Engine) ----
+  ae_request_preview_budget: meta("design", false),
+  ae_list_title_templates: meta("design", true),
+  ae_get_title_template: meta("design", true),
+  ae_design_title: meta("design", false),
+  ae_title_variants: meta("design", false),
+  ae_typeset: meta("design", false),
+  ae_apply_optics: meta("design", false),
+  ae_apply_choreography: meta("design", false),
+  ae_apply_lighting_rig: meta("design", false),
+  ae_design_audit: meta("design", true),
+  ae_art_direct_score: meta("design", true),
+  ae_art_direct_iterate: meta("design", false)
 };
 
 const TOOLSET_LOOKUP = new Map<string, ToolsetName>(

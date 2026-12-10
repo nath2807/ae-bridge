@@ -1,0 +1,78 @@
+{
+  "id": "indieMinimal",
+  "name": "Indie Minimal",
+  "genre": "indie",
+  "mood": "A24-inspired quiet restraint, generous negative space",
+  "bestFor": "Independent films, art-house shorts, essays, minimalist title cards",
+  "fontRoles": ["groteskSans"],
+  "thumbnailHint": "Small centered sans-serif typography surrounded by generous calm negative space with zero heavy effects",
+  "tokens": {
+    "TITLE": "WINTER LIGHT",
+    "SUBTITLE": "AN ESSAY IN THREE PARTS"
+  },
+  "spec": {
+    "id": "indieMinimal",
+    "name": "Indie Minimal",
+    "genre": "indie",
+    "canvas": { "width": 1920, "height": 1080, "fps": 24, "duration": 6.0, "aspect": "16:9" },
+    "roles": [
+      {
+        "role": "title",
+        "text": "{{TITLE}}",
+        "fontRole": "groteskSans",
+        "scaleStep": 1.5,
+        "fontSize": 76,
+        "weight": "medium",
+        "case": "uppercase",
+        "tracking": 180,
+        "leadingRatio": 1.1,
+        "alignment": "center",
+        "maxLines": 2,
+        "colorRole": "text",
+        "required": true,
+        "is3D": false
+      },
+      {
+        "role": "subtitle",
+        "text": "{{SUBTITLE}}",
+        "fontRole": "groteskSans",
+        "scaleStep": 0,
+        "fontSize": 38,
+        "weight": "regular",
+        "case": "uppercase",
+        "tracking": 160,
+        "leadingRatio": 1.25,
+        "alignment": "center",
+        "maxLines": 1,
+        "colorRole": "secondary",
+        "required": false,
+        "is3D": false
+      }
+    ],
+    "layout": {
+      "grid": "centeredStack",
+      "safeAreaProfile": "broadcast_16x9",
+      "anchorX": 0.5,
+      "anchorY": 0.5,
+      "verticalGapPx": 22,
+      "typeScaleRatio": 1.5,
+      "baseFontSize1080p": 40,
+      "accentRule": false,
+      "cinemaBars": false
+    },
+    "background": { "kind": "solid", "color": "#0F1012" },
+    "lighting": { "rig": "none", "intensity": 0, "lightSweepCount": 0 },
+    "optics": { "profile": "restrained", "intensity": 0.25, "protectText": true },
+    "motion": { "preset": "scaleDrift", "curve": "smooth", "timing": "auto", "holdScaleDriftPct": 1.0 },
+    "palette": {
+      "bg": "#0F1012",
+      "surface": "#181A1E",
+      "primary": "#EFECE6",
+      "secondary": "#A7A49E",
+      "accent": "#DCD6CB",
+      "text": "#EFECE6",
+      "glow": "#FFFFFF"
+    },
+    "constraints": { "minContrast": 4.5, "maxLines": 2, "autoFitRange": [38, 120], "minTitleSubtitleRatio": 1.6 }
+  }
+}

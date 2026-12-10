@@ -10,7 +10,9 @@ import { logger } from "./utils/logger.js";
 import { BridgeError } from "./utils/errors.js";
 import {
   decidePendingApproval,
+  listActivePreviewBudgets,
   listPendingApprovals,
+  onPreviewBudgetEvent,
   onRenderApprovalEvent,
   resolveRenderConsentMode,
   type RenderConsentMode
@@ -100,6 +102,7 @@ let panelReportedBusy = false;
 let panelReportedMethod: string | null = null;
 let panelReportedBusyMs = 0;
 let unsubscribeApprovalEvents: (() => void) | null = null;
+let unsubscribeBudgetEvents: (() => void) | null = null;
 
 export function hasPanelCapability(capability: string): boolean {
   if (!activeClient || activeClient.readyState !== WebSocket.OPEN) return false;
@@ -307,7 +310,19 @@ export function startBridge(customPort?: number): Promise<void> {
     broadcastPanelEvent("render_approval_event", {
       event,
       approval,
-      pendingApprovals: listPendingApprovals().filter((a) => a.status === "pending")
+      pendingApprovals: listPendingApprovals().filter((a) => a.status === "pending"),
+      activeBudgets: listActivePreviewBudgets()
+    });
+  });
+
+  if (unsubscribeBudgetEvents) {
+    unsubscribeBudgetEvents();
+  }
+  unsubscribeBudgetEvents = onPreviewBudgetEvent((event, budget) => {
+    broadcastPanelEvent("preview_budget_event", {
+      event,
+      budget,
+      activeBudgets: listActivePreviewBudgets()
     });
   });
 
@@ -465,10 +480,12 @@ export function startBridge(customPort?: number): Promise<void> {
                   capabilities: SERVER_CAPABILITIES
                 }));
                 const pending = listPendingApprovals().filter((a) => a.status === "pending");
-                if (pending.length > 0) {
+                const activeBudgets = listActivePreviewBudgets();
+                if (pending.length > 0 || activeBudgets.length > 0) {
                   ws.send(JSON.stringify({
                     type: "render_approval_sync",
-                    pendingApprovals: pending
+                    pendingApprovals: pending,
+                    activeBudgets
                   }));
                 }
               } catch {}
@@ -520,7 +537,8 @@ export function startBridge(customPort?: number): Promise<void> {
                 type: "render_approval_ack",
                 ok: true,
                 approval: updated,
-                pendingApprovals: listPendingApprovals().filter((a) => a.status === "pending")
+                pendingApprovals: listPendingApprovals().filter((a) => a.status === "pending"),
+                activeBudgets: listActivePreviewBudgets()
               }));
             } catch (decErr) {
               try {
@@ -764,6 +782,10 @@ export async function stopBridge(): Promise<void> {
   if (unsubscribeApprovalEvents) {
     unsubscribeApprovalEvents();
     unsubscribeApprovalEvents = null;
+  }
+  if (unsubscribeBudgetEvents) {
+    unsubscribeBudgetEvents();
+    unsubscribeBudgetEvents = null;
   }
   panelReportedBusy = false;
   panelReportedMethod = null;

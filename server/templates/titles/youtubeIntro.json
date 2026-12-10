@@ -1,0 +1,95 @@
+{
+  "id": "youtubeIntro",
+  "name": "YouTube Creator Intro",
+  "genre": "creator",
+  "mood": "Punchy, vibrant, clean 4-second channel lockup",
+  "bestFor": "YouTube channel intros, video essays, creator brand stings",
+  "fontRoles": ["groteskSans", "geometricSans"],
+  "thumbnailHint": "Snappy creator title lockup with vibrant accent color and crisp character cascade",
+  "tokens": {
+    "KICKER": "NEW EPISODE",
+    "TITLE": "Studio Breakdown",
+    "SUBTITLE": "BEHIND THE EDIT"
+  },
+  "spec": {
+    "id": "youtubeIntro",
+    "name": "YouTube Creator Intro",
+    "genre": "creator",
+    "canvas": { "width": 1920, "height": 1080, "fps": 30, "duration": 4.5, "aspect": "16:9" },
+    "roles": [
+      {
+        "role": "kicker",
+        "text": "{{KICKER}}",
+        "fontRole": "geometricSans",
+        "scaleStep": -0.5,
+        "fontSize": 36,
+        "weight": "bold",
+        "case": "uppercase",
+        "tracking": 200,
+        "leadingRatio": 1.2,
+        "alignment": "center",
+        "maxLines": 1,
+        "colorRole": "accent",
+        "required": false,
+        "is3D": false
+      },
+      {
+        "role": "title",
+        "text": "{{TITLE}}",
+        "fontRole": "groteskSans",
+        "scaleStep": 2,
+        "fontSize": 116,
+        "weight": "bold",
+        "case": "mixed",
+        "tracking": -4,
+        "leadingRatio": 1.06,
+        "alignment": "center",
+        "maxLines": 2,
+        "colorRole": "text",
+        "required": true,
+        "is3D": false
+      },
+      {
+        "role": "subtitle",
+        "text": "{{SUBTITLE}}",
+        "fontRole": "geometricSans",
+        "scaleStep": 0,
+        "fontSize": 42,
+        "weight": "medium",
+        "case": "uppercase",
+        "tracking": 200,
+        "leadingRatio": 1.25,
+        "alignment": "center",
+        "maxLines": 1,
+        "colorRole": "secondary",
+        "required": false,
+        "is3D": false
+      }
+    ],
+    "layout": {
+      "grid": "centeredStack",
+      "safeAreaProfile": "broadcast_16x9",
+      "anchorX": 0.5,
+      "anchorY": 0.5,
+      "verticalGapPx": 20,
+      "typeScaleRatio": 1.5,
+      "baseFontSize1080p": 42,
+      "accentRule": true,
+      "cinemaBars": false
+    },
+    "background": { "kind": "gradient", "color": "#0E1016", "secondaryColor": "#1A1F2E" },
+    "lighting": { "rig": "none", "intensity": 0, "lightSweepCount": 0 },
+    "optics": { "profile": "restrained", "intensity": 0.35, "protectText": true },
+    "motion": { "preset": "cascadeChars", "curve": "expoOut", "timing": "auto", "staggerMs": 28, "holdScaleDriftPct": 1.5 },
+    "palette": {
+      "bg": "#0E1016",
+      "surface": "#1A1F2E",
+      "primary": "#FFFFFF",
+      "secondary": "#BFC7D8",
+      "accent": "#FF5C35",
+      "text": "#FFFFFF",
+      "glow": "#FF957B"
+    },
+    "constraints": { "minContrast": 4.5, "maxLines": 2, "autoFitRange": [42, 160], "minTitleSubtitleRatio": 1.6 }
+  }
+}

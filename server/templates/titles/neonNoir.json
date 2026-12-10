@@ -1,0 +1,95 @@
+{
+  "id": "neonNoir",
+  "name": "Neon Noir",
+  "genre": "noir",
+  "mood": "Atmospheric midnight synth-noir with cyan and magenta accents",
+  "bestFor": "Music videos, cyberpunk shorts, late-night city montages",
+  "fontRoles": ["geometricSans", "monoTech"],
+  "thumbnailHint": "Crisp neon-accented sans typography with clamped halation glow against deep indigo-black",
+  "tokens": {
+    "KICKER": "MIDNIGHT TRANSMISSION",
+    "TITLE": "AFTERGLOW",
+    "SUBTITLE": "NEON DISTRICT // 02:14"
+  },
+  "spec": {
+    "id": "neonNoir",
+    "name": "Neon Noir",
+    "genre": "noir",
+    "canvas": { "width": 1920, "height": 1080, "fps": 24, "duration": 6.0, "aspect": "16:9" },
+    "roles": [
+      {
+        "role": "kicker",
+        "text": "{{KICKER}}",
+        "fontRole": "monoTech",
+        "scaleStep": -0.5,
+        "fontSize": 34,
+        "weight": "regular",
+        "case": "uppercase",
+        "tracking": 200,
+        "leadingRatio": 1.25,
+        "alignment": "center",
+        "maxLines": 1,
+        "colorRole": "accent",
+        "required": false,
+        "is3D": false
+      },
+      {
+        "role": "title",
+        "text": "{{TITLE}}",
+        "fontRole": "geometricSans",
+        "scaleStep": 2,
+        "fontSize": 116,
+        "weight": "semibold",
+        "case": "uppercase",
+        "tracking": 240,
+        "leadingRatio": 1.06,
+        "alignment": "center",
+        "maxLines": 2,
+        "colorRole": "text",
+        "required": true,
+        "is3D": false
+      },
+      {
+        "role": "subtitle",
+        "text": "{{SUBTITLE}}",
+        "fontRole": "monoTech",
+        "scaleStep": 0,
+        "fontSize": 40,
+        "weight": "regular",
+        "case": "uppercase",
+        "tracking": 180,
+        "leadingRatio": 1.25,
+        "alignment": "center",
+        "maxLines": 1,
+        "colorRole": "secondary",
+        "required": false,
+        "is3D": false
+      }
+    ],
+    "layout": {
+      "grid": "centeredStack",
+      "safeAreaProfile": "broadcast_16x9",
+      "anchorX": 0.5,
+      "anchorY": 0.5,
+      "verticalGapPx": 24,
+      "typeScaleRatio": 1.5,
+      "baseFontSize1080p": 42,
+      "accentRule": true,
+      "cinemaBars": true
+    },
+    "background": { "kind": "gradient", "color": "#070611", "secondaryColor": "#160D29" },
+    "lighting": { "rig": "coldMoon", "intensity": 0.9, "lightSweepCount": 0 },
+    "optics": { "profile": "filmic", "intensity": 0.65, "protectText": true },
+    "motion": { "preset": "trackingIn", "curve": "expoOut", "timing": "auto", "staggerMs": 30, "holdScaleDriftPct": 1.8 },
+    "palette": {
+      "bg": "#070611",
+      "surface": "#160D29",
+      "primary": "#F4F6FF",
+      "secondary": "#8BE9FD",
+      "accent": "#FF5EA8",
+      "text": "#F4F6FF",
+      "glow": "#FF8BC2"
+    },
+    "constraints": { "minContrast": 4.5, "maxLines": 2, "autoFitRange": [40, 165], "minTitleSubtitleRatio": 1.6 }
+  }
+}

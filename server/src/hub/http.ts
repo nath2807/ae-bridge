@@ -6,6 +6,7 @@ import { listBlenderJobs, cancelBlenderJob } from "../blender/jobs.js";
 import {
   checkRenderConsent,
   decidePendingApproval,
+  listActivePreviewBudgets,
   listPendingApprovals
 } from "../safety/renderConsent.js";
 import { logger } from "../utils/logger.js";
@@ -93,11 +94,12 @@ export function startHttpBridge(port: number, expectedToken: string): Promise<ht
         return;
       }
 
-      // Endpoint: GET /jobs — lists active & recent aerender + Blender background jobs + pending approvals
+      // Endpoint: GET /jobs — lists active & recent aerender + Blender background jobs + pending approvals + preview budgets
       if (req.method === "GET" && url.pathname === "/jobs") {
         const renderJobs = listRenderJobs();
         const blenderJobs = listBlenderJobs();
         const pendingApprovals = listPendingApprovals().filter((a) => a.status === "pending");
+        const activeBudgets = listActivePreviewBudgets();
         res.writeHead(200, { "Content-Type": "application/json" });
         res.end(
           JSON.stringify(
@@ -105,7 +107,8 @@ export function startHttpBridge(port: number, expectedToken: string): Promise<ht
               ok: true,
               renderJobs,
               blenderJobs,
-              pendingApprovals
+              pendingApprovals,
+              activeBudgets
             },
             null,
             2
@@ -114,11 +117,12 @@ export function startHttpBridge(port: number, expectedToken: string): Promise<ht
         return;
       }
 
-      // Endpoint: GET /approvals — lists pending and recent human render approval requests
+      // Endpoint: GET /approvals — lists pending and recent human render approval requests & preview budgets
       if (req.method === "GET" && url.pathname === "/approvals") {
         const approvals = listPendingApprovals();
+        const activeBudgets = listActivePreviewBudgets();
         res.writeHead(200, { "Content-Type": "application/json" });
-        res.end(JSON.stringify({ ok: true, approvals }, null, 2));
+        res.end(JSON.stringify({ ok: true, approvals, activeBudgets }, null, 2));
         return;
       }
 
